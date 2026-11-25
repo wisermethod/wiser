@@ -171,7 +171,8 @@ for (const [label, html, issue] of [
 }
 
 test('validate permits the copy box selector but refuses its descendants', () => {
-  const css = source => validate({ 'scene.html': withCopy(copySlot), 'scene.css': source });
+  const html = withCopy(copySlot).replace('class="poster"', 'class="poster" title="Still"');
+  const css = source => validate({ 'scene.html': html, 'scene.css': source });
   for (const rule of [
     '.scene [data-scene-copy] p { color: red; }',
     '.scene [DATA-SCENE-COPY] > a { color: red; }',
@@ -186,7 +187,7 @@ test('validate permits the copy box selector but refuses its descendants', () =>
     '.scene [data-scene-copy] { position: absolute; opacity: 0.5; }',
     '.scene [data-scene-copy] + .poster { color: red; }',
     '.scene [data-scene-copy] { &:focus-within { opacity: 1; } }',
-    '.scene [data-scene-copy]:has(> a) { transform: none; }',
+    '.scene [data-scene-copy]:has(> .action) { transform: none; }',
     '.scene [title="[data-scene-copy] a"] { color: red; }',
   ]) assert.equal(css(rule), '', rule);
 });
@@ -209,7 +210,7 @@ for (const selector of ['.scene h1', '.scene p', '.scene a', '.scene *', '.scene
   test('validate refuses an unmarked type or universal subject in a copy-slot bundle: ' + selector, () => {
     const css = selector.includes('{') ? selector : selector + ' { color: red; }';
     assert.match(validate({ 'scene.html': withCopy(copySlot), 'scene.css': css }),
-      /type or universal selector needs a class, attribute or id/);
+      /selector subject.*copy-slot bundle/);
     assert.equal(validate({ 'scene.css': css }), '');
   });
 }
@@ -227,4 +228,55 @@ test('validate folds concatenated selector literals reaching inside the copy slo
   assert.equal(validate({ 'scene.js': script }), '');
   assert.equal(validate({ 'scene.html': withCopy(copySlot),
     'scene.js': "const selector = '.scene ' + '[data-scene-copy]';" }), '');
+});
+
+for (const selector of [
+  '.scene :is(h1, .stage)', '.scene :where(h1)', '.scene :not(div)', '.scene :has(> h1)',
+  '.scene :nth-child(n of h1)', '.scene :nth-last-child(2n + 1 of .stage, h1)',
+  '.scene :nth-child(n/**/of/**/:is(h1))', '.scene :is(.stage > :where(h1))',
+  '.scene [href]', '.scene [class]', '.scene [id]', '.scene a[href]:hover',
+  '.scene :is([href])', '@media (width > 0px) { .scene :where(h1) { color: red; } }',
+  '@scope (.scene) { :is(h1) { color: red; } }',
+]) {
+  test('round 2: validate refuses an unqualified copy-slot subject: ' + selector, () => {
+    const css = selector.includes('{') ? selector : selector + ' { color: red; }';
+    assert.equal(validate({ 'scene.css': css }), '');
+    assert.match(validate({ 'scene.html': withCopy(copySlot), 'scene.css': css }), /selector subject/);
+  });
+}
+
+test('round 2: validate accepts marked subjects and checks attribute names against the fragment', () => {
+  const html = withCopy(copySlot + '<a class="stage" id="stage" href="#details">Stage</a>');
+  for (const selector of [
+    '.scene [data-scene-canvas]', '.scene .stage', '.scene #stage', '.scene [href]',
+    '.scene [class][href]', '.scene .stage[href]', '.scene :is(.stage, [data-scene-canvas])',
+    '.scene :where(h1 .stage)', '.scene :not([data-scene-canvas])', '.scene :has(> .stage)',
+    '.scene :nth-child(2n + 1)', '.scene :nth-child(2n + 1 of .stage, [href])',
+  ]) assert.equal(validate({ 'scene.html': html, 'scene.css': selector + ' { color: red; }' }), '', selector);
+  for (const name of ['class', 'id']) {
+    assert.match(validate({ 'scene.html': html, 'scene.css': '.scene [' + name + '] { color: red; }' }),
+      /selector subject/);
+  }
+});
+
+for (const [name, expression] of [
+  ['template', "`[data-scene-copy] ${'h1'}`"],
+  ['template with nested folds', "`[data-scene-${'co' + 'py'}] ${['h', '1'].join('')}`"],
+  ['join', "['[data-scene-copy]', 'h1'].join(' ')"],
+  ['concat', "'[data-scene-'.concat('copy]', ' h1')"],
+  ['plus chain', "`[${'data-scene-copy'}` + [']', ' '].join('') + 'h'.concat('1')"],
+]) {
+  test('round 2: validate folds a selector from ' + name + ' only with a copy slot', () => {
+    const script = 'document.querySelector(' + expression + ');';
+    assert.equal(validate({ 'scene.js': script }), '');
+    assert.match(validate({ 'scene.html': withCopy(copySlot), 'scene.js': script }),
+      /selector string literal reaches inside \[data-scene-copy\]/);
+  });
+}
+
+test('round 2: validate accepts a folded slot lookup and leaves variable selectors to review', () => {
+  for (const script of [
+    "document.querySelector(['[data-scene-', 'copy]'].join(''));",
+    "const slot = '[data-scene-copy]'; document.querySelector(slot + ' h1');",
+  ]) assert.equal(validate({ 'scene.html': withCopy(copySlot), 'scene.js': script }), '');
 });

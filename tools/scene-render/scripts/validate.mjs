@@ -115,7 +115,11 @@ function validateHTML(source, violations) {
     }
   }
   const still = descendants.find(element => attr(element, 'data-scene-still') !== undefined);
-  return { sceneClass: classes[0], still, hasCopy: copies.length > 0 };
+  const hasCopy = copies.length > 0;
+  const sceneAttributes = hasCopy ? new Set(all.flatMap(element => element.attrs
+    .map(attribute => attribute.name.toLowerCase())
+    .filter(name => name !== 'class' && name !== 'id'))) : undefined;
+  return { sceneClass: classes[0], still, hasCopy, sceneAttributes };
 }
 
 function selectorIsScoped(selector, sceneClass, inherited = false, implicit = true) {
@@ -234,14 +238,29 @@ function hidesStill(property, value) {
     (property === 'display' && value === 'none') || (property === 'content-visibility' && value === 'hidden');
 }
 
-function hasBareTypeSubject(selector) {
-  const afterCombinator = selector.nodes.findLastIndex(part => part.type === 'combinator') + 1;
-  const subject = selector.nodes.slice(afterCombinator);
-  return subject.some(part => ['tag', 'universal'].includes(part.type)) &&
-    subject.every(part => ['tag', 'universal', 'pseudo', 'comment'].includes(part.type));
+function hasBareTypeSubject(parts, sceneAttributes) {
+  const afterCombinator = parts.findLastIndex(part => part.type === 'combinator') + 1;
+  const subject = parts.slice(afterCombinator);
+  for (const part of subject) {
+    if (part.type !== 'pseudo' || !part.nodes?.length) continue;
+    const name = part.value.toLowerCase();
+    let arms = part.nodes.map(arm => arm.nodes);
+    if (name === ':nth-child' || name === ':nth-last-child') {
+      // The selector parser stores An+B and the 'of' separator in the first arm.
+      const of = arms[0].findIndex(node => node.type === 'tag' && node.value.toLowerCase() === 'of');
+      if (of === -1) continue;
+      arms[0] = arms[0].slice(of + 1);
+    } else if (![':is', ':where', ':not', ':has'].includes(name)) continue;
+    if (arms.some(arm => hasBareTypeSubject(arm, sceneAttributes))) return true;
+  }
+  const needsQualifier = subject.some(part => ['tag', 'universal', 'attribute'].includes(part.type));
+  const qualified = subject.some(part =>
+    ['class', 'id', 'nesting'].includes(part.type) ||
+    (part.type === 'attribute' && sceneAttributes.has(part.attribute.toLowerCase())));
+  return needsQualifier && !qualified;
 }
 
-function validateCSS(source, { sceneClass, still, hasCopy }, violations) {
+function validateCSS(source, { sceneClass, still, hasCopy, sceneAttributes }, violations) {
   try {
     const sheet = postcss.parse(source, { from: 'scene.css' });
     const scopes = new Set();
@@ -269,8 +288,8 @@ function validateCSS(source, { sceneClass, still, hasCopy }, violations) {
         if (!scoped) report(node, 'selector must be scoped to the scene class: ' + node.selector);
         const copy = Math.max(...selectors.map(selector => copySubject(selector, parentRule?.copy)));
         if (copy > 0) report(node, 'selector subject must stay outside [data-scene-copy]: ' + node.selector);
-        if (hasCopy && selectors.some(hasBareTypeSubject)) {
-          report(node, 'selector subject with a type or universal selector needs a class, attribute or id in a copy-slot bundle: ' + node.selector);
+        if (hasCopy && selectors.some(selector => hasBareTypeSubject(selector.nodes, sceneAttributes))) {
+          report(node, 'selector subject needs a class, ID, or scene.html attribute other than class or id in a copy-slot bundle: ' + node.selector);
         }
         const arms = selectors.map(selector => ({
           still: couldSelectStill(selector, still, parentRule?.arms.some(arm => arm.still)),
@@ -299,16 +318,42 @@ function stringLiteral(node) {
   if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
 }
 
-function stringChain(node) {
-  if (node?.type !== 'BinaryExpression' || node.operator !== '+') return stringLiteral(node);
-  const left = stringChain(node.left);
-  const right = stringChain(node.right);
+function stringChain(node, leaf = stringLiteral) {
+  if (node?.type !== 'BinaryExpression' || node.operator !== '+') return leaf(node);
+  const left = stringChain(node.left, leaf);
+  const right = stringChain(node.right, leaf);
   if (left != null && right != null) return left + right;
 }
 
 function memberName(node) {
   if (node.type !== 'MemberExpression') return;
   return node.computed ? stringLiteral(node.property) : node.property.name;
+}
+
+function selectorString(node) {
+  if (node.type === 'BinaryExpression' && node.operator === '+') return stringChain(node, selectorString);
+  if (node.type === 'TemplateLiteral') {
+    let result = node.quasis[0].value.cooked;
+    for (const [index, expression] of node.expressions.entries()) {
+      const value = selectorString(expression);
+      const tail = node.quasis[index + 1].value.cooked;
+      if (result == null || value == null || tail == null) return;
+      result += value + tail;
+    }
+    return result;
+  }
+  if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') return stringLiteral(node);
+  const { object } = node.callee;
+  const method = memberName(node.callee);
+  const args = node.arguments.map(stringLiteral);
+  if (args.some(value => value == null)) return;
+  if (method === 'join' && object.type === 'ArrayExpression' && args.length === 1) {
+    const elements = object.elements.map(stringLiteral);
+    if (elements.every(value => value != null)) return elements.join(args[0]);
+  } else if (method === 'concat') {
+    const prefix = stringLiteral(object);
+    if (prefix != null) return prefix.concat(...args);
+  }
 }
 
 function reachesCopy(value) {
@@ -377,7 +422,7 @@ function validateJS(source, { hasCopy }, violations) {
     if (typeof literal === 'string' && /^(?:https?:|\/\/)/i.test(literal)) {
       issue(node, 'string literal or string concatenation starts with an absolute address');
     }
-    if (reachesCopy(hasCopy ? chain : stringLiteral(node))) {
+    if (reachesCopy(hasCopy ? chain ?? selectorString(node) : stringLiteral(node))) {
       issue(node, 'selector string literal reaches inside [data-scene-copy]');
     }
     for (const value of Object.values(node)) {

@@ -787,3 +787,126 @@ test('copy clearance measures a visible canvas with no motion marker', async t =
   assert.equal(shot.motion, false);
   assert.ok(drawn(shot.drawnUnderCopy[0].canvas) > 0);
 });
+
+async function renderCopyCase(t, { bundle = copyBundle, host }) {
+  const directory = await temporary(t);
+  const page = join(directory, 'host.html');
+  await writeFile(page, host);
+  const output = join(directory, 'render');
+  const { shots: [shot] } = success(await run(['render', '--bundle', bundle, '--host', page,
+    '--output', output, ...copyShotArgs]));
+  assert.deepEqual(shot.pageErrors, []);
+  return shot;
+}
+
+test('round 2: copy clearance sees a visible still child under a hidden root', async t => {
+  if (!await browserAvailable(t)) return;
+  const host = (await readFile(overlapCopyHost, 'utf8')).replace('</style>', `
+    [data-scene] [data-scene-still] { visibility: hidden; opacity: 1 !important; }
+    [data-scene] [data-scene-still] [fill] { visibility: visible; }
+    [data-scene] [data-scene-canvas] { opacity: 0 !important; }
+    </style>`);
+  const shot = await renderCopyCase(t, { host });
+  assert.equal(shot.settled, true);
+  assert.equal(shot.drawnUnderCopy[0].canvas, null);
+  assert.ok(shot.drawnUnderCopy[0].still && drawn(shot.drawnUnderCopy[0].still) > 0);
+  assert.equal(shot.overlapsKeepClear, true);
+});
+
+test('round 2: copy clearance keeps the finished forwards animation pose', async t => {
+  if (!await browserAvailable(t)) return;
+  const host = (await readFile(overlapCopyHost, 'utf8')).replace('</style>', `
+    @keyframes move-under-copy { to { transform: translateY(0); } }
+    .copy-scene[data-scene-motion] [data-scene-still] {
+      opacity: 1 !important;
+      transform: translateY(70px);
+      animation: move-under-copy 1ms forwards;
+    }
+    </style>`);
+  const shot = await renderCopyCase(t, { host });
+  assert.equal(shot.settled, true);
+  assert.equal(shot.stillOpacity, 1);
+  const { canvas, still } = shot.drawnUnderCopy[0];
+  assert.ok(drawn(still) > 0);
+  assert.deepEqual(still, canvas);
+});
+
+test('round 2: copy clearance hides a layer whose paused animation sets visibility', async t => {
+  if (!await browserAvailable(t)) return;
+  const host = (await readFile(overlapCopyHost, 'utf8')).replace('</style>', `
+    @keyframes show-still { to { visibility: visible; opacity: 1; } }
+    .copy-scene[data-scene-motion] [data-scene-still] {
+      visibility: hidden;
+      animation: show-still 1ms forwards;
+    }
+    </style>`).replace('</body>', `
+    <script>
+      const layer = document.querySelector('[data-scene-still]');
+      let observed = false;
+      new MutationObserver(() => {
+        if (observed || layer.style.visibility !== 'hidden') return;
+        observed = true;
+        const style = getComputedStyle(layer);
+        if (style.animationName !== 'show-still' || style.animationPlayState !== 'paused' ||
+            style.visibility !== 'hidden' || style.opacity !== '0') {
+          console.error('Animated layer did not hide while its animation was paused.');
+        }
+      }).observe(layer, { attributes: true, attributeFilter: ['style'] });
+    </script></body>`);
+  const shot = await renderCopyCase(t, { host });
+  assert.equal(shot.settled, true);
+  assert.deepEqual(shot.consoleErrors, []);
+  const { canvas, still } = shot.drawnUnderCopy[0];
+  assert.ok(drawn(canvas) > 0);
+  assert.deepEqual(still, canvas);
+});
+
+test('round 2: copy clearance samples only the outer shadow extension where it meets the mark', async t => {
+  if (!await browserAvailable(t)) return;
+  const host = `<!doctype html>
+    <style>
+      body { margin: 0; }
+      h1 { position: fixed; left: 172px; top: 70px; width: 20px; height: 10px; margin: 0;
+        box-shadow: inset -40px 0 10px 5px black, -8px 0 4px 6px rgb(0, 0, 0), 65px 16px white;
+      }
+    </style>
+    <div data-scene-slot><h1 data-scene-keep-clear>Copy</h1></div>`;
+  const shot = await renderCopyCase(t, { host });
+  const [entry] = shot.drawnUnderCopy;
+  assert.ok(drawn(entry.canvas) > 0);
+  assert.deepEqual(entry.rect, { x: 152, y: 58, width: 88, height: 38 });
+  assert.equal(shot.overlapsKeepClear, true);
+});
+
+test('round 2: copy clearance records null for a keep-clear rectangle outside the viewport', async t => {
+  if (!await browserAvailable(t)) return;
+  const host = `<!doctype html>
+    <style>
+      h1 { position: fixed; left: 250px; top: 70px; width: 20px; height: 10px; margin: 0; }
+      [hidden] { box-shadow: 0 0 10px 10px black; }
+      .copy-scene[data-scene-motion] [data-scene-still] { opacity: 1 !important; }
+    </style>
+    <div data-scene-slot><h1 data-scene-keep-clear>Copy</h1><p data-scene-keep-clear hidden>Hidden</p></div>`;
+  const shot = await renderCopyCase(t, { host });
+  assert.equal(shot.canvasOpacity, 1);
+  assert.equal(shot.stillOpacity, 1);
+  assert.deepEqual(shot.drawnUnderCopy, [
+    { rect: { x: 240, y: 70, width: 0, height: 10 }, canvas: null, still: null },
+    { rect: { x: 0, y: 0, width: 0, height: 0 }, canvas: null, still: null },
+  ]);
+  assert.equal(shot.overlapsKeepClear, false);
+});
+
+test('round 2: copy clearance measures a default WebGL2 buffer painted once', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = join(await temporary(t), 'bundle');
+  await cp(copyBundle, bundle, { recursive: true });
+  const js = join(bundle, 'scene.js');
+  await writeFile(js, (await readFile(js, 'utf8')).replace(
+    "getContext('webgl2', { preserveDrawingBuffer: true })", "getContext('webgl2')"));
+  const shot = await renderCopyCase(t, { bundle, host: await readFile(overlapCopyHost, 'utf8') });
+  assert.equal(shot.settled, true);
+  assert.equal(shot.motion, true);
+  assert.ok(drawn(shot.drawnUnderCopy[0].canvas) > 0);
+  assert.equal(shot.overlapsKeepClear, true);
+});

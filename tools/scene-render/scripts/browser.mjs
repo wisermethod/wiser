@@ -301,8 +301,10 @@ function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
   const canvasRect = rect(canvas);
   const stillRect = rect(still);
   const painted = [rootRect];
-  const isVisible = element => element?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const layerVisibility = { canvas: isVisible(canvas), still: isVisible(still) };
+  const isVisible = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const isLayerVisible = element => Boolean(element &&
+    (isVisible(element) || Array.from(element.querySelectorAll('*')).some(isVisible)));
+  const layerVisibility = { canvas: isLayerVisible(canvas), still: isLayerVisible(still) };
   if (layerVisibility.canvas) painted.push(canvasRect);
   if (layerVisibility.still) painted.push(stillRect);
   const overlapsKeepClear = keepClearRects.some(other => painted.some(box =>
@@ -313,7 +315,23 @@ function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
     const copy = root.querySelector('[data-scene-copy]');
     const clip = (value, limit) => Math.min(limit, Math.max(0, value));
     copyRects = Array.from(copy?.querySelectorAll('[data-scene-keep-clear]') ?? [], element => {
-      const { left, top, right, bottom } = element.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      let { left, top, right, bottom } = box;
+      // Ignore commas within computed color functions.
+      const shadows = element.getClientRects().length ?
+        getComputedStyle(element).boxShadow.split(/,(?![^()]*\))/) : [];
+      for (const shadow of shadows) {
+        if (/\binset\b/.test(shadow)) continue;
+        const lengths = shadow.replace(/\([^()]*\)/g, '').match(/-?(?:\d*\.)?\d+px/g);
+        if (!lengths) continue;
+        const [dx, dy, blur = 0, spread = 0] = lengths.map(parseFloat);
+        // Bound the blur at three standard deviations, each half the CSS blur radius.
+        const extent = Math.ceil(1.5 * blur) + spread;
+        left = Math.min(left, box.left + dx - extent);
+        top = Math.min(top, box.top + dy - extent);
+        right = Math.max(right, box.right + dx + extent);
+        bottom = Math.max(bottom, box.bottom + dy + extent);
+      }
       const x = clip(left, innerWidth);
       const y = clip(top, innerHeight);
       return { x, y, width: clip(right, innerWidth) - x, height: clip(bottom, innerHeight) - y };
@@ -333,7 +351,8 @@ function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
 
 async function measureCopyClearance(page, rects, layerVisibility, noJavaScript) {
   const entries = rects.map(rect => ({ rect, canvas: null, still: null }));
-  if (!entries.length || (!layerVisibility.canvas && !layerVisibility.still)) return entries;
+  const sampled = entries.filter(({ rect }) => rect.width > 0 && rect.height > 0);
+  if (!sampled.length || (!layerVisibility.canvas && !layerVisibility.still)) return entries;
   const { default: pixelmatch } = await import('pixelmatch');
   const controls = await page.evaluateHandle(() => {
     const root = document.querySelector('[data-scene]');
@@ -349,7 +368,7 @@ async function measureCopyClearance(page, rects, layerVisibility, noJavaScript) 
     for (const node of [root, ...root.querySelectorAll('*')]) {
       if (!node.style) continue;
       previous.set(node, node.getAttribute('style'));
-      node.style.setProperty('animation', 'none', 'important');
+      node.style.setProperty('animation-play-state', 'paused', 'important');
       node.style.setProperty('transition', 'none', 'important');
     }
     const hide = node => {
@@ -382,8 +401,9 @@ async function measureCopyClearance(page, rects, layerVisibility, noJavaScript) 
     for (const layer of ['canvas', 'still']) {
       if (!layerVisibility[layer]) continue;
       const image = await captureLayer(layer);
-      for (const entry of entries) {
+      for (const entry of sampled) {
         const region = pixelRegion(entry.rect, base.width, base.height);
+        if (!region.width || !region.height) continue;
         const { exact, colour, aa, below } = comparePixels(base, image, region, pixelmatch);
         entry[layer] = { exact, colour, aa, below };
       }
