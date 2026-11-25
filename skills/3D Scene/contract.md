@@ -25,7 +25,7 @@
 ## Words the scene draws
 
 - Draw every word and displayed figure the scene shows, such as a map's labels, from a literal text node in `scene.html`: one element per item under the root, outside the canvas, still, description and copy slot, each carrying a `data-scene-text` attribute whose value is the key the module matches on. The module reads each element's text at run time and may change its case or letter spacing for display, and nothing else about it. It holds no displayed word or figure as a string. Hide these elements visually in `scene.css` and from assistive technology, since the description says what the scene shows.
-- Lettering that belongs to the member's mark, drawn from the mark's own paths or geometry rather than as text, is the mark, not a word. Name that mark in the record. A word traced into the mark's file that the member's supplied mark does not carry stays a word.
+- Lettering drawn from paths or geometry that the member's supplied mark file carries is the mark, not a word: hand that file over with the evidence and name it, with its SHA-256, in the record. Any other drawn lettering is a word.
 
 ## Motion and loading
 
