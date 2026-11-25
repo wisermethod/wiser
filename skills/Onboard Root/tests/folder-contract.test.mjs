@@ -131,7 +131,7 @@ test('Housekeeping names its own snapshot parent where no caller does, and keeps
   assert.deepEqual({
     parentBeforeChecker: named > -1 && invoked > named,
     bothBranchesBindParent: /Does `<context>` name an evidence directory\? Yes: that path is `<e>`\. No: [^\n]*run `e=\$\(mktemp -d\) && printf '%s\\n' "\$e"`[^\n]*this run made it\./.test(apply),
-    newSnapshotChild: /Take the snapshot with `take` into a new directory inside `<e>` whose name is not there yet, then run `verify`\. Did both pass\? No: stop before the first mutation\./.test(apply),
+    newSnapshotChild: /Take the snapshot with `take` into a new directory inside `<e>` whose name is not there yet, then run `verify`\. Did both pass\? No: settle `<e>` as this step's last paragraph says, and stop before the first mutation\./.test(apply),
     preStagedNotVerifiedEarly: /A pre-staged original: repeat that step's two enumerations of `<target>` against it, never its verify, which runs only after the work/.test(apply),
     recoverBeforeDeliveryCleanup: /recover before anything else, before finishing the delivery page for any copy/.test(apply),
     removeOnlyWhatThisRunMade: /Yes, and this run made `<e>`: run `rm -rf '<e>' && \[ ! -e '<e>' \] && echo removed`[^\n]*Yes, and `<context>` named it: leave it\./.test(apply),
@@ -157,10 +157,12 @@ test('Housekeeping recovers before delivery cleanup and takes no new snapshot on
 
 test('a personal adoption names its own snapshot parent, hands it to Housekeeping and removes only what it made', () => {
   assert.deepEqual({
-    named: /Does `<context>` name an evidence directory\? Yes: that path is `<e>`\. No, on a personal adoption: [^\n]*run `e=\$\(mktemp -d\) && printf '%s\\n' "\$e"`[^\n]*this run made it\. No, on any other type: ask, as `snapshot\.md` says\./.test(step(adoption, 2)),
+    named: /Does `<context>` name an evidence directory\? Yes: that path is `<e>`\. No, on a personal adoption: [^\n]*run `e=\$\(mktemp -d\) && printf '%s\\n' "\$e"`[^\n]*this run made it;[^\n]*No, on any other type: ask, as `snapshot\.md` says\./.test(step(adoption, 2)),
     handed: /Step 2's snapshot: the checker snapshot with `<e>` as the named evidence directory, or the pre-staged original/.test(step(adoption, 3)),
-    settled: /did this run make `<e>` in Step 2\? No: leave it\. Yes: where a restore or its verify failed, keep it; otherwise run `rm -rf '<e>' && \[ ! -e '<e>' \] && echo removed`/.test(step(adoption, 9)),
-  }, { named: true, handed: true, settled: true });
+    settled: /Did this run make `<e>` in Step 2\? No: leave it\. Yes: did every applicable gate pass, or did a failure's restore and verify both pass\? Yes: run `rm -rf '<e>' && \[ ! -e '<e>' \] && echo removed`[^\n]*No, including a restore that could not run: keep `<e>` and name it\./.test(step(adoption, 9)),
+    earlyStop: /a stop before the first target write removes it with Step 9's command/.test(step(adoption, 2)),
+    pluginInstalledSettles: /Then settle `<e>`, with the plugin installed or not/.test(step(adoption, 9)) && /Then settle `<e>`, with the plugin installed or not/.test(step(house, 9)),
+  }, { named: true, handed: true, settled: true, earlyStop: true, pluginInstalledSettles: true });
 });
 
 test('existing-root checks for its plugin-only prerequisites before taking the snapshot', () => {
