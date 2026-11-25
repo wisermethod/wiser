@@ -109,7 +109,7 @@ Walk each dimension, recording pass, a finding, or not applicable to this medium
 | Convergence | For a 3D scene, it ends on its still, with the hand-off count recorded |
 | Clearance | For a 3D scene, geometry and shadows stay inside the frame at every rendered pose |
 | Hydration | For a 3D scene, the still gives way to the scene with zero layout shift and shows wherever motion cannot run |
-| Render set | For a 3D scene, every size, state and mode in `skills/3D Scene/renders.md` is rendered, and a missing render is a finding |
+| Render set | For a 3D scene, every size, state and mode in `skills/3D Scene/renders.md` is rendered, and a missing render is a finding. The physical-device run that file records as owed is not a missing render: a recorded device deferral is nonblocking |
 | Weight | For a 3D scene, the budget is stated and the weight measured on its stated basis. If the scene is yet to be built into a site, record measurement as owed where the scene is built. A recorded deferral is nonblocking. |
 
 Check the Common AI Design Failures (Reference) alongside. Report as a table of dimension, status, the specific issue, and the specific fix, grouped by severity. Close with the summary verdict: ship-ready when nothing blocking or major stands, needs work with its top three named when blocking findings sit in one dimension or major findings span fewer than three, or significant revision when blocking findings sit in two or more dimensions or major findings span three or more.
