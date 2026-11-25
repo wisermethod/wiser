@@ -1,0 +1,49 @@
+# Scene contract
+
+## The bundle
+
+- Put exactly `scene.html`, `scene.css`, `scene.js` and `record.json` in the bundle directory.
+- In `scene.html`, an HTML fragment, give the single root the `data-scene` attribute and a class naming the scene.
+- Inside the root, include one `<canvas data-scene-canvas aria-hidden="true">`, the finished still marked `data-scene-still` and a text description marked `data-scene-description`.
+- The page owns the heading, so the fragment carries no `<h1>`.
+- Keep `<script>`, `<link>` and `<style>` out of the fragment.
+- Scope every rule of `scene.css` under the root's class.
+- Write `scene.js` as an ES module importing only `three` and `three/addons/...`, statically or by a literal `import('…')`.
+- Set `data-scene-motion` on the root only while the script runs the scene.
+- Keep the producer record in `record.json`, which the renderer reads only where a command says it does.
+- Use the root's bounding rectangle for scroll progress, `p = clamp((-rect.top) / (rect.height - innerHeight), 0, 1)`, with progress 1 at scroll 0 when the root is no taller than the viewport.
+
+## Motion and loading
+
+- Show the finished still by default and opt into motion only when reduced motion is off and a WebGL2 probe succeeds.
+- Where the host admits a literal dynamic import, load three with `import('three')` after the probe succeeds and motion is allowed, otherwise import it statically and keep runtime motion gated by the same checks.
+
+## Failure and change
+
+- On WebGL context loss call `preventDefault()` and fall back to the still.
+- On a change of motion preference preserve the page's height.
+- Give the still and the scene the same reserved box and cross-fade with zero layout shift.
+- Where the host lacks a pre-paint script, keep the still visible until the module runs.
+- Where loading or startup fails, leave the still visible.
+
+## Layout and access
+
+- Unpin or compact a pinned scene when it exceeds the viewport.
+- Size the scroll travel so a keyboard page step cannot skip the scene.
+- Describe what the scene shows and where it ends in the root's text description and hide the canvas from assistive technology.
+
+## What the code holds
+
+- Keep absolute `http:`, `https:` and `//` addresses out of script strings and keep `import.meta` and run-time script element creation out of the module.
+- Use what the page already holds without a second fetch.
+- Remove all review hooks before the bundle is handed over.
+
+## Colour
+
+- Choose and state the colour management used by the scene.
+- When porting a scene from before r152 that relies on three's legacy colour and light behaviour, set `THREE.ColorManagement.enabled = false` and `renderer.outputColorSpace = THREE.LinearSRGBColorSpace`, and multiply its legacy light intensities by `Math.PI` to retain that look.
+- Verify the result on the scene's own materials and lights and carry the physical-device check as owed, since that setting was measured on one scene under a software GPU.
+
+## The end state
+
+- End on the finished still itself and prove convergence by comparing the last 3D pose at the hand-off with the still by pixel count.

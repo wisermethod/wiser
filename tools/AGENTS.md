@@ -157,6 +157,7 @@ The gateway's writes are listed in `gateway/AGENTS.md`, Everything the gateway w
 | `icon-set/TOOL.md` | Searches two pinned open-source sets, Phosphor 2.1.1 (MIT) and Health Icons 2.0.0 (CC0 icons, MIT package), and writes one icon recoloured at the caller's size as an SVG file or a fragment to place inside a drawing |
 | `image/TOOL.md` | Applies local edits to an existing image or composites an overlay over a base image, and writes the result as a PNG, JPEG, or WEBP |
 | `render/TOOL.md` | Renders local HTML to a PDF with CSS page geometry or to a PNG or JPEG, renders an SVG or Mermaid diagram to a PNG, and captures a PNG of a public web page after screening its address |
+| `scene-render/TOOL.md` | Renders and measures one three.js scene bundle: validates it, renders it at set sizes, states and modes headless, compares renders by pixel, and proves its hand-off to its still |
 | `Screen Capture/TOOL.md` | Captures and drives a macOS app window, redacts PNG stills and recordings, and checks every written frame for email-shaped text and declared terms |
 | `Speech Preparation/TOOL.md` | Prepare marked speech text, original-spelling character timings, a verified signed 16-bit PCM sample clock and byte-bounded upload derivatives |
 | `Transcribe Audio/TOOL.md` | Transcribes an audio file or aligns known English words to its sample clock on this machine |

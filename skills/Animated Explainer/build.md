@@ -26,7 +26,7 @@ A response on a site also keeps these:
 
 On a site, a piece holds no `h1`; the page owns its heading. Its CSS is scoped under its root class and styles only its own elements, restating no host typography, spacing or grid. What the page must supply, an offset, a stage size or where the piece sits, is a named placement input. Write CSS lengths and percentages to at most four decimal places, or as custom properties the browser resolves, so a site's CSS minifier leaves them as written.
 
-A parallax background, anything pinned outside the footprint, a page transition, a cursor trail, a form's behaviour and a picture painted on a canvas stay out.
+A parallax background, anything pinned outside the footprint, a page transition, a cursor trail, a form's behaviour and a picture painted on a canvas stay out. An interactive three.js scene painted on a canvas is `skills/3D Scene/`.
 
 The engines keep every line that applies to them, proved in Chromium. A piece on its own script proves every applicable line on its renders.
 
