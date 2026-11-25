@@ -17,8 +17,8 @@ export const CONTRACT_EDITS = [{date: '2026-11-06', reason: 'M7.4: member colour
   "Locking a board": "f988424a3e1663c11f839e466e1358642f24fc9f7a9233d640e45894d9bc6de9",
   "Selection from answers": "2bc5ab710101715abb8ea7b769c90db50ea1b239378bbe595e4fc6f83d70c3f9",
   "Own colours": "466cbbd064f1e0c36112ea92b99625fb45fab8f36d107906fa739c2a2ef29a6a"
-}}, {date: '2026-11-25', reason: 'M8: the lock keeps its spec and answers in the owning root and publishes portable lettering settings and font copies', contract: {
-  "Locking a board": "392a0d511663701239d6c11ea2203e2c342a57023df24a9080e1b11364d5213d"
+}}, {date: '2026-11-25', reason: 'M8: the lock keeps its spec and answers in the owning root, its command shows them there, and it publishes portable lettering settings and font copies', contract: {
+  "Locking a board": "ba7d187ad4c63be2af8c1ba245927e4029f47e5b47c3e079b49a24ec4c050cbe"
 }}];
 const CATALOGUE_PINS={
   'Settings and use': '15853880b2650344881e894c98c00cd796493dc1a6f3d390f91bc088287f4dca',

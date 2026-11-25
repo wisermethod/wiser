@@ -249,8 +249,15 @@ async function installFamilies(library, directory, from, authorised, families) {
     for (const entry of files) {
       let file = join(temp, entry.asset);
       if (from) {
-        const packed = screened(join(from, entry.path.slice(6)), '--from pack member');
-        file = lstatSync(packed, { throwIfNoEntry: false }) ? packed : screened(join(from, entry.asset), '--from asset');
+        // A pack member is read only as a regular file inside --from, never through a link.
+        const packed = join(from, memberPath(entry.path.slice(6)));
+        const found = lstatSync(packed, { throwIfNoEntry: false });
+        if (found) {
+          if (found.isSymbolicLink()) stop(`pack member ${entry.path.slice(6)} in --from is a link; supply the file itself`);
+          const real = realpathSync(packed), base = realpathSync(from);
+          if (!real.startsWith(base + sep)) stop(`pack member ${entry.path.slice(6)} resolves outside --from; supply the file itself`);
+          file = real;
+        } else file = screened(join(from, entry.asset), '--from asset');
       }
       if (!from) await download(new URL(encodeURIComponent(entry.asset), base), file, entry.bytes);
       let info;

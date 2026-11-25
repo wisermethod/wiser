@@ -2,7 +2,7 @@ import { homeEnvironment } from '../../../tools/lib/tests/isolated-home.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -256,6 +256,24 @@ test('family: a missing pack member with no asset-named fallback refuses without
   rmSync(join(pack, f.selected.at(-1).name));
   refused(f.run(['--family', 'Test', '--install', '--from', pack]), /asset.*missing or unreadable/, f);
   assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: a pack member that is a link, or sits under a linked folder outside --from, refuses without consent', () => {
+  for (const linkFolder of [false, true]) {
+    const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+    const outside = join(f.root, 'outside');
+    mkdirSync(outside, { recursive: true });
+    if (linkFolder) {
+      const folder = dirname(join(pack, last.name));
+      renameSync(folder, join(outside, 'moved'));
+      symlinkSync(join(outside, 'moved'), folder, 'dir');
+    } else {
+      writeFileSync(join(outside, 'member'), last.data);
+      rmSync(join(pack, last.name));
+      symlinkSync(join(outside, 'member'), join(pack, last.name));
+    }
+    refused(f.run(['--family', 'Test', '--install', '--from', pack]), linkFolder ? /resolves outside --from/ : /is a link/, f);
+    assert.deepEqual(consentMarkers(f.root), []);
+  }
 });
 test('family: an absent pack member can fall back to its asset name in the same directory', () => {
   const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
