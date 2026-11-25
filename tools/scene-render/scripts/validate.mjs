@@ -66,6 +66,26 @@ function validateHTML(source, violations) {
   if (roots.length !== 1 || root.parentNode !== fragment || outside) {
     violations.push('scene.html: expected exactly one top-level [data-scene] root');
   }
+  const copies = all.filter(element => attr(element, 'data-scene-copy') !== undefined);
+  if (copies.length > 1) violations.push('scene.html: expected at most one [data-scene-copy] element');
+  for (const copy of copies) {
+    if (copy.tagName !== 'div' || copy.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
+      violations.push('scene.html: [data-scene-copy] must be a div');
+    }
+    if (copy.childNodes.some(node => node.nodeName !== '#text' || /[^\t\n\f\r ]/.test(node.value))) {
+      violations.push('scene.html: [data-scene-copy] must be empty except for whitespace text');
+    }
+    let parent = copy.parentNode;
+    while (parent && parent !== root) parent = parent.parentNode;
+    if (!parent || parent === fragment) violations.push('scene.html: [data-scene-copy] must descend from [data-scene]');
+    for (let node = copy; node; node = node.parentNode) {
+      for (const marker of ['canvas', 'still', 'description']) {
+        if (attr(node, 'data-scene-' + marker) !== undefined) {
+          violations.push(`scene.html: [data-scene-copy] must be separate from and outside [data-scene-${marker}]`);
+        }
+      }
+    }
+  }
   if (!root) return {};
   const classes = (attr(root, 'class') ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
   if (!classes.length) violations.push('scene.html: [data-scene] must have a scene class');
@@ -126,6 +146,31 @@ function requiresMotion(selector) {
     (node.type === 'attribute' && node.attribute.toLowerCase() === 'data-scene-motion') ||
     (node.type === 'pseudo' && [':is', ':where'].includes(node.value.toLowerCase()) &&
       node.nodes?.length && node.nodes.every(requiresMotion)));
+}
+
+// -1 means no copy ancestor, 0 means the slot itself, and 1 means inside it.
+function copySubject(selector, parent = -1, implicit = true, siblings = false) {
+  let nesting = false;
+  selector.walkNesting(() => { nesting = true; });
+  const relative = implicit && !nesting;
+  const first = selector.nodes.find(node => node.type !== 'comment');
+  const last = selector.nodes.findLast(node => node.type !== 'comment');
+  let depth = relative && parent >= 0 ? (first?.type === 'combinator' ? parent : 1) : -1;
+  for (const node of selector.nodes) {
+    if ((node.type === 'attribute' && node.attribute.toLowerCase() === 'data-scene-copy') ||
+        (node.type === 'nesting' && parent >= 0)) {
+      depth = Math.max(depth, node.type === 'nesting' ? parent : 0);
+    }
+    if (node.type === 'pseudo' && [':is', ':where', ':nth-child', ':nth-last-child'].includes(node.value.toLowerCase())) {
+      for (const arm of node.nodes ?? []) depth = Math.max(depth, copySubject(arm, parent, false, siblings));
+    }
+    if (node.type !== 'combinator' || node === last || depth < 0) continue;
+    const combinator = node.value.trim();
+    if (combinator === '' || combinator === '>' || (siblings && ['+', '~'].includes(combinator))) {
+      depth = 1;
+    } else if (depth === 0 || combinator === '||') depth = -1;
+  }
+  return depth;
 }
 
 function sceneScope(params, sceneClass) {
@@ -215,11 +260,13 @@ function validateCSS(source, { sceneClass, still }, violations) {
         const scoped = scopedByAtRule || selectors.every(selector =>
           selectorIsScoped(selector, sceneClass, parentRule?.scoped));
         if (!scoped) report(node, 'selector must be scoped to the scene class: ' + node.selector);
+        const copy = Math.max(...selectors.map(selector => copySubject(selector, parentRule?.copy)));
+        if (copy > 0) report(node, 'selector subject must stay outside [data-scene-copy]: ' + node.selector);
         const arms = selectors.map(selector => ({
           still: couldSelectStill(selector, still, parentRule?.arms.some(arm => arm.still)),
           motion: parentRule?.arms.every(arm => arm.motion) || requiresMotion(selector),
         }));
-        rules.set(node, { scoped, arms });
+        rules.set(node, { scoped, arms, copy });
       }
       if (node.type === 'decl' && parentRule?.arms.some(arm => arm.still && !arm.motion)) {
         const property = node.prop.toLowerCase();
@@ -252,6 +299,19 @@ function stringChain(node) {
 function memberName(node) {
   if (node.type !== 'MemberExpression') return;
   return node.computed ? stringLiteral(node.property) : node.property.name;
+}
+
+function reachesCopy(value) {
+  if (!value?.includes('[')) return false;
+  try {
+    let reaches = false;
+    selectorParser().astSync(value).walk(node => {
+      if (node.type === 'selector' && copySubject(node, -1, false, true) > 0) reaches = true;
+    });
+    return reaches;
+  } catch {
+    return false; // A string that cannot parse as a selector may be ordinary text.
+  }
 }
 
 function validateJS(source, violations) {
@@ -306,6 +366,7 @@ function validateJS(source, violations) {
     if (typeof literal === 'string' && /^(?:https?:|\/\/)/i.test(literal)) {
       issue(node, 'string literal or string concatenation starts with an absolute address');
     }
+    if (reachesCopy(stringLiteral(node))) issue(node, 'selector string literal reaches inside [data-scene-copy]');
     for (const value of Object.values(node)) {
       if (Array.isArray(value)) {
         for (const child of value) if (child?.type) pending.push(child);

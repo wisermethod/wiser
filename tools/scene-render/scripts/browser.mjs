@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { PNG } from 'pngjs';
-import { pixelRegion } from './pixels.mjs';
+import { comparePixels, pixelRegion } from './pixels.mjs';
 import { defaultTreeAdapter, parse, parseFragment, serialize } from 'parse5';
 
 export const launchOptions = {
@@ -19,6 +19,14 @@ export const launchOptions = {
 const resources = `<link rel="stylesheet" href="/scene.css">
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module" src="/scene.js"></script>`;
+
+function findCopy(node) {
+  if (node.attrs?.some(attribute => attribute.name === 'data-scene-copy')) return node;
+  for (const child of node.childNodes ?? []) {
+    const copy = findCopy(child);
+    if (copy) return copy;
+  }
+}
 
 export function hostPage(fragment, host) {
   if (host !== undefined) {
@@ -46,7 +54,22 @@ export function hostPage(fragment, host) {
       throw new Error('--host must contain exactly one <div data-scene-slot> in the same location in both scripting modes.');
     }
     const parent = slot.parentNode;
-    for (const node of [...parseFragment(parent, fragment).childNodes]) {
+    const scene = parseFragment(parent, fragment);
+    const copy = findCopy(scene);
+    const children = [...slot.childNodes];
+    const filled = children.some(node => node.tagName ||
+      (node.nodeName === '#text' && /[^\t\n\f\r ]/.test(node.value)));
+    if (!copy && filled) {
+      throw new Error('--host has copy in [data-scene-slot], but the bundle has no [data-scene-copy]. Run node scripts/scene-render.js help.');
+    }
+    if (copy && filled) {
+      for (const child of [...copy.childNodes]) defaultTreeAdapter.detachNode(child);
+      for (const child of children) {
+        defaultTreeAdapter.detachNode(child);
+        defaultTreeAdapter.appendChild(copy, child);
+      }
+    }
+    for (const node of [...scene.childNodes]) {
       defaultTreeAdapter.insertBefore(parent, node, slot);
     }
     defaultTreeAdapter.detachNode(slot);
@@ -58,9 +81,9 @@ export function hostPage(fragment, host) {
     } else defaultTreeAdapter.appendChild(head, importMap);
     defaultTreeAdapter.appendChild(head, stylesheet);
     defaultTreeAdapter.appendChild(head, module);
-    return serialize(document);
+    return { page: serialize(document), ...(copy ? { copyFilled: filled } : {}) };
   }
-  return `<!doctype html>
+  return { page: `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -74,7 +97,7 @@ ${fragment}
 <div id="scene-render-spacer" aria-hidden="true"></div>
 </body>
 </html>
-`;
+` };
 }
 
 const types = {
@@ -244,7 +267,7 @@ async function isolateLayer(page, layer) {
   }, layer);
 }
 
-function frameData({ seek, getScroller = false } = {}) {
+function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
   const root = document.querySelector('[data-scene]');
   const canvas = root.querySelector('[data-scene-canvas]');
   const still = root.querySelector('[data-scene-still]');
@@ -284,6 +307,17 @@ function frameData({ seek, getScroller = false } = {}) {
   const overlapsKeepClear = keepClearRects.some(other => painted.some(box =>
     Math.min(box.x + box.width, other.x + other.width) > Math.max(box.x, other.x) &&
     Math.min(box.y + box.height, other.y + other.height) > Math.max(box.y, other.y)));
+  let copyRects;
+  if (measureCopy) {
+    const copy = root.querySelector('[data-scene-copy]');
+    const clip = (value, limit) => Math.min(limit, Math.max(0, value));
+    copyRects = Array.from(copy?.querySelectorAll('[data-scene-keep-clear]') ?? [], element => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      const x = clip(left, innerWidth);
+      const y = clip(top, innerHeight);
+      return { x, y, width: clip(right, innerWidth) - x, height: clip(bottom, innerHeight) - y };
+    });
+  }
   return {
     scrollY,
     progress: distance <= 0 ? 1 : Math.min(1, Math.max(0, -rootRect.y / distance)),
@@ -292,7 +326,54 @@ function frameData({ seek, getScroller = false } = {}) {
     stillOpacity: still ? Number(getComputedStyle(still).opacity) : null,
     canvasOpacity: canvas ? Number(getComputedStyle(canvas).opacity) : null,
     keepClearRects, overlapsKeepClear,
+    ...(measureCopy ? { copyRects, stillVisible: painted.includes(stillRect) &&
+      getComputedStyle(still).contentVisibility !== 'hidden' } : {}),
   };
+}
+
+async function screenshotWithoutLayer(page, layer) {
+  const restore = await page.evaluateHandle(layer => {
+    const element = document.querySelector('[data-scene]').querySelector('[data-scene-' + layer + ']');
+    const changed = [];
+    for (const node of [element, ...element.querySelectorAll('*')]) {
+      // A descendant can override inherited visibility, including inside an SVG still.
+      if (node !== element && getComputedStyle(node).visibility !== 'visible') continue;
+      changed.push([node, node.getAttribute('style')]);
+      node.style.setProperty('transition-property', 'none', 'important');
+      node.style.setProperty('visibility', 'hidden', 'important');
+    }
+    return () => {
+      for (const [node, previous] of changed) {
+        if (previous === null) node.removeAttribute('style');
+        else node.setAttribute('style', previous);
+      }
+    };
+  }, layer);
+  try {
+    return await page.screenshot();
+  } finally {
+    try {
+      await restore.evaluate(restoreStyle => restoreStyle());
+    } finally {
+      await restore.dispose();
+    }
+  }
+}
+
+async function measureCopyClearance(page, screenshot, rects, motion, stillVisible) {
+  const entries = rects.map(rect => ({ rect, canvas: null, still: null }));
+  if (!entries.length || (!motion && !stillVisible)) return entries;
+  const { default: pixelmatch } = await import('pixelmatch');
+  const original = PNG.sync.read(screenshot);
+  for (const [layer, visible] of [['canvas', motion], ['still', stillVisible]]) {
+    if (!visible) continue;
+    const withoutLayer = PNG.sync.read(await screenshotWithoutLayer(page, layer));
+    for (const entry of entries) {
+      const region = pixelRegion(entry.rect, original.width, original.height);
+      entry[layer] = comparePixels(original, withoutLayer, region, pixelmatch).colour;
+    }
+  }
+  return entries;
 }
 
 function scrollToState(page, seek) {
@@ -337,16 +418,22 @@ async function withPage(browser, origin, viewport, options, run, init) {
   }
 }
 
-function capture(browser, origin, job, options) {
+function capture(browser, origin, job, options, copyFilled) {
   const { viewport, state, layer } = job;
   return withPage(browser, origin, viewport, options, async (page, diagnostics) => {
     const targetScrollY = await scrollToState(page, state);
     const stillMode = options.reducedMotion || options.noWebGL || options.noJavaScript;
     const { screenshot, ...settling } = await settle(page, stillMode, layer ? () => isolateLayer(page, layer) : undefined);
-    const frame = await page.evaluate(frameData);
+    const { copyRects, stillVisible, ...frame } = await page.evaluate(frameData, { measureCopy: copyFilled !== undefined });
+    let copyData;
+    if (copyRects) {
+      const drawnUnderCopy = await measureCopyClearance(page, screenshot, copyRects, frame.motion, stillVisible);
+      frame.overlapsKeepClear ||= drawnUnderCopy.some(({ canvas, still }) => canvas > 0 || still > 0);
+      copyData = { copyFilled, drawnUnderCopy };
+    }
     return { screenshot, shot: {
       viewport: viewport.size, state: state.label, run: job.run, ...(layer ? { layer } : {}),
-      targetScrollY, ...settling, ...frame, ...diagnostics,
+      targetScrollY, ...settling, ...frame, ...copyData, ...diagnostics,
     } };
   });
 }
@@ -492,7 +579,7 @@ async function checkViewport(browser, origin, viewport) {
   return { viewport: viewport.size, contextLoss, motionPreferenceChange, keyboardPageStep, layoutShift };
 }
 
-export async function shoot(runtime, { files, readThreeAsset, groups, options, save, checkSizes }) {
+export async function shoot(runtime, { files, readThreeAsset, groups, options, save, checkSizes, copyFilled }) {
   const server = await serve(files, readThreeAsset);
   const origin = `http://127.0.0.1:${server.address().port}`;
   const args = options.noWebGL
@@ -513,7 +600,7 @@ export async function shoot(runtime, { files, readThreeAsset, groups, options, s
       const browser = await runtime.launch({ ...launchOptions, args });
       try {
         for (const job of jobs) {
-          const { shot, screenshot } = await capture(browser, origin, job, options);
+          const { shot, screenshot } = await capture(browser, origin, job, options, copyFilled);
           await save(job, shot, screenshot);
         }
       } finally {

@@ -301,7 +301,7 @@ async function captureCommand(command, options) {
   const { hostPage, shoot } = await import('./browser.mjs');
   const threeRoot = await realpath(join(tool, 'node_modules', 'three'));
   const host = 'index.html';
-  const page = hostPage(sources['scene.html'], hostSource ? await readFile(hostSource, 'utf8') : undefined);
+  const { page, copyFilled } = hostPage(sources['scene.html'], hostSource ? await readFile(hostSource, 'utf8') : undefined);
   const hostDetails = hostSource ? { hostSource } : {};
   const files = new Map([['/', page], ['/' + host, page], ['/scene.css', sources['scene.css']], ['/scene.js', sources['scene.js']]]);
   async function readThreeAsset(pathname) {
@@ -328,7 +328,7 @@ async function captureCommand(command, options) {
     viewport, state, run: index + 1, stem: `${viewport.size}-${state.label}-run-${index + 1}`,
   }))));
   const shots = [];
-  await shoot(runtime, { files, readThreeAsset, groups, options: renderOptions, async save(job, shot, screenshot) {
+  await shoot(runtime, { files, readThreeAsset, groups, options: renderOptions, copyFilled, async save(job, shot, screenshot) {
     shot.png = job.stem + '.png';
     shot.json = job.stem + '.json';
     await writeNew(join(output, shot.png), screenshot);

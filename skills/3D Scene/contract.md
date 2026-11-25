@@ -13,6 +13,12 @@
 - Keep the producer record in `record.json`.
 - Use the root's bounding rectangle for scroll progress, `p = clamp((-rect.top) / (rect.height - innerHeight), 0, 1)`, with progress 1 at scroll 0 when the root is no taller than the viewport.
 
+## The copy slot
+
+- Where the page pins its copy inside the scene's stage, include one optional `<div data-scene-copy></div>` under the root, outside the canvas, still and description. Leave it empty except for whitespace text. The page may place its own `<h1>` there, and the fragment still carries none.
+- Scope the copy slot's positioning, sizing, insets, grid placement, opacity and transforms to the scene class in `scene.css`. Keep the stylesheet's selector subjects outside the slot's contents. The page styles its own copy.
+- The module may read the slot's geometry and computed style. It may set custom properties on the root for the page's copy rules to read. Leave the slot and its descendants in place and preserve their content, attributes, classes and styles.
+
 ## Motion and loading
 
 - Show the finished still by default and opt into motion only when reduced motion is off and a WebGL2 probe succeeds.

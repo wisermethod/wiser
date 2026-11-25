@@ -574,3 +574,127 @@ test('checks counts a layout shift whose only source is outside the root', async
   assert.equal(keyboardPageStep.scrollChange, 0);
   assert.equal(keyboardPageStep.progress, 1);
 });
+
+const copyBundle = fileURLToPath(new URL('../fixtures/copy-slot', import.meta.url));
+const clearCopyHost = fileURLToPath(new URL('../fixtures/copy-slot-host.html', import.meta.url));
+const overlapCopyHost = fileURLToPath(new URL('../fixtures/copy-slot-overlap.html', import.meta.url));
+const copyShotArgs = ['--viewport', '240x180', '--states', 'top', '--runs', '1'];
+
+test('validate accepts the copy-slot fixture', async () => {
+  assert.equal(success(await run(['validate', '--bundle', copyBundle])).valid, true);
+});
+
+test('render and checks move the page copy into the stage in order', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'copy.html');
+  const children = 'Before<!-- retained --><h1 id="heading">Blue stage</h1>\n' +
+    '<p>About <em>the scene</em></p><a href="#details">Read details</a>';
+  await writeFile(host, `<!doctype html><div data-scene-slot>${children}</div><footer id="details"></footer>`);
+  for (const [command, flags] of [['render', copyShotArgs], ['checks', ['--viewport', '240x180']]]) {
+    const output = join(directory, command);
+    const result = success(await run([command, '--bundle', copyBundle, '--host', host, '--output', output, ...flags]));
+    const html = await readFile(join(output, 'index.html'), 'utf8');
+    assert.ok(html.includes(`<div data-scene-copy="">${children}</div>`));
+    assert.doesNotMatch(html, /data-scene-slot/);
+    if (command === 'render') assert.equal(result.shots[0].copyFilled, true);
+  }
+});
+
+test('both host commands refuse page copy when the bundle has no slot', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'copy.html');
+  const output = join(directory, 'unused');
+  for (const children of ['Text only', '<p>Page copy</p>']) {
+    await writeFile(host, `<!doctype html><div data-scene-slot>${children}</div>`);
+    for (const command of ['render', 'checks']) {
+      const result = await run([command, '--bundle', fixture, '--host', host, '--output', output]);
+      assert.equal(result.code, 1);
+      assert.match(result.stderr, /copy in \[data-scene-slot\].*no \[data-scene-copy\]/);
+    }
+  }
+  assert.deepEqual(await readdir(directory), ['copy.html']);
+});
+
+test('a whitespace-only host slot records copyFilled false and no clearance entries', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'empty.html');
+  await writeFile(host, '<!doctype html><div data-scene-slot> \n\t</div>');
+  for (const [bundle, name] of [[copyBundle, 'copy'], [fixture, 'legacy']]) {
+    const output = join(directory, name);
+    const { shots: [shot] } = success(await run(['render', '--bundle', bundle, '--host', host,
+      '--output', output, ...copyShotArgs, '--no-javascript']));
+    const html = await readFile(join(output, 'index.html'), 'utf8');
+    if (bundle === copyBundle) {
+      assert.equal(shot.copyFilled, false);
+      assert.deepEqual(shot.drawnUnderCopy, []);
+      assert.ok(html.includes('<div data-scene-copy=""></div>'));
+    } else {
+      assert.equal(Object.hasOwn(shot, 'copyFilled'), false);
+      assert.equal(Object.hasOwn(shot, 'drawnUnderCopy'), false);
+    }
+  }
+});
+
+test('host shots distinguish pixels under copy from the transparent part of a layer', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  for (const [host, placement] of [[clearCopyHost, 'clear'], [overlapCopyHost, 'overlap']]) {
+    for (const [mode, flags] of [['canvas', []], ['still', ['--no-javascript']]]) {
+      const output = join(directory, placement + '-' + mode);
+      const report = success(await run(['render', '--bundle', copyBundle, '--host', host,
+        '--output', output, ...copyShotArgs, ...flags]));
+      const [shot] = report.shots;
+      assert.deepEqual(report, await readJSON(join(output, 'shots.json')));
+      assert.deepEqual(shot, await readJSON(join(output, shot.json)));
+      assert.equal(shot.copyFilled, true);
+      assert.equal(shot.settled, true);
+      assert.deepEqual(shot.keepClearRects, []);
+      assert.equal(shot.drawnUnderCopy.length, 3);
+      assert.equal(shot.overlapsKeepClear, placement === 'overlap');
+      assert.equal(shot.drawnUnderCopy[0].rect.x, 80);
+      assert.equal(shot.drawnUnderCopy[0].rect.y, placement === 'clear' ? 132 : 62);
+      assert.ok(shot.drawnUnderCopy.every(({ rect }, index, entries) =>
+        rect.width === 80 && (!index || rect.y > entries[index - 1].rect.y)));
+      assert.ok(shot.drawnUnderCopy.every(entry => entry[mode === 'canvas' ? 'still' : 'canvas'] === null));
+      assert.ok(shot.drawnUnderCopy.every(entry => placement === 'clear' ? entry[mode] === 0 : entry[mode] > 0));
+    }
+  }
+});
+
+test('copy clearance clips viewport rectangles and restores one layer before hiding the other', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const bundle = join(directory, 'bundle');
+  await cp(copyBundle, bundle, { recursive: true });
+  const css = join(bundle, 'scene.css');
+  await writeFile(css, (await readFile(css, 'utf8')) + `
+    .copy-scene[data-scene-motion] [data-scene-still] { opacity: 1; transform: translateY(70px); }
+    .copy-scene [data-scene-still] rect { visibility: visible; }
+  `);
+  const host = join(directory, 'host.html');
+  await writeFile(host, `<!doctype html>
+    <style>
+      body { margin: 0; }
+      h1, p, a { position: fixed; margin: 0; width: 20px; height: 10px; }
+      h1 { left: -5.25px; top: -4.5px; }
+      p { left: 80px; top: 65px; }
+      a { left: 80px; top: 140px; }
+    </style>
+    <div data-scene-slot>
+      <h1 data-scene-keep-clear>Heading</h1>
+      <p data-scene-keep-clear>Canvas</p>
+      <a data-scene-keep-clear href="#details">Still</a>
+    </div><footer id="details"></footer>`);
+  const { shots: [shot] } = success(await run(['render', '--bundle', bundle, '--host', host,
+    '--output', join(directory, 'render'), ...copyShotArgs]));
+  assert.equal(shot.settled, true);
+  const [clipped, canvasOnly, stillOnly] = shot.drawnUnderCopy;
+  assert.deepEqual(clipped, { rect: { x: 0, y: 0, width: 14.75, height: 5.5 }, canvas: 0, still: 0 });
+  assert.ok(canvasOnly.canvas > 0);
+  assert.equal(canvasOnly.still, 0);
+  assert.equal(stillOnly.canvas, 0);
+  assert.ok(stillOnly.still > 0);
+});

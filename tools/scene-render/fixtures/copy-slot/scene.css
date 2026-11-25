@@ -1,0 +1,36 @@
+.copy-scene {
+  height: 200vh;
+  background: white;
+}
+.copy-scene .copy-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.copy-scene [data-scene-canvas],
+.copy-scene [data-scene-still] {
+  grid-area: 1 / 1;
+  width: 220px;
+  height: 160px;
+}
+.copy-scene [data-scene-canvas],
+.copy-scene[data-scene-motion] [data-scene-still] {
+  opacity: 0;
+}
+.copy-scene[data-scene-motion] [data-scene-canvas] {
+  opacity: 1;
+}
+.copy-scene [data-scene-description] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.copy-scene [data-scene-copy] {
+  position: absolute;
+  top: var(--fixture-copy-top, calc(50% + 42px));
+  left: calc(50% - 40px);
+  width: 80px;
+}

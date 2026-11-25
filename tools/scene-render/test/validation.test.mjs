@@ -142,3 +142,64 @@ for (const [bad, good, issue] of [
     assert.equal(validate({ 'scene.js': good }), '');
   });
 }
+
+const copySlot = '<div data-scene-copy></div>';
+const withCopy = slot => markup.replace('</section>', slot + '</section>');
+
+test('validate accepts zero or one empty copy slot under the root', () => {
+  assert.equal(validate({}), '');
+  assert.equal(validate({ 'scene.html': withCopy(copySlot) }), '');
+  assert.equal(validate({ 'scene.html': withCopy('<div data-scene-copy> \n\t</div>') }), '');
+});
+
+for (const [label, html, issue] of [
+  ['duplicate', withCopy(copySlot + copySlot), /at most one \[data-scene-copy\]/],
+  ['child element', withCopy('<div data-scene-copy><span></span></div>'), /must be empty/],
+  ['text', withCopy('<div data-scene-copy>Copy</div>'), /must be empty/],
+  ['comment', withCopy('<div data-scene-copy><!-- Copy --></div>'), /must be empty/],
+  ['outside the root', markup + copySlot, /must descend from \[data-scene\]/],
+  ['on the root', markup.replace('data-scene ', 'data-scene data-scene-copy '), /must descend from \[data-scene\]/],
+  ['non-div', withCopy('<aside data-scene-copy></aside>'), /must be a div/],
+  ['inside the canvas', markup.replace('</canvas>', copySlot + '</canvas>'), /outside \[data-scene-canvas\]/],
+  ['inside the still', markup.replace('class="poster">', 'class="poster">' + copySlot), /outside \[data-scene-still\]/],
+  ['inside the description', markup.replace('<p data-scene-description>A scene.</p>',
+    '<div data-scene-description>A scene.' + copySlot + '</div>'), /outside \[data-scene-description\]/],
+]) {
+  test('validate rejects a copy slot with ' + label, () => {
+    assert.match(validate({ 'scene.html': html }), issue);
+  });
+}
+
+test('validate permits the copy box selector but refuses its descendants', () => {
+  const css = source => validate({ 'scene.html': withCopy(copySlot), 'scene.css': source });
+  for (const rule of [
+    '.scene [data-scene-copy] p { color: red; }',
+    '.scene [DATA-SCENE-COPY] > a { color: red; }',
+    '.scene :is([data-scene-copy] a, .poster) { color: red; }',
+    '.scene :where([data-scene-copy]) > a { color: red; }',
+    '.scene :nth-child(1 of [data-scene-copy]) > a { color: red; }',
+    '.scene [data-scene-copy] { @media (width > 0px) { & > p { color: red; } } }',
+    '.scene [data-scene-copy] { a { color: red; } }',
+    '.scene [data-scene-copy] > a + span { color: red; }',
+  ]) assert.match(css(rule), /selector subject must stay outside \[data-scene-copy\]/, rule);
+  for (const rule of [
+    '.scene [data-scene-copy] { position: absolute; opacity: 0.5; }',
+    '.scene [data-scene-copy] + .poster { color: red; }',
+    '.scene [data-scene-copy] { &:focus-within { opacity: 1; } }',
+    '.scene [data-scene-copy]:has(> a) { transform: none; }',
+    '.scene [title="[data-scene-copy] a"] { color: red; }',
+  ]) assert.equal(css(rule), '', rule);
+});
+
+test('validate permits copy box lookup but refuses literals that reach beyond it', () => {
+  for (const selector of ['[data-scene-copy] p', '[data-scene-copy]>a', '[data-scene-copy]+a',
+    '[data-scene-copy] ~ a', '.scene :is([DATA-SCENE-COPY] > a, span)']) {
+    assert.match(validate({ 'scene.js': 'const selector = ' + JSON.stringify(selector) + ';' }),
+      /selector string literal reaches inside \[data-scene-copy\]/);
+  }
+  assert.match(validate({ 'scene.js': 'const selector = `[data-scene-copy] > a`;' }), /selector string literal/);
+  for (const selector of ['[data-scene-copy]', '.scene [data-scene-copy]:focus-within',
+    '[title="[data-scene-copy] a"]']) {
+    assert.equal(validate({ 'scene.js': 'document.querySelector(' + JSON.stringify(selector) + ');' }), '');
+  }
+});
