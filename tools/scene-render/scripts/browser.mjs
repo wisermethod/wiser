@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { PNG } from 'pngjs';
+import { pixelRegion } from './pixels.mjs';
 import { defaultTreeAdapter, parse, parseFragment, serialize } from 'parse5';
 
 export const launchOptions = {
@@ -20,19 +22,29 @@ const resources = `<link rel="stylesheet" href="/scene.css">
 
 export function hostPage(fragment, host) {
   if (host !== undefined) {
-    const document = parse(host);
-    const slots = [];
-    const pending = [document];
-    while (pending.length) {
-      const node = pending.pop();
-      if (node.attrs?.some(attribute => attribute.name === 'data-scene-slot')) slots.push(node);
-      pending.push(...(node.childNodes ?? []));
+    function findSlot(scriptingEnabled) {
+      const document = parse(host, { scriptingEnabled, sourceCodeLocationInfo: true });
+      const slots = [];
+      const pending = [{ node: document, inTemplate: false }];
+      while (pending.length) {
+        const { node, inTemplate } = pending.pop();
+        if (node.attrs?.some(attribute => attribute.name === 'data-scene-slot')) {
+          slots.push({ node, inTemplate });
+        }
+        for (const child of node.childNodes ?? []) pending.push({ node: child, inTemplate });
+        if (node.content) pending.push({ node: node.content, inTemplate: true });
+      }
+      const [slot] = slots;
+      if (slots.length !== 1 || slot.inTemplate || slot.node.tagName !== 'div' ||
+          slot.node.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
+        throw new Error('--host must contain exactly one <div data-scene-slot> outside template contents in both scripting modes.');
+      }
+      return { document, slot: slot.node };
     }
-    if (slots.length !== 1 || slots[0].tagName !== 'div' ||
-        slots[0].namespaceURI !== 'http://www.w3.org/1999/xhtml') {
-      throw new Error('--host must contain exactly one <div data-scene-slot> element.');
+    const { document, slot } = findSlot(true);
+    if (slot.sourceCodeLocation?.startOffset !== findSlot(false).slot.sourceCodeLocation?.startOffset) {
+      throw new Error('--host must contain exactly one <div data-scene-slot> in the same location in both scripting modes.');
     }
-    const [slot] = slots;
     const parent = slot.parentNode;
     for (const node of [...parseFragment(parent, fragment).childNodes]) {
       defaultTreeAdapter.insertBefore(parent, node, slot);
@@ -97,6 +109,27 @@ async function serve(files, readThreeAsset) {
   return server;
 }
 
+function watchMotionFrames() {
+  let generation = 0;
+  let frames = 0;
+  const observer = new MutationObserver(records => {
+    const root = document.querySelector('[data-scene]');
+    if (!root || !records.some(record => (record.type === 'attributes' && record.target === root) || (record.type === 'childList' &&
+        [...record.addedNodes].some(node => node.contains(root))))) return;
+    const current = ++generation;
+    frames = 0;
+    if (!root.hasAttribute('data-scene-motion')) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (current === generation) frames = 2;
+      });
+    });
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true,
+    attributeFilter: ['data-scene-motion'] });
+  window.sceneRenderMotionFrames = () => ({ generation, frames });
+}
+
 function readMotion() {
   const root = document.querySelector('[data-scene]');
   const still = root?.querySelector('[data-scene-still]');
@@ -106,41 +139,70 @@ function readMotion() {
   };
 }
 
+function readiness() {
+  const root = document.querySelector('[data-scene]');
+  const still = root?.querySelector('[data-scene-still]');
+  const style = still && getComputedStyle(still);
+  const { x, y, width, height } = root?.getBoundingClientRect() ?? {};
+  return {
+    motion: root?.hasAttribute('data-scene-motion') ?? false,
+    ...window.sceneRenderMotionFrames?.(),
+    stillVisible: Boolean(style && style.visibility === 'visible' && style.display !== 'none' &&
+      style.contentVisibility !== 'hidden' && Number(style.opacity) > 0 &&
+      still.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+    rect: root ? { x, y, width, height } : null,
+  };
+}
+
+function cropScreenshot(screenshot, rect) {
+  const image = PNG.sync.read(screenshot);
+  const { x, y, width, height } = pixelRegion(rect, image.width, image.height);
+  if (!width || !height) return;
+  const pixels = Buffer.alloc(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    const offset = ((y + row) * image.width + x) * 4;
+    image.data.copy(pixels, row * width * 4, offset, offset + width * 4);
+  }
+  return { width, height, pixels };
+}
+
 async function settle(page, stillMode, prepare) {
   const deadline = performance.now() + 6000;
-  const ready = async () => {
-    const { motion, stillOpacity } = await page.evaluate(readMotion);
-    return stillMode ? !motion && stillOpacity === 1 : motion;
-  };
   let previous;
   let last;
   let eligible = false;
   let attempts = 0;
   do {
-    const before = await ready();
-    if (prepare && (before || performance.now() + 650 >= deadline)) {
+    let before = await page.evaluate(readiness);
+    if (prepare && (before.motion || performance.now() + 650 >= deadline)) {
       await prepare();
       prepare = undefined;
+      before = await page.evaluate(readiness);
     }
-    let screenshot;
     try {
-      screenshot = await page.screenshot({ timeout: Math.max(1, Math.floor(deadline - performance.now())) });
+      last = await page.screenshot({ timeout: Math.max(1, Math.floor(deadline - performance.now())) });
     } catch (error) {
       if (error.name === 'TimeoutError' && last) break;
       throw error;
     }
     attempts++;
-    last = screenshot;
-    eligible = before && await ready();
-    if (eligible && previous?.equals(screenshot) && performance.now() <= deadline) {
-      return { screenshot, settled: true, attempts };
+    const after = await page.evaluate(readiness);
+    eligible = stillMode
+      ? !before.motion && before.stillVisible && !after.motion && after.stillVisible
+      : before.motion && after.motion && before.frames >= 2 && before.generation === after.generation;
+    const crop = !stillMode && eligible && after.rect && cropScreenshot(last, after.rect);
+    if (performance.now() <= deadline && (stillMode ? eligible :
+      crop && previous?.generation === after.generation && previous.width === crop.width &&
+      previous.height === crop.height && previous.pixels.equals(crop.pixels))) {
+      return { screenshot: last, settled: true, attempts };
     }
-    previous = eligible ? screenshot : undefined;
+    previous = crop ? { ...crop, generation: after.generation } : undefined;
     if (performance.now() + 300 >= deadline) break;
     await delay(300);
   } while (performance.now() < deadline);
-  const settledReason = eligible ? 'screenshots did not stabilize within six seconds' :
-    stillMode ? 'still did not reach opacity 1 with motion absent' : 'data-scene-motion was not set';
+  const settledReason = stillMode ? 'still was not visible with motion absent' : eligible ?
+    'root screenshots did not stabilize within six seconds' :
+    'data-scene-motion was not ready for two animation frames';
   return { screenshot: last, settled: false, attempts, settledReason };
 }
 
@@ -148,29 +210,41 @@ async function isolateLayer(page, layer) {
   await page.evaluate(layer => {
     const root = document.querySelector('[data-scene]');
     const shown = root.querySelector('[data-scene-' + layer + ']');
-    const hidden = root.querySelector(layer === 'canvas' ? '[data-scene-still]' : '[data-scene-canvas]');
     const force = (element, styles) => {
       for (const [property, value] of Object.entries(styles)) element.style.setProperty(property, value, 'important');
     };
-    const motion = root.getAttribute('data-scene-motion');
-    let display = getComputedStyle(shown).display;
     for (const node of [root, ...root.querySelectorAll('*')]) {
       if (node.style) force(node, { animation: 'none', transition: 'none' });
     }
-    if (display === 'none' && motion !== null) {
-      root.removeAttribute('data-scene-motion');
-      display = getComputedStyle(shown).display;
-      root.setAttribute('data-scene-motion', motion);
-    }
+    const hiddenAncestors = [];
     for (let node = shown; node; node = node.parentElement) {
-      force(node, { opacity: '1', visibility: 'visible', 'content-visibility': 'visible' });
+      if (getComputedStyle(node).display === 'none') hiddenAncestors.push(node);
+      force(node, { opacity: '1', visibility: 'visible', 'content-visibility': 'visible',
+        'clip-path': 'none', filter: 'none', transform: 'none' });
+      if (node !== root && root.contains(node)) {
+        for (const sibling of node.parentElement.children) {
+          if (sibling !== node) force(sibling, { opacity: '0', visibility: 'hidden' });
+        }
+      }
     }
-    force(shown, { display });
-    force(hidden, { opacity: '0', visibility: 'hidden' });
+    if (hiddenAncestors.length) {
+      const motion = root.getAttribute('data-scene-motion');
+      root.removeAttribute('data-scene-motion');
+      const displays = hiddenAncestors.map(node => getComputedStyle(node).display);
+      if (motion !== null) root.setAttribute('data-scene-motion', motion);
+      hiddenAncestors.forEach((node, index) => {
+        force(node, { display: displays[index] === 'none' ? 'block' : displays[index] });
+      });
+    }
+    const style = document.createElement('style');
+    style.textContent = `@layer scene-render-handoff {
+      [data-scene]::before, [data-scene]::after { display: none !important; }
+    }`;
+    document.head.prepend(style);
   }, layer);
 }
 
-function frameData() {
+function frameData({ seek, getScroller = false } = {}) {
   const root = document.querySelector('[data-scene]');
   const canvas = root.querySelector('[data-scene-canvas]');
   const still = root.querySelector('[data-scene-still]');
@@ -179,33 +253,50 @@ function frameData() {
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   };
+  let scroller = document.scrollingElement;
+  for (let node = root.parentElement; node && node !== scroller; node = node.parentElement) {
+    if (/^(auto|scroll|hidden|overlay)$/.test(getComputedStyle(node).overflowY) &&
+        node.scrollHeight > node.clientHeight) {
+      scroller = node;
+      break;
+    }
+  }
+  if (getScroller) return scroller;
   const rootRect = rect(root);
   const distance = rootRect.height - innerHeight;
+  const scrollY = scroller.scrollTop;
+  if (seek) {
+    const { fraction, roundUp } = seek;
+    const target = fraction === null || distance <= 0 ? 0 :
+      Math.max(0, rootRect.y + scrollY + fraction * distance);
+    const wholePixel = roundUp ? Math.ceil(target) : Math.round(target);
+    scroller.scrollTo({ top: wholePixel, behavior: 'instant' });
+    return wholePixel;
+  }
   const keepClearRects = Array.from(document.querySelectorAll('[data-scene-keep-clear]'))
     .filter(element => !root.contains(element)).map(rect);
-  const overlapsKeepClear = keepClearRects.some(other =>
-    Math.min(rootRect.x + rootRect.width, other.x + other.width) > Math.max(rootRect.x, other.x) &&
-    Math.min(rootRect.y + rootRect.height, other.y + other.height) > Math.max(rootRect.y, other.y));
+  const canvasRect = rect(canvas);
+  const stillRect = rect(still);
+  const painted = [rootRect];
+  for (const [element, box] of [[canvas, canvasRect], [still, stillRect]]) {
+    if (element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) painted.push(box);
+  }
+  const overlapsKeepClear = keepClearRects.some(other => painted.some(box =>
+    Math.min(box.x + box.width, other.x + other.width) > Math.max(box.x, other.x) &&
+    Math.min(box.y + box.height, other.y + other.height) > Math.max(box.y, other.y)));
   return {
-    scrollY, progress: distance <= 0 ? 1 : Math.min(1, Math.max(0, -rootRect.y / distance)),
+    scrollY,
+    progress: distance <= 0 ? 1 : Math.min(1, Math.max(0, -rootRect.y / distance)),
     motion: root.hasAttribute('data-scene-motion'),
-    rootRect, canvasRect: rect(canvas), stillRect: rect(still),
+    rootRect, canvasRect, stillRect,
     stillOpacity: still ? Number(getComputedStyle(still).opacity) : null,
     canvasOpacity: canvas ? Number(getComputedStyle(canvas).opacity) : null,
     keepClearRects, overlapsKeepClear,
   };
 }
 
-function scrollToState(page, { fraction, roundUp }) {
-  return page.evaluate(({ fraction, roundUp }) => {
-    const root = document.querySelector('[data-scene]').getBoundingClientRect();
-    const distance = root.height - innerHeight;
-    const target = fraction === null || distance <= 0 ? 0 :
-      Math.max(0, root.top + scrollY + fraction * distance);
-    const wholePixel = roundUp ? Math.ceil(target) : Math.round(target);
-    scrollTo({ top: wholePixel, behavior: 'instant' });
-    return wholePixel;
-  }, { fraction, roundUp });
+function scrollToState(page, seek) {
+  return page.evaluate(frameData, { seek });
 }
 
 async function withPage(browser, origin, viewport, options, run, init) {
@@ -236,6 +327,7 @@ async function withPage(browser, origin, viewport, options, run, init) {
       }
       return socket.close();
     });
+    if (!options.noJavaScript) await page.addInitScript(watchMotionFrames);
     if (init) await init(page);
     await page.goto(origin + '/', { waitUntil: 'load', timeout: 15000 });
     await page.evaluate(() => document.fonts.ready.then(() => null));
@@ -261,9 +353,11 @@ function capture(browser, origin, job, options) {
 
 function observeLayoutShift() {
   let value = 0;
+  let total = 0;
   const collect = entries => {
     const root = document.querySelector('[data-scene]');
     for (const entry of entries) {
+      total += entry.value;
       if (entry.sources.some(({ node }) => node && root?.contains(node))) value += entry.value;
     }
   };
@@ -272,12 +366,54 @@ function observeLayoutShift() {
   window.sceneRenderLayoutShift = () => {
     collect(observer.takeRecords());
     observer.disconnect();
-    return value;
+    return { value, total };
+  };
+}
+
+function trackWebGLContexts() {
+  const contexts = new WeakMap();
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (...args) {
+    const context = getContext.apply(this, args);
+    if (context instanceof WebGLRenderingContext || context instanceof WebGL2RenderingContext) {
+      contexts.set(this, context);
+    }
+    return context;
+  };
+  window.sceneRenderLoseContext = async () => {
+    const root = document.querySelector('[data-scene]');
+    const canvas = root.querySelector('[data-scene-canvas]');
+    const motionBeforeLoss = root.hasAttribute('data-scene-motion');
+    const details = { measured: false, motionBeforeLoss, progressAtLoss: null, defaultPrevented: null };
+    if (!motionBeforeLoss) return { ...details, contextLossEvent: 'not measured' };
+    const extension = contexts.get(canvas)?.getExtension('WEBGL_lose_context');
+    if (!extension) return { ...details, contextLossEvent: 'unavailable' };
+    return new Promise(resolve => {
+      function onLoss(event) {
+        if (event.target !== canvas) return;
+        clearTimeout(timeout);
+        window.removeEventListener('webglcontextlost', onLoss, true);
+        const motionAtDispatch = root.hasAttribute('data-scene-motion');
+        const { top, height } = root.getBoundingClientRect();
+        const progressAtLoss = height <= innerHeight ? 1 : Math.min(1, Math.max(0, -top / (height - innerHeight)));
+        // The capture listener runs before the scene's handlers. Read cancellation in a later task.
+        setTimeout(() => resolve({ measured: motionAtDispatch, motionBeforeLoss: motionAtDispatch,
+          contextLossEvent: 'dispatched', progressAtLoss, defaultPrevented: event.defaultPrevented }), 0);
+      }
+      const timeout = setTimeout(() => {
+        window.removeEventListener('webglcontextlost', onLoss, true);
+        resolve({ ...details, contextLossEvent: 'timed out' });
+      }, 1000);
+      window.addEventListener('webglcontextlost', onLoss, true);
+      extension.loseContext();
+    });
   };
 }
 
 function paint(page) {
-  return page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }));
 }
 
 async function checkViewport(browser, origin, viewport) {
@@ -287,52 +423,72 @@ async function checkViewport(browser, origin, viewport) {
     return { settled, ...(settledReason ? { settledReason } : {}), ...await run(page, diagnostics) };
   }, init);
   const contextLoss = await at(0.5, async (page, { pageErrors }) => {
-    const contextLossEvent = await page.evaluate(async () => {
-      const canvas = document.querySelector('[data-scene] [data-scene-canvas]');
-      const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-      const extension = gl?.getExtension('WEBGL_lose_context');
-      if (!extension) return 'unavailable';
-      return new Promise(resolve => {
-        const timeout = setTimeout(() => resolve('timed out'), 1000);
-        canvas.addEventListener('webglcontextlost', () => {
-          clearTimeout(timeout);
-          resolve('dispatched');
-        }, { once: true });
-        extension.loseContext();
-      });
-    });
-    await paint(page);
-    return { contextLossEvent, ...await page.evaluate(readMotion), pageErrors };
-  });
+    const loss = await page.evaluate(() => window.sceneRenderLoseContext());
+    if (loss.measured) await paint(page);
+    return { ...loss, ...await page.evaluate(readMotion), pageErrors };
+  }, page => page.addInitScript(trackWebGLContexts));
   const motionPreferenceChange = await at(0.5, async page => {
-    const scrollHeight = () => document.documentElement.scrollHeight;
-    const scrollHeightBefore = await page.evaluate(scrollHeight);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await paint(page);
-    return { scrollHeightBefore, scrollHeightAfter: await page.evaluate(scrollHeight),
-      ...await page.evaluate(readMotion) };
+    const scroller = await page.evaluateHandle(frameData, { getScroller: true });
+    try {
+      const height = () => scroller.evaluate(element => element.scrollHeight);
+      const scrollHeightBefore = await height();
+      const { motion: motionBeforeSwitch } = await page.evaluate(readMotion);
+      const result = { measured: motionBeforeSwitch, motionBeforeSwitch, scrollHeightBefore,
+        scrollHeightAfterTwoFrames: null, scrollHeightAfter: null };
+      if (motionBeforeSwitch) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const switched = performance.now();
+        await paint(page);
+        result.scrollHeightAfterTwoFrames = await height();
+        await delay(Math.max(0, 500 - (performance.now() - switched)));
+        result.scrollHeightAfter = await height();
+      }
+      return { ...result, ...await page.evaluate(readMotion) };
+    } finally {
+      await scroller.dispose();
+    }
   });
   const keyboardPageStep = await at(null, async page => {
-    const scroll = await page.evaluateHandle(() => {
-      document.body.tabIndex = -1;
-      document.body.focus({ preventScroll: true });
-      return { done: new Promise(resolve => {
-        const timeout = setTimeout(resolve, 750);
-        document.addEventListener('scrollend', () => {
-          clearTimeout(timeout);
-          resolve();
-        }, { once: true });
-      }) };
-    });
-    await page.keyboard.press('PageDown');
-    await scroll.evaluate(state => state.done);
-    await scroll.dispose();
-    const { progress, scrollY } = await page.evaluate(frameData);
-    return { progress, scrollY };
+    const scroller = await page.evaluateHandle(frameData, { getScroller: true });
+    try {
+      await scroller.evaluate(element => {
+        const target = element === document.scrollingElement ? document.body : element;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      });
+      await scrollToState(page, { fraction: null });
+      await paint(page);
+      const scroll = await scroller.evaluateHandle(element => {
+        const target = element === document.scrollingElement ? document : element;
+        return { done: new Promise(resolve => {
+          const finish = () => {
+            clearTimeout(timeout);
+            target.removeEventListener('scrollend', finish);
+            resolve();
+          };
+          const timeout = setTimeout(finish, 750);
+          target.addEventListener('scrollend', finish);
+        }) };
+      });
+      try {
+        const { progress: progressBefore, scrollY: scrollYBefore } = await page.evaluate(frameData);
+        const result = { measured: scrollYBefore === 0, progressBefore, scrollYBefore,
+          progress: null, scrollY: null, scrollChange: null };
+        if (!result.measured) return result;
+        await page.keyboard.press('PageDown');
+        await scroll.evaluate(state => state.done);
+        await paint(page);
+        const { progress, scrollY } = await page.evaluate(frameData);
+        return { ...result, progress, scrollY, scrollChange: scrollY - scrollYBefore };
+      } finally {
+        await scroll.dispose();
+      }
+    } finally {
+      await scroller.dispose();
+    }
   });
-  const layoutShift = await at(null, async page => ({
-    value: await page.evaluate(() => window.sceneRenderLayoutShift()),
-  }), page => page.addInitScript(observeLayoutShift));
+  const layoutShift = await at(null, async page => page.evaluate(() => window.sceneRenderLayoutShift()),
+    page => page.addInitScript(observeLayoutShift));
   return { viewport: viewport.size, contextLoss, motionPreferenceChange, keyboardPageStep, layoutShift };
 }
 

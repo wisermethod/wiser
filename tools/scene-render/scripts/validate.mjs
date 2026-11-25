@@ -66,7 +66,7 @@ function validateHTML(source, violations) {
   if (roots.length !== 1 || root.parentNode !== fragment || outside) {
     violations.push('scene.html: expected exactly one top-level [data-scene] root');
   }
-  if (!root) return { stillClasses: [] };
+  if (!root) return {};
   const classes = (attr(root, 'class') ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
   if (!classes.length) violations.push('scene.html: [data-scene] must have a scene class');
   if (attr(root, 'data-scene-motion') !== undefined) {
@@ -95,8 +95,7 @@ function validateHTML(source, violations) {
     }
   }
   const still = descendants.find(element => attr(element, 'data-scene-still') !== undefined);
-  const stillClasses = (attr(still, 'class') ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
-  return { sceneClass: classes[0], stillClasses };
+  return { sceneClass: classes[0], still };
 }
 
 function selectorIsScoped(selector, sceneClass, inherited = false, implicit = true) {
@@ -122,40 +121,81 @@ function selectorIsScoped(selector, sceneClass, inherited = false, implicit = tr
   return depth !== null;
 }
 
-function matchesSelectorPart(selector, test, quantifier, subjectOnly = false) {
-  const nodes = subjectOnly
-    ? selector.nodes.slice(selector.nodes.findLastIndex(part => part.type === 'combinator') + 1)
-    : selector.nodes;
-  return nodes.some(node => test(node) ||
+function requiresMotion(selector) {
+  return selector.nodes.some(node =>
+    (node.type === 'attribute' && node.attribute.toLowerCase() === 'data-scene-motion') ||
     (node.type === 'pseudo' && [':is', ':where'].includes(node.value.toLowerCase()) &&
-      node.nodes?.length &&
-      node.nodes[quantifier](arm => matchesSelectorPart(arm, test, quantifier, subjectOnly))));
+      node.nodes?.length && node.nodes.every(requiresMotion)));
 }
 
 function sceneScope(params, sceneClass) {
-  const inside = /^\(\s*(.*?)\s*\)$/s.exec(params)?.[1];
-  if (!inside || !sceneClass) return false;
+  const match = /^\(\s*((?:\\.|[^()])*?)\s*\)(?:\s+to\s+\(([\s\S]+)\))?$/i.exec(params);
+  if (!match || !sceneClass) return false;
+  const [, inside, limit] = match;
+  if (limit !== undefined && !selectorParser().astSync(limit).nodes.every(selector => selector.nodes.length)) {
+    return false;
+  }
   const selectors = selectorParser().astSync(inside).nodes;
   const selector = selectors[0];
   return selectors.length === 1 && selector.nodes.length === 1 &&
     selector.first.type === 'class' && selector.first.value === sceneClass;
 }
 
-function validateCSS(source, { sceneClass, stillClasses }, violations) {
+function couldSelectStill(selector, still, parentMatches = false) {
+  if (!still) return false;
+  const afterCombinator = selector.nodes.findLastIndex(part => part.type === 'combinator') + 1;
+  const classes = (attr(still, 'class') ?? '').split(/[\t\n\f\r ]+/);
+  return selector.nodes.slice(afterCombinator).every(part => {
+    if (part.type === 'nesting') return parentMatches;
+    if (part.type === 'class') return classes.includes(part.value);
+    if (part.type === 'id') return attr(still, 'id') === part.value;
+    if (part.type === 'tag') return still.tagName.toLowerCase() === part.value.toLowerCase();
+    if (part.type === 'attribute') {
+      const value = attr(still, part.attribute.toLowerCase());
+      if (value === undefined) return false;
+      const actual = part.insensitive ? value.toLowerCase() : value;
+      const expected = part.insensitive ? part.value?.toLowerCase() : part.value;
+      switch (part.operator) {
+        case '=': return actual === expected;
+        case '~=': return actual.split(/[\t\n\f\r ]+/).includes(expected);
+        case '|=': return actual === expected || actual.startsWith(expected + '-');
+        case '^=': return Boolean(expected) && actual.startsWith(expected);
+        case '$=': return Boolean(expected) && actual.endsWith(expected);
+        case '*=': return Boolean(expected) && actual.includes(expected);
+        default: return true;
+      }
+    }
+    if (part.type === 'pseudo') {
+      const name = part.value.toLowerCase();
+      if (name.startsWith('::') || [':before', ':after', ':first-line', ':first-letter'].includes(name)) return false;
+      if (name === ':not') {
+        return !part.nodes.some(arm => arm.nodes.every(node =>
+          ['class', 'id', 'tag', 'universal', 'attribute'].includes(node.type)) &&
+          couldSelectStill(arm, still, parentMatches));
+      }
+      if ([':is', ':where'].includes(name)) {
+        return part.nodes.some(arm => couldSelectStill(arm, still, parentMatches));
+      }
+    }
+    return true;
+  });
+}
+
+function hidesStill(property, value) {
+  if (property === 'opacity' && /^[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?%?$/.test(value)) {
+    return (value.endsWith('%') ? Number(value.slice(0, -1)) / 100 : Number(value)) < 0.01;
+  }
+  return (property === 'visibility' && ['hidden', 'collapse'].includes(value)) ||
+    (property === 'display' && value === 'none') || (property === 'content-visibility' && value === 'hidden');
+}
+
+function validateCSS(source, { sceneClass, still }, violations) {
   try {
     const sheet = postcss.parse(source, { from: 'scene.css' });
     const scopes = new Set();
     const rules = new Map();
-    const hasAttribute = (node, name) => node.type === 'attribute' && node.attribute.toLowerCase() === name;
-    const motion = node => hasAttribute(node, 'data-scene-motion');
-    const still = node => hasAttribute(node, 'data-scene-still') ||
-      (node.type === 'class' && stillClasses.includes(node.value));
     const allowedAtRules = ['media', 'supports', 'container', 'layer', 'starting-style', 'keyframes'];
     const report = (node, message) => violations.push('scene.css:' + node.source.start.line + ': ' + message);
-    const hiddenValues = {
-      opacity: /^[+-]?(?:0+(?:\.0*)?|\.0+)(?:e[+-]?\d+)?%?$/,
-      visibility: /^hidden$/, display: /^none$/,
-    };
     sheet.walk(node => {
       if (node.type === 'atrule') {
         const name = node.name.toLowerCase();
@@ -176,16 +216,14 @@ function validateCSS(source, { sceneClass, stillClasses }, violations) {
           selectorIsScoped(selector, sceneClass, parentRule?.scoped));
         if (!scoped) report(node, 'selector must be scoped to the scene class: ' + node.selector);
         const arms = selectors.map(selector => ({
-          still: matchesSelectorPart(selector, still, 'some', true) ||
-            (parentRule?.arms.some(arm => arm.still) &&
-              matchesSelectorPart(selector, part => part.type === 'nesting', 'some', true)),
-          motion: parentRule?.arms.every(arm => arm.motion) || matchesSelectorPart(selector, motion, 'every'),
+          still: couldSelectStill(selector, still, parentRule?.arms.some(arm => arm.still)),
+          motion: parentRule?.arms.every(arm => arm.motion) || requiresMotion(selector),
         }));
         rules.set(node, { scoped, arms });
       }
       if (node.type === 'decl' && parentRule?.arms.some(arm => arm.still && !arm.motion)) {
         const property = node.prop.toLowerCase();
-        if (Object.hasOwn(hiddenValues, property) && hiddenValues[property].test(node.value.toLowerCase().trim())) {
+        if (hidesStill(property, node.value.toLowerCase().trim())) {
           report(node, 'the still may use ' + node.prop + ': ' + node.value + ' only under [data-scene-motion]');
         }
       }
@@ -195,8 +233,12 @@ function validateCSS(source, { sceneClass, stillClasses }, violations) {
   }
 }
 
-function stringLiteral(node) {
+function plainString(node) {
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
+}
+
+function stringLiteral(node) {
+  if (plainString(node) !== undefined) return node.value;
   if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
 }
 
@@ -239,17 +281,24 @@ function validateJS(source, violations) {
         (node.type.startsWith('Export') && node.source)) checkSpecifier(node.source);
     if (node.type === 'MetaProperty' && node.meta.name === 'import') issue(node, 'import.meta is forbidden');
     if (node.type === 'CallExpression' || node.type === 'NewExpression') {
-      const { callee, arguments: [first] } = node;
+      const { arguments: [first] } = node;
+      const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
       const member = memberName(callee);
-      const object = callee.object?.name;
-      const name = callee.name ?? (['window', 'globalThis', 'self'].includes(object) ? member : undefined);
-      if (object === 'document' && member === 'createElement' &&
-          stringLiteral(first)?.toLowerCase() === 'script') {
-        issue(node, 'document.createElement cannot create a script');
+      const name = callee.name ?? member;
+      const last = callee.type === 'SequenceExpression' ? callee.expressions.at(-1) : callee;
+      if (last.name === 'eval' || memberName(last) === 'eval') issue(node, 'eval is forbidden');
+      if (member === 'constructor') issue(node, 'constructor calls are forbidden');
+      if (name === 'Function') issue(node, 'Function is forbidden');
+      if (member === 'createElement') {
+        const tag = plainString(first);
+        if (tag?.toLowerCase() === 'script') issue(node, 'createElement cannot create a script');
+        else if (!tag || !/^[\p{L}_:][\p{L}\p{N}\p{M}_.:\u00b7-]*$/u.test(tag)) {
+          issue(node, 'createElement requires a quoted string naming a non-script element');
+        }
       }
-      if (name === 'Function' || name === 'eval') issue(node, name + ' is forbidden');
-      if (['setTimeout', 'setInterval'].includes(name) && stringChain(first) != null) {
-        issue(node, name + ' cannot take a string');
+      if (['setTimeout', 'setInterval'].includes(name)) {
+        if (stringChain(first) != null) issue(node, name + ' cannot take a string');
+        else if (member) issue(node, 'member calls to ' + name + ' are forbidden');
       }
     }
     const literal = node.type === 'TemplateLiteral' ?
@@ -266,7 +315,7 @@ function validateJS(source, violations) {
 }
 
 export function validateSources(sources, violations) {
-  const markup = sources['scene.html'] === undefined ? { stillClasses: [] } : validateHTML(sources['scene.html'], violations);
+  const markup = sources['scene.html'] === undefined ? {} : validateHTML(sources['scene.html'], violations);
   if (sources['scene.css'] !== undefined) validateCSS(sources['scene.css'], markup, violations);
   if (sources['scene.js'] !== undefined) validateJS(sources['scene.js'], violations);
 }

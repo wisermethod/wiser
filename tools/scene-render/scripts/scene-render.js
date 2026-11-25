@@ -252,10 +252,10 @@ async function readBundle(bundle) {
 }
 
 async function pixelTools() {
-  const [{ PNG }, { default: pixelmatch }, { comparePixels, pixelRegion }] = await Promise.all([
+  const [{ PNG }, { default: pixelmatch }, { comparePixels, pixelRegion, uniformColour }] = await Promise.all([
     import('pngjs'), import('pixelmatch'), import('./pixels.mjs'),
   ]);
-  return { PNG, pixelmatch, comparePixels, pixelRegion };
+  return { PNG, pixelmatch, comparePixels, pixelRegion, uniformColour };
 }
 
 const json = value => JSON.stringify(value, null, 2) + '\n';
@@ -319,7 +319,7 @@ async function captureCommand(command, options) {
     await writeNew(join(output, result.report), json(result));
     return result;
   }
-  const { PNG, pixelmatch, comparePixels, pixelRegion } = await pixelTools();
+  const { PNG, pixelmatch, comparePixels, pixelRegion, uniformColour } = await pixelTools();
   const renderOptions = { reducedMotion: Boolean(options['reduced-motion']),
     noWebGL: Boolean(options['no-webgl']), noJavaScript: Boolean(options['no-javascript']) };
   const groups = handoff ? ['canvas', 'still'].map(layer => sizes.map(viewport => ({
@@ -358,6 +358,11 @@ async function captureCommand(command, options) {
       a: reference.png, b: candidate.png, ...counts };
     if (handoff) {
       pair.stillRect = rect;
+      pair.canvasUniformColour = uniformColour(a, region);
+      pair.stillUniformColour = uniformColour(b, region);
+      if (pair.canvasUniformColour && pair.stillUniformColour) {
+        pair.error = 'Both handoff crops are a single uniform colour.';
+      }
       pair.diff = `${candidate.viewport}-diff.png`;
       await writeNew(join(output, pair.diff), PNG.sync.write(diff));
     } else {
@@ -370,8 +375,9 @@ async function captureCommand(command, options) {
   const result = { bundle, output, host, ...hostDetails, report: reportName, viewports: sizes.map(size => size.size),
     ...(handoff ? { progress: states[0].fraction } : { runs, states: states.map(state => state.label), ...renderOptions }),
     shots, comparisons };
+  if (comparisons.some(pair => pair.error)) result.valid = false;
   await writeNew(join(output, reportName), json(result));
-  return result;
+  return result.valid === false ? { failure: result } : result;
 }
 
 export async function main([command = 'help', ...args] = process.argv.slice(2)) {

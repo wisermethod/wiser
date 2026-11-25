@@ -19,10 +19,10 @@ Run `handoff --bundle <dir> --output <new dir> --progress <0..1>` with all five 
 - Treat differences left after accounting for edge pixels, the noise floor and any one fractional row as convergence findings.
 - No capture records a request to another origin.
 - On the host render, the scene root overlaps no `data-scene-keep-clear` element at any viewport, state or mode. Use the per-shot overlap results to prove copy and action clearance.
-- At each viewport, WebGL context loss at progress 0.5 leaves `data-scene-motion` unset, the still at opacity 1 and no page errors.
-- At each viewport, switching to reduced motion at progress 0.5 changes the document height by at most 1px, leaves `data-scene-motion` unset and shows the still at opacity 1.
-- At each viewport, progress after one `PageDown` from scroll 0 is below 1.
-- At each viewport, the layout-shift sum inside the root from load to settle is 0.
+- At each viewport, WebGL context loss at progress 0.5 reports `motionBeforeLoss` as true. After the loss, `data-scene-motion` is unset, the still's opacity is above 0, the handler called `preventDefault()`, and there are no page errors.
+- At each viewport, motion was set before switching to reduced motion at progress 0.5. The scrolling element's height differs from its pre-switch height by at most 1px at both post-switch measurements, after two animation frames and again after 500 ms. The still shows after the switch.
+- At each viewport, one `PageDown` from scroll 0 changes the scroll position, and the reported progress after the step is above 0 and below 1. If the scene root is no taller than the viewport, record that as the reason for exempting it from this check.
+- At each viewport, both layout-shift totals from load to settle are 0, across the page and inside the scene root.
 
 A missing render is an Audit finding.
 

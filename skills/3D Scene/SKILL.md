@@ -76,9 +76,9 @@ Run `handoff` as `renders.md` specifies and keep its report with the renders. Di
 
 ### 6. Audit
 
-In a context that did not make the scene, run the Creative Director's Audit on this revision. Hand it `scene.html` so it can judge the description text, along with the renders, validation and hand-off reports, noise floor, weight and SHA-256 of each of the three scene files as `<design_artifact>`. Give it the Frame and the two supporting files as `<brief>`, the page tokens as `<design_system>`, and all the requester's words about the work verbatim and in order as `<requester_words>`. Include the placement preview and runtime checks from Step 4 or the findings for any missing evidence.
+In a context that did not make the scene, run the Creative Director's Audit on this revision. Hand it `scene.html` so it can judge the description text, along with the renders, validation and hand-off reports, noise floor, weight and SHA-256 of each of the three scene files as `<design_artifact>`. Give it the Frame, `contract.md` and `renders.md` as `<brief>`, the page tokens as `<design_system>`, and all the requester's words about the work verbatim and in order as `<requester_words>`. Include the placement preview and runtime checks from Step 4 or the findings for any missing evidence.
 
-**How did the Audit end?** A completed ship-ready verdict with no open findings, proceed to Step 7. Open findings, including any missing evidence, fix them, repeat Steps 3 through 5 and return the new revision for Audit, or record the requester's acceptance of every open finding by name and date before Step 7. Requester declined, record their name and date against the revision offered for Audit and require their acceptance by name and date of any known open findings before Step 7. No completed verdict or recorded decline, name the Audit as owed, keep the bundle unfinished and stop before Step 7.
+Exclude Step 4's recorded weight deferral from open findings and carry it into the Step 7 record. **How did the Audit end?** A completed ship-ready verdict with no open findings, proceed to Step 7. Open findings, including any other missing evidence, fix them, repeat Steps 3 through 5 and return the new revision for Audit, or record the requester's acceptance of every open finding by name and date before Step 7. Requester declined, record their name and date against the revision offered for Audit and require their acceptance by name and date of any known open findings before Step 7. No completed verdict or recorded decline, name the Audit as owed, keep the bundle unfinished and stop before Step 7.
 
 ### 7. Hand over
 
@@ -100,7 +100,6 @@ Hand over the scene bundle with the record, placement instructions and evidence.
 
 - **Unclear request.** Ask in Frame before proceeding.
 - **An unsettled capture.** Keep it as a finding and remove the source of the instability before the next render.
-- **The scene tool's host omits the adjacent page content.** Use Step 4's placement preview to check clearance.
 
 ## Success
 

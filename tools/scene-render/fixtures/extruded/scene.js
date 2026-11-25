@@ -36,7 +36,10 @@ if (gl) {
     removeEventListener('scroll', draw);
     removeEventListener('resize', draw);
   }
-  canvas.addEventListener('webglcontextlost', showStill);
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    showStill();
+  });
   preference.addEventListener('change', event => {
     if (event.matches) showStill();
   });

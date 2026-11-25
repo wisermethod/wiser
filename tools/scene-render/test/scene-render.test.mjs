@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { PNG } from 'pngjs';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../scripts/scene-render.js', import.meta.url));
@@ -224,7 +225,11 @@ test('host options reject relative paths, non-HTML files and missing or ambiguou
   if (!await browserAvailable(t)) return;
   const host = join(directory, 'bad.html');
   for (const html of ['<div></div>', '<span data-scene-slot></span>',
-    '<div data-scene-slot></div><div data-scene-slot></div>']) {
+    '<div data-scene-slot></div><div data-scene-slot></div>',
+    '<div data-scene-slot></div><template><template><div data-scene-slot></div></template></template>',
+    '<div data-scene-slot></div><noscript><div data-scene-slot></div></noscript>',
+    '<template><div data-scene-slot></div></template>',
+    '<noscript><div data-scene-slot></div></noscript>']) {
     await writeFile(host, html);
     const result = await run(['render', ...args, '--host', host]);
     assert.equal(result.code, 1);
@@ -284,13 +289,13 @@ test('render settles on the visible still with reduced motion or WebGL disabled'
 test('render saves the last PNG when normal or still readiness never arrives', async t => {
   if (!await browserAvailable(t)) return;
   const stopped = await editedBundle(t, 'scene.js', 'export {};');
-  const faint = await editedBundle(t, 'scene.css', source =>
-    source + '\n.fixture-scene [data-scene-still] { opacity: .5; }');
+  const hidden = await editedBundle(t, 'scene.html', source =>
+    source.replace('data-scene-still', 'data-scene-still style="visibility: collapse"'));
   const forcedMotion = await editedBundle(t, 'scene.js', "document.querySelector('[data-scene]').dataset.sceneMotion = '';");
   const directory = await temporary(t);
   for (const [label, bundle, mode, reason] of [
     ['normal', stopped, [], /data-scene-motion/],
-    ['still', faint, ['--no-javascript'], /still did not reach opacity 1/],
+    ['still', hidden, ['--no-javascript'], /still was not visible/],
     ['unexpected-motion', forcedMotion, ['--reduced-motion'], /with motion absent/],
   ]) {
     const output = join(directory, label);
@@ -311,9 +316,13 @@ test('handoff restores visibility and normal display and disables subtree animat
   ));
   const css = join(bundle, 'scene.css');
   await writeFile(css, await readFile(css, 'utf8') + '\n' + [
-    '.fixture-scene .fixture-stage { display: block; opacity: 0 !important; visibility: hidden; content-visibility: hidden; }',
+    '.fixture-scene .fixture-stage { display: grid; opacity: 0 !important; visibility: hidden; content-visibility: hidden; }',
     '.fixture-scene [data-scene-still] { display: inline-grid; width: auto; height: auto; aspect-ratio: auto; }',
-    '.fixture-scene[data-scene-motion] [data-scene-still] { display: none; }',
+    '.fixture-scene[data-scene-motion] .fixture-stage, .fixture-scene[data-scene-motion] [data-scene-still] { display: none; }',
+    '.fixture-scene .fixture-stage { clip-path: inset(100%); filter: opacity(0); transform: translateX(1000px); }',
+    '.fixture-scene::before, .fixture-scene::after, .fixture-scene [data-scene-description] {',
+    '  content: ""; position: absolute; inset: 0; width: auto; height: auto; background: red; display: block !important; z-index: 10; clip-path: none;',
+    '}',
     '.fixture-scene [data-scene-still] span { width: 64px; height: 48px; background: lime; animation: red 1s infinite; }',
     '@keyframes red { from, to { background: red; } }',
   ].join('\n'));
@@ -325,7 +334,6 @@ test('handoff restores visibility and normal display and disables subtree animat
   assert.equal(still.stillOpacity, 1);
   assert.equal(still.stillRect.width, 64);
   assert.equal(still.stillRect.height, 48);
-  const { PNG } = await import('pngjs');
   const image = PNG.sync.read(await readFile(join(output, still.png)));
   const offset = 4 * ((still.stillRect.y + 10) * image.width + still.stillRect.x + 10);
   assert.deepEqual([...image.data.subarray(offset, offset + 4)], [0, 255, 0, 255]);
@@ -353,16 +361,26 @@ test('checks measures WebGL loss, motion preferences, PageDown and layout shifts
   assert.deepEqual(report.checks.map(check => check.viewport), ['1440x900', '390x844']);
   for (const { contextLoss, motionPreferenceChange, keyboardPageStep, layoutShift } of report.checks) {
     assert.deepEqual(contextLoss, {
-      settled: true, contextLossEvent: 'dispatched', motion: false, stillOpacity: 1, pageErrors: [],
+      settled: true, measured: true, contextLossEvent: 'dispatched', motionBeforeLoss: true,
+      progressAtLoss: contextLoss.progressAtLoss, defaultPrevented: true, motion: false, stillOpacity: 1, pageErrors: [],
     });
+    assert.ok(Math.abs(contextLoss.progressAtLoss - 0.5) < 0.01);
     assert.equal(motionPreferenceChange.settled, true);
+    assert.equal(motionPreferenceChange.measured, true);
+    assert.equal(motionPreferenceChange.motionBeforeSwitch, true);
     assert.equal(motionPreferenceChange.motion, false);
     assert.equal(motionPreferenceChange.stillOpacity, 1);
     assert.ok(motionPreferenceChange.scrollHeightBefore > 0);
+    assert.equal(motionPreferenceChange.scrollHeightBefore, motionPreferenceChange.scrollHeightAfterTwoFrames);
     assert.equal(motionPreferenceChange.scrollHeightBefore, motionPreferenceChange.scrollHeightAfter);
     assert.equal(keyboardPageStep.settled, true);
+    assert.equal(keyboardPageStep.measured, true);
+    assert.equal(keyboardPageStep.scrollYBefore, 0);
+    assert.equal(keyboardPageStep.progressBefore, 0);
+    assert.equal(keyboardPageStep.scrollChange, keyboardPageStep.scrollY);
+    assert.ok(keyboardPageStep.scrollChange > 0);
     assert.ok(keyboardPageStep.progress > 0 && keyboardPageStep.progress < 1);
-    assert.deepEqual(layoutShift, { settled: true, value: 0 });
+    assert.deepEqual(layoutShift, { settled: true, value: 0, total: 0 });
   }
 });
 
@@ -372,5 +390,187 @@ test('checks records a buffered layout shift from inside the scene', async t => 
   const bundle = await editedBundle(t, 'scene.js', source => source +
     "\nsetTimeout(() => { root.querySelector('.fixture-stage').style.paddingTop = '100px'; }, 160);");
   const report = success(await run(['checks', '--bundle', bundle, '--output', output, '--viewport', '240x180']));
-  assert.ok(report.checks[0].layoutShift.value > 0);
+  const { value, total } = report.checks[0].layoutShift;
+  assert.ok(value > 0);
+  assert.ok(total >= value);
+});
+
+test('settling uses two pose frames and ignores animation outside the root crop', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.js', `
+    const root = document.querySelector('[data-scene]');
+    root.dataset.sceneMotion = '';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      root.style.background = 'lime';
+    }));
+  `);
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  await writeFile(host, `<!doctype html><style>
+    body { margin: 0; } .fixture-scene { width: 180px; }
+    aside { position: fixed; right: 0; top: 0; width: 40px; height: 40px; }
+  </style><div data-scene-slot></div><aside></aside><script>
+    let frame = 0;
+    function tick() {
+      document.querySelector('aside').style.background = 'rgb(255, ' + frame++ % 255 + ', 0)';
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>`);
+  const output = join(directory, 'render');
+  const report = success(await run(['render', '--bundle', bundle, '--host', host, '--output', output,
+    '--viewport', '240x180', '--states', 'top', '--runs', '1']));
+  const [shot] = report.shots;
+  assert.equal(shot.settled, true);
+  const image = PNG.sync.read(await readFile(join(output, shot.png)));
+  assert.deepEqual([...image.data.subarray(0, 4)], [0, 255, 0, 255]);
+});
+
+test('still settles with positive partial opacity and refuses computed hiding', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const modes = [
+    ['partial', 'opacity: .5', true, .5],
+    ['display', 'display: none', false, 1],
+    ['content', 'content-visibility: hidden', false, 1],
+    ['opacity', 'opacity: 0', false, 0],
+  ];
+  for (const [label, style, settled, opacity] of modes) {
+    const bundle = await editedBundle(t, 'scene.html', source =>
+      source.replace('data-scene-still', 'data-scene-still style="' + style + '"'));
+    const report = success(await run(['render', '--bundle', bundle, '--output', join(directory, label),
+      '--viewport', '240x180', '--states', 'top', '--runs', '1', '--no-javascript']));
+    assert.equal(report.shots[0].settled, settled);
+    assert.equal(report.shots[0].stillOpacity, opacity);
+  }
+});
+
+test('handoff reports and fails two uniform crops, even when their colours differ', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.html', source => source.replace(
+    /<svg[\s\S]*?<\/svg>/, '<div data-scene-still style="background: lime"></div>',
+  ));
+  const output = join(await temporary(t), 'uniform');
+  await writeFile(join(bundle, 'scene.js'), "document.querySelector('[data-scene]').dataset.sceneMotion = '';");
+  const result = await run(['handoff', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--progress', '0.5']);
+  assert.equal(result.code, 1);
+  assert.equal(result.stdout, '');
+  const report = await readJSON(join(output, 'handoff.json'));
+  assert.deepEqual(JSON.parse(result.stderr), report);
+  const [pair] = report.comparisons;
+  assert.match(pair.error, /single uniform colour/);
+  assert.deepEqual(pair.canvasUniformColour, [255, 244, 218, 255]);
+  assert.deepEqual(pair.stillUniformColour, [0, 255, 0, 255]);
+});
+
+test('host scroller seeks the scene and detects visible canvas and still beyond the root', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.css', source => source + `
+    .fixture-scene [data-scene-canvas], .fixture-scene [data-scene-still] {
+      transform: translateY(-115px);
+    }
+  `);
+  const directory = await temporary(t);
+  const host = join(directory, 'scroller.html');
+  await writeFile(host, `<!doctype html><style>
+    body { margin: 0; }
+    main { height: 100vh; overflow-y: auto; }
+    header { height: 60px; }
+    footer { height: 100vh; }
+  </style><main><header data-scene-keep-clear>Heading</header>
+  <div data-scene-slot></div><template><p>Unrelated content.</p></template>
+  <noscript><p>Unrelated fallback.</p></noscript><footer></footer></main>`);
+  for (const [mode, flags] of [['motion', []], ['still', ['--no-javascript']]]) {
+    const report = success(await run(['render', '--bundle', bundle, '--host', host,
+      '--output', join(directory, mode), '--viewport', '240x180', '--states', 'top,end', '--runs', '1', ...flags]));
+    const [top, end] = report.shots;
+    assert.equal(top.rootRect.y, 60);
+    assert.equal(top.keepClearRects[0].height, 60);
+    assert.equal(top.overlapsKeepClear, true);
+    assert.equal(end.scrollY, 241);
+    assert.equal(end.progress, 1);
+  }
+});
+
+test('checks leaves context loss and preference switch unmeasured when motion never starts', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.js', `
+    document.querySelector('canvas').getContext('webgl2');
+    requestAnimationFrame(() => scrollTo(0, 30));
+    addEventListener('keydown', event => { if (event.key === 'PageDown') event.preventDefault(); });
+  `);
+  const output = join(await temporary(t), 'unstarted');
+  const report = success(await run(['checks', '--bundle', bundle, '--output', output, '--viewport', '240x180']));
+  const { contextLoss, motionPreferenceChange, keyboardPageStep } = report.checks[0];
+  assert.equal(contextLoss.measured, false);
+  assert.equal(contextLoss.motionBeforeLoss, false);
+  assert.equal(contextLoss.contextLossEvent, 'not measured');
+  assert.equal(contextLoss.progressAtLoss, null);
+  assert.equal(motionPreferenceChange.measured, false);
+  assert.equal(motionPreferenceChange.motionBeforeSwitch, false);
+  assert.equal(motionPreferenceChange.scrollHeightAfterTwoFrames, null);
+  assert.equal(motionPreferenceChange.scrollHeightAfter, null);
+  assert.equal(keyboardPageStep.scrollYBefore, 0);
+  assert.equal(keyboardPageStep.scrollChange, 0);
+  assert.equal(keyboardPageStep.progress, keyboardPageStep.progressBefore);
+});
+
+test('checks uses an existing context and reports height changes in a nested scroller', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  await writeFile(host, `<!doctype html><style>
+    body { margin: 0; height: 100vh; overflow: clip; }
+    main { height: 100vh; overflow: auto; }
+    footer { height: 100vh; }
+  </style><main><div data-scene-slot></div><footer></footer></main>`);
+  for (const [mode, setup] of [
+    ['without-context', ''],
+    ['with-context', "root.querySelector('canvas').getContext('webgl2');"],
+  ]) {
+    const bundle = await editedBundle(t, 'scene.js', `
+      const root = document.querySelector('[data-scene]');
+      ${setup}
+      root.dataset.sceneMotion = '';
+      matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => { root.style.height = '500px'; }));
+        setTimeout(() => { root.style.height = '600px'; }, 250);
+        root.removeAttribute('data-scene-motion');
+      });
+    `);
+    const report = success(await run(['checks', '--bundle', bundle, '--host', host,
+      '--output', join(directory, mode), '--viewport', '240x180']));
+    const { contextLoss, motionPreferenceChange, keyboardPageStep } = report.checks[0];
+    assert.equal(contextLoss.motionBeforeLoss, true);
+    assert.equal(contextLoss.contextLossEvent, setup ? 'dispatched' : 'unavailable');
+    assert.equal(contextLoss.measured, Boolean(setup));
+    assert.equal(contextLoss.defaultPrevented, setup ? false : null);
+    assert.equal(motionPreferenceChange.scrollHeightBefore, 540);
+    assert.equal(motionPreferenceChange.scrollHeightAfterTwoFrames, 680);
+    assert.equal(motionPreferenceChange.scrollHeightAfter, 780);
+    assert.ok(keyboardPageStep.scrollChange > 0);
+  }
+});
+
+test('checks counts a layout shift whose only source is outside the root', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.css', source => source + `
+    .fixture-scene { height: 60px; overflow: clip; }
+    .fixture-scene .fixture-stage { height: 60px; position: relative; }
+  `);
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  await writeFile(host, `<!doctype html><style>body { margin: 0; } footer { height: 60px; }</style>
+    <div data-scene-slot></div><footer>Outside the scene</footer>
+    <script>setTimeout(() => { document.querySelector('[data-scene]').style.height = '110px'; }, 150);</script>`);
+  const report = success(await run(['checks', '--bundle', bundle, '--host', host,
+    '--output', join(directory, 'checks'), '--viewport', '240x180']));
+  const { value, total } = report.checks[0].layoutShift;
+  assert.equal(value, 0);
+  assert.ok(total > 0);
+  const { keyboardPageStep } = report.checks[0];
+  assert.equal(keyboardPageStep.progressBefore, 1);
+  assert.equal(keyboardPageStep.scrollChange, 0);
+  assert.equal(keyboardPageStep.progress, 1);
 });

@@ -43,3 +43,14 @@ export function comparePixels(a, b, region, pixelmatch, { diff, rows = false } =
   }
   return { region, ...counts, ...(rows ? { rows: colourRows } : {}) };
 }
+
+export function uniformColour(image, region) {
+  const offset = (region.y * image.width + region.x) * 4;
+  const colour = image.data.readUInt32BE(offset);
+  for (let y = region.y; y < region.y + region.height; y++) {
+    for (let x = region.x; x < region.x + region.width; x++) {
+      if (image.data.readUInt32BE((y * image.width + x) * 4) !== colour) return null;
+    }
+  }
+  return [...image.data.subarray(offset, offset + 4)];
+}
