@@ -352,6 +352,12 @@ async function captureCommand(command, options) {
     if (handoff && (region.width === 0 || region.height === 0)) {
       throw new Error('The still comparison rectangle has zero area in the screenshot.');
     }
+    if (handoff && reference.measured === false) {
+      comparisons.push({ viewport: candidate.viewport, state: candidate.state,
+        a: reference.png, b: candidate.png, stillRect: rect, measured: false,
+        unmeasuredReason: reference.unmeasuredReason });
+      continue;
+    }
     const diff = handoff ? new PNG({ width: a.width, height: a.height }) : undefined;
     const counts = comparePixels(a, b, region, pixelmatch, { diff, rows: handoff });
     const pair = { viewport: candidate.viewport, state: candidate.state,
@@ -375,7 +381,7 @@ async function captureCommand(command, options) {
   const result = { bundle, output, host, ...hostDetails, report: reportName, viewports: sizes.map(size => size.size),
     ...(handoff ? { progress: states[0].fraction } : { runs, states: states.map(state => state.label), ...renderOptions }),
     shots, comparisons };
-  if (comparisons.some(pair => pair.error)) result.valid = false;
+  if (comparisons.some(pair => pair.error || pair.measured === false)) result.valid = false;
   await writeNew(join(output, reportName), json(result));
   return result.valid === false ? { failure: result } : result;
 }

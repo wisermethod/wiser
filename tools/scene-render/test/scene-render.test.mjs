@@ -339,6 +339,65 @@ test('handoff restores visibility and normal display and disables subtree animat
   assert.deepEqual([...image.data.subarray(offset, offset + 4)], [0, 255, 0, 255]);
 });
 
+test('handoff redraws a skipped canvas at the requested scroll position', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.css', source => source +
+    '\n.fixture-scene .fixture-stage { display: none; }');
+  await writeFile(join(bundle, 'scene.js'), `
+    const root = document.querySelector('[data-scene]');
+    const canvas = root.querySelector('[data-scene-canvas]');
+    const gl = canvas.getContext('webgl2');
+    function draw() {
+      if (!canvas.getBoundingClientRect().width) return;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, gl.drawingBufferWidth / 2, gl.drawingBufferHeight);
+      gl.clearColor(1, 0, 1, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    // Only accept the harness's explicit scroll at the restored box.
+    addEventListener('scroll', event => { if (!event.isTrusted) draw(); });
+    draw();
+    root.dataset.sceneMotion = '';
+  `);
+  const output = join(await temporary(t), 'redraw');
+  const report = success(await run(['handoff', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--progress', '0.5']));
+  const [canvas] = report.shots;
+  assert.equal(canvas.scrollY, canvas.targetScrollY);
+  const image = PNG.sync.read(await readFile(join(output, canvas.png)));
+  const { x, y, width, height } = canvas.canvasRect;
+  const offset = 4 * ((y + height / 2) * image.width + x + width / 4);
+  assert.deepEqual([...image.data.subarray(offset, offset + 4)], [255, 0, 255, 255]);
+});
+
+test('handoff reports an unmeasured canvas when isolation reveals no new draw', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.css', source => source +
+    '\n.fixture-scene[data-scene-motion] .fixture-stage { display: none; }');
+  await writeFile(join(bundle, 'scene.js'), `
+    const root = document.querySelector('[data-scene]');
+    const gl = root.querySelector('[data-scene-canvas]').getContext('webgl2');
+    gl.clearColor(1, 0, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    root.dataset.sceneMotion = '';
+  `);
+  const output = join(await temporary(t), 'unmeasured');
+  const result = await run(['handoff', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--progress', '0.5']);
+  assert.equal(result.code, 1);
+  assert.equal(result.stdout, '');
+  const report = await readJSON(join(output, 'handoff.json'));
+  assert.deepEqual(JSON.parse(result.stderr), report);
+  const [canvas] = report.shots;
+  const [pair] = report.comparisons;
+  assert.equal(canvas.measured, false);
+  assert.equal(pair.measured, false);
+  assert.match(pair.unmeasuredReason, /after its box was restored/);
+  assert.equal(pair.unmeasuredReason, canvas.unmeasuredReason);
+  assert.equal(pair.exact, undefined);
+  assert.equal(pair.diff, undefined);
+});
+
 test('handoff refuses an empty still comparison rectangle', async t => {
   if (!await browserAvailable(t)) return;
   const bundle = await editedBundle(t, 'scene.css', source =>
@@ -451,7 +510,13 @@ test('handoff reports and fails two uniform crops, even when their colours diffe
     /<svg[\s\S]*?<\/svg>/, '<div data-scene-still style="background: lime"></div>',
   ));
   const output = join(await temporary(t), 'uniform');
-  await writeFile(join(bundle, 'scene.js'), "document.querySelector('[data-scene]').dataset.sceneMotion = '';");
+  await writeFile(join(bundle, 'scene.js'), `
+    const root = document.querySelector('[data-scene]');
+    const gl = root.querySelector('[data-scene-canvas]').getContext('webgl2');
+    gl.clearColor(1, 244 / 255, 218 / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    root.dataset.sceneMotion = '';
+  `);
   const result = await run(['handoff', '--bundle', bundle, '--output', output,
     '--viewport', '240x180', '--progress', '0.5']);
   assert.equal(result.code, 1);

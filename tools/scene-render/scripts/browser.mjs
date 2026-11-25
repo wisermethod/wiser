@@ -170,6 +170,7 @@ function readiness() {
   return {
     motion: root?.hasAttribute('data-scene-motion') ?? false,
     ...window.sceneRenderMotionFrames?.(),
+    canvasDrawn: window.sceneRenderCanvasDraws?.drawn(),
     stillVisible: Boolean(style && style.visibility === 'visible' && style.display !== 'none' &&
       style.contentVisibility !== 'hidden' && Number(style.opacity) > 0 &&
       still.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
@@ -195,6 +196,7 @@ async function settle(page, stillMode, prepare) {
   let last;
   let eligible = false;
   let attempts = 0;
+  let canvasDrawn;
   do {
     let before = await page.evaluate(readiness);
     if (prepare && (before.motion || performance.now() + 650 >= deadline)) {
@@ -210,6 +212,7 @@ async function settle(page, stillMode, prepare) {
     }
     attempts++;
     const after = await page.evaluate(readiness);
+    canvasDrawn = before.canvasDrawn && after.canvasDrawn;
     eligible = stillMode
       ? !before.motion && before.stillVisible && !after.motion && after.stillVisible
       : before.motion && after.motion && before.frames >= 2 && before.generation === after.generation;
@@ -217,7 +220,7 @@ async function settle(page, stillMode, prepare) {
     if (performance.now() <= deadline && (stillMode ? eligible :
       crop && previous?.generation === after.generation && previous.width === crop.width &&
       previous.height === crop.height && previous.pixels.equals(crop.pixels))) {
-      return { screenshot: last, settled: true, attempts };
+      return { screenshot: last, settled: true, attempts, canvasDrawn };
     }
     previous = crop ? { ...crop, generation: after.generation } : undefined;
     if (performance.now() + 300 >= deadline) break;
@@ -226,19 +229,60 @@ async function settle(page, stillMode, prepare) {
   const settledReason = stillMode ? 'still was not visible with motion absent' : eligible ?
     'root screenshots did not stabilize within six seconds' :
     'data-scene-motion was not ready for two animation frames';
-  return { screenshot: last, settled: false, attempts, settledReason };
+  return { screenshot: last, settled: false, attempts, settledReason, canvasDrawn };
+}
+
+function watchCanvasDraws() {
+  const draws = new WeakMap();
+  const canvas = () => document.querySelector('[data-scene] [data-scene-canvas]');
+  const hasBox = element => Boolean(element?.checkVisibility({ contentVisibilityAuto: true }) &&
+    getComputedStyle(element).contentVisibility !== 'hidden');
+  const drawn = () => {
+    const element = canvas();
+    const size = draws.get(element);
+    return Boolean(size && element.width === size.width && element.height === size.height && hasBox(element));
+  };
+  const prototype = WebGL2RenderingContext.prototype;
+  const writesColour = {
+    clear: (gl, [mask]) => mask & gl.COLOR_BUFFER_BIT,
+    clearBufferfv: (gl, [buffer]) => buffer === gl.COLOR,
+    blitFramebuffer: (gl, args) => args[8] & gl.COLOR_BUFFER_BIT,
+    drawArrays: (gl, args) => args[2] > 0,
+    drawElements: (gl, args) => args[1] > 0,
+    drawArraysInstanced: (gl, args) => args[2] > 0 && args[3] > 0,
+    drawElementsInstanced: (gl, args) => args[1] > 0 && args[4] > 0,
+    drawRangeElements: (gl, args) => args[3] > 0,
+  };
+  for (const [method, writes] of Object.entries(writesColour)) {
+    const original = prototype[method];
+    prototype[method] = function (...args) {
+      const result = original.apply(this, args);
+      const element = this.canvas;
+      if (element instanceof HTMLCanvasElement && element.matches('[data-scene-canvas]') &&
+          element.width && element.height && writes(this, args) && !this.isContextLost() &&
+          this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null && hasBox(element)) {
+        draws.set(element, { width: element.width, height: element.height });
+      }
+      return result;
+    };
+  }
+  window.sceneRenderCanvasDraws = { drawn, hasBox, forget: element => draws.delete(element) };
 }
 
 async function isolateLayer(page, layer) {
-  await page.evaluate(layer => {
+  const boxWasSkipped = await page.evaluate(layer => {
     const root = document.querySelector('[data-scene]');
     const shown = root.querySelector('[data-scene-' + layer + ']');
+    const draws = window.sceneRenderCanvasDraws;
+    const skippedBeforeFreeze = draws && !draws.hasBox(shown);
     const force = (element, styles) => {
       for (const [property, value] of Object.entries(styles)) element.style.setProperty(property, value, 'important');
     };
     for (const node of [root, ...root.querySelectorAll('*')]) {
       if (node.style) force(node, { animation: 'none', transition: 'none' });
     }
+    const skipped = Boolean(draws && (skippedBeforeFreeze || !draws.hasBox(shown)));
+    if (skipped) draws.forget(shown);
     const hiddenAncestors = [];
     for (let node = shown; node; node = node.parentElement) {
       if (getComputedStyle(node).display === 'none') hiddenAncestors.push(node);
@@ -264,7 +308,22 @@ async function isolateLayer(page, layer) {
       [data-scene]::before, [data-scene]::after { display: none !important; }
     }`;
     document.head.prepend(style);
+    return skipped;
   }, layer);
+  if (boxWasSkipped) {
+    const scroller = await page.evaluateHandle(frameData, { getScroller: true });
+    try {
+      await scroller.evaluate(element => {
+        const documentScroll = element === document.scrollingElement;
+        const target = documentScroll ? document : element;
+        // Match the native scroll target without moving the scene away from the requested pose.
+        target.dispatchEvent(new Event('scroll', { bubbles: documentScroll }));
+      });
+    } finally {
+      await scroller.dispose();
+    }
+  }
+  return boxWasSkipped;
 }
 
 function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
@@ -397,10 +456,13 @@ async function measureCopyClearance(page, rects, layerVisibility, noJavaScript) 
     return PNG.sync.read(await page.screenshot());
   }
   try {
-    const base = await captureLayer(null);
+    // Capture the visible canvas before hiding it, then leave it hidden for the other shots.
+    const layers = [];
     for (const layer of ['canvas', 'still']) {
-      if (!layerVisibility[layer]) continue;
-      const image = await captureLayer(layer);
+      if (layerVisibility[layer]) layers.push([layer, await captureLayer(layer)]);
+    }
+    const base = await captureLayer(null);
+    for (const [layer, image] of layers) {
       for (const entry of sampled) {
         const region = pixelRegion(entry.rect, base.width, base.height);
         if (!region.width || !region.height) continue;
@@ -462,13 +524,22 @@ async function withPage(browser, origin, viewport, options, run, init) {
 
 function capture(browser, origin, job, options, copyFilled) {
   const { viewport, state, layer } = job;
+  const canvasOnly = layer === 'canvas';
   return withPage(browser, origin, viewport, options, async (page, diagnostics) => {
     const targetScrollY = await scrollToState(page, state);
     const stillMode = options.reducedMotion || options.noWebGL || options.noJavaScript;
-    const { screenshot, ...settling } = await settle(page, stillMode, layer ? () => isolateLayer(page, layer) : undefined);
+    let boxWasSkipped = false;
+    const prepare = layer ? async () => { boxWasSkipped = await isolateLayer(page, layer); } : undefined;
+    const { screenshot, canvasDrawn, ...settling } = await settle(page, stillMode, prepare);
+    const unmeasured = canvasOnly && !canvasDrawn ? {
+      measured: false,
+      unmeasuredReason: boxWasSkipped ? 'No canvas draw was observed after its box was restored.' :
+        'No draw to the visible canvas was observed.',
+    } : {};
     const { copyRects, layerVisibility, ...frame } = await page.evaluate(frameData, { measureCopy: copyFilled !== undefined });
     let copyData;
     if (copyRects) {
+      if (unmeasured.measured === false) layerVisibility.canvas = false;
       const drawnUnderCopy = await measureCopyClearance(page, copyRects, layerVisibility, options.noJavaScript);
       frame.overlapsKeepClear ||= drawnUnderCopy.some(({ canvas, still }) =>
         [canvas, still].some(counts => counts && counts.colour + counts.aa > 0));
@@ -476,9 +547,9 @@ function capture(browser, origin, job, options, copyFilled) {
     }
     return { screenshot, shot: {
       viewport: viewport.size, state: state.label, run: job.run, ...(layer ? { layer } : {}),
-      targetScrollY, ...settling, ...frame, ...copyData, ...diagnostics,
+      targetScrollY, ...settling, ...frame, ...unmeasured, ...copyData, ...diagnostics,
     } };
-  });
+  }, canvasOnly ? page => page.addInitScript(watchCanvasDraws) : undefined);
 }
 
 function observeLayoutShift() {
