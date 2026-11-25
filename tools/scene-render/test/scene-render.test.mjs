@@ -579,6 +579,8 @@ const copyBundle = fileURLToPath(new URL('../fixtures/copy-slot', import.meta.ur
 const clearCopyHost = fileURLToPath(new URL('../fixtures/copy-slot-host.html', import.meta.url));
 const overlapCopyHost = fileURLToPath(new URL('../fixtures/copy-slot-overlap.html', import.meta.url));
 const copyShotArgs = ['--viewport', '240x180', '--states', 'top', '--runs', '1'];
+const zeroCopyCounts = { exact: 0, colour: 0, aa: 0, below: 0 };
+const drawn = counts => counts && counts.colour + counts.aa;
 
 test('validate accepts the copy-slot fixture', async () => {
   assert.equal(success(await run(['validate', '--bundle', copyBundle])).valid, true);
@@ -601,6 +603,19 @@ test('render and checks move the page copy into the stage in order', async t => 
   }
 });
 
+test('handoff fills the copy slot from the host', async t => {
+  if (!await browserAvailable(t)) return;
+  const output = join(await temporary(t), 'handoff');
+  const result = success(await run(['handoff', '--bundle', copyBundle, '--host', clearCopyHost,
+    '--output', output, '--viewport', '240x180', '--progress', '0.5']));
+  assert.match(await readFile(join(output, 'index.html'), 'utf8'),
+    /<div data-scene-copy="">\s*<h1 data-scene-keep-clear="">Blue stage<\/h1>/);
+  assert.equal(result.hostSource, clearCopyHost);
+  assert.equal(result.shots.length, 2);
+  assert.ok(result.shots.every(shot => shot.copyFilled && shot.settled));
+  assert.deepEqual(result.comparisons.map(pair => pair.exact), [0]);
+});
+
 test('both host commands refuse page copy when the bundle has no slot', async t => {
   if (!await browserAvailable(t)) return;
   const directory = await temporary(t);
@@ -617,11 +632,12 @@ test('both host commands refuse page copy when the bundle has no slot', async t 
   assert.deepEqual(await readdir(directory), ['copy.html']);
 });
 
-test('a whitespace-only host slot records copyFilled false and no clearance entries', async t => {
+test('a host slot moves comments and whitespace and records copyFilled false', async t => {
   if (!await browserAvailable(t)) return;
   const directory = await temporary(t);
   const host = join(directory, 'empty.html');
-  await writeFile(host, '<!doctype html><div data-scene-slot> \n\t</div>');
+  const children = ' \n\t<!-- keep this comment -->\n ';
+  await writeFile(host, `<!doctype html><div data-scene-slot>${children}</div>`);
   for (const [bundle, name] of [[copyBundle, 'copy'], [fixture, 'legacy']]) {
     const output = join(directory, name);
     const { shots: [shot] } = success(await run(['render', '--bundle', bundle, '--host', host,
@@ -630,7 +646,7 @@ test('a whitespace-only host slot records copyFilled false and no clearance entr
     if (bundle === copyBundle) {
       assert.equal(shot.copyFilled, false);
       assert.deepEqual(shot.drawnUnderCopy, []);
-      assert.ok(html.includes('<div data-scene-copy=""></div>'));
+      assert.ok(html.includes(`<div data-scene-copy="">${children}</div>`));
     } else {
       assert.equal(Object.hasOwn(shot, 'copyFilled'), false);
       assert.equal(Object.hasOwn(shot, 'drawnUnderCopy'), false);
@@ -638,10 +654,10 @@ test('a whitespace-only host slot records copyFilled false and no clearance entr
   }
 });
 
-test('host shots distinguish pixels under copy from the transparent part of a layer', async t => {
-  if (!await browserAvailable(t)) return;
-  const directory = await temporary(t);
-  for (const [host, placement] of [[clearCopyHost, 'clear'], [overlapCopyHost, 'overlap']]) {
+for (const [host, placement] of [[clearCopyHost, 'clear'], [overlapCopyHost, 'overlap']]) {
+  test('host shots measure each visible layer with ' + placement + ' copy placement', async t => {
+    if (!await browserAvailable(t)) return;
+    const directory = await temporary(t);
     for (const [mode, flags] of [['canvas', []], ['still', ['--no-javascript']]]) {
       const output = join(directory, placement + '-' + mode);
       const report = success(await run(['render', '--bundle', copyBundle, '--host', host,
@@ -659,12 +675,15 @@ test('host shots distinguish pixels under copy from the transparent part of a la
       assert.ok(shot.drawnUnderCopy.every(({ rect }, index, entries) =>
         rect.width === 80 && (!index || rect.y > entries[index - 1].rect.y)));
       assert.ok(shot.drawnUnderCopy.every(entry => entry[mode === 'canvas' ? 'still' : 'canvas'] === null));
-      assert.ok(shot.drawnUnderCopy.every(entry => placement === 'clear' ? entry[mode] === 0 : entry[mode] > 0));
+      for (const entry of shot.drawnUnderCopy) {
+        if (placement === 'clear') assert.deepEqual(entry[mode], zeroCopyCounts);
+        else assert.ok(drawn(entry[mode]) > 0);
+      }
     }
-  }
-});
+  });
+}
 
-test('copy clearance clips viewport rectangles and restores one layer before hiding the other', async t => {
+test('copy clearance clips viewport rectangles and measures the two layers separately', async t => {
   if (!await browserAvailable(t)) return;
   const directory = await temporary(t);
   const bundle = join(directory, 'bundle');
@@ -672,7 +691,7 @@ test('copy clearance clips viewport rectangles and restores one layer before hid
   const css = join(bundle, 'scene.css');
   await writeFile(css, (await readFile(css, 'utf8')) + `
     .copy-scene[data-scene-motion] [data-scene-still] { opacity: 1; transform: translateY(70px); }
-    .copy-scene [data-scene-still] rect { visibility: visible; }
+    .copy-scene [data-scene-still] [fill] { visibility: visible; }
   `);
   const host = join(directory, 'host.html');
   await writeFile(host, `<!doctype html>
@@ -692,9 +711,79 @@ test('copy clearance clips viewport rectangles and restores one layer before hid
     '--output', join(directory, 'render'), ...copyShotArgs]));
   assert.equal(shot.settled, true);
   const [clipped, canvasOnly, stillOnly] = shot.drawnUnderCopy;
-  assert.deepEqual(clipped, { rect: { x: 0, y: 0, width: 14.75, height: 5.5 }, canvas: 0, still: 0 });
-  assert.ok(canvasOnly.canvas > 0);
-  assert.equal(canvasOnly.still, 0);
-  assert.equal(stillOnly.canvas, 0);
-  assert.ok(stillOnly.still > 0);
+  assert.deepEqual(clipped, { rect: { x: 0, y: 0, width: 14.75, height: 5.5 }, canvas: zeroCopyCounts, still: zeroCopyCounts });
+  assert.ok(drawn(canvasOnly.canvas) > 0);
+  assert.deepEqual(canvasOnly.still, zeroCopyCounts);
+  assert.deepEqual(stillOnly.canvas, zeroCopyCounts);
+  assert.ok(drawn(stillOnly.still) > 0);
+});
+
+test('copy clearance finds the same mark on both layers at handoff', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  await writeFile(host, (await readFile(clearCopyHost, 'utf8')).replace('</style>', `
+    body { --fixture-copy-top: calc(50% - 28px); }
+    .copy-scene[data-scene-motion] [data-scene-still] { opacity: 1 !important; }
+    </style>`));
+  const { shots: [shot] } = success(await run(['render', '--bundle', copyBundle, '--host', host,
+    '--output', join(directory, 'render'), ...copyShotArgs]));
+  assert.equal(shot.settled, true);
+  assert.equal(shot.overlapsKeepClear, true);
+  for (const { canvas, still } of shot.drawnUnderCopy) {
+    assert.ok(drawn(canvas) > 0);
+    assert.ok(drawn(still) > 0);
+    assert.deepEqual(canvas, still);
+  }
+});
+
+test('copy clearance stays the same with visibility transitions on both layers', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  const clearHost = await readFile(clearCopyHost, 'utf8');
+  const separatedLayers = `
+    .copy-scene[data-scene-motion] [data-scene-still] { opacity: 1 !important; transform: translateY(70px); }
+  `;
+  const transitions = `
+    .copy-scene *, .copy-scene { transition: visibility 1s; transition-delay: 1s; }
+  `;
+  const visibilityProbe = `<script>
+    const root = document.querySelector('[data-scene]');
+    const nodes = [root, ...root.querySelectorAll('*')];
+    new MutationObserver(() => {
+      if (nodes.some(node => node.style.visibility === 'hidden') &&
+          nodes.some(node => getComputedStyle(node).transitionProperty !== 'none')) {
+        console.error('Visibility changed while scene transitions were enabled.');
+      }
+    }).observe(root, { attributes: true, attributeFilter: ['style'], subtree: true });
+  </script>`;
+  async function capture(name, styles, script = '') {
+    await writeFile(host, clearHost.replace('</style>', separatedLayers + styles + '</style>')
+      .replace('</body>', script + '</body>'));
+    const { shots: [shot] } = success(await run(['render', '--bundle', copyBundle, '--host', host,
+      '--output', join(directory, name), ...copyShotArgs]));
+    assert.equal(shot.settled, true);
+    return shot;
+  }
+  const reference = await capture('plain', '');
+  const transitioned = await capture('transition', transitions, visibilityProbe);
+  assert.deepEqual(transitioned.consoleErrors, [], 'scene transitions remained active while hiding a layer');
+  assert.deepEqual(transitioned.drawnUnderCopy, reference.drawnUnderCopy, 'visibility transition altered layer counts');
+  const { canvas, still } = transitioned.drawnUnderCopy[0];
+  assert.deepEqual(canvas, zeroCopyCounts);
+  assert.ok(drawn(still) > 0);
+});
+
+test('copy clearance measures a visible canvas with no motion marker', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  const host = join(directory, 'host.html');
+  await writeFile(host, (await readFile(overlapCopyHost, 'utf8')).replace('</style>', `
+    .copy-scene [data-scene-canvas] { opacity: 1 !important; background: blue; }
+    </style>`));
+  const { shots: [shot] } = success(await run(['render', '--bundle', copyBundle, '--host', host,
+    '--output', join(directory, 'render'), ...copyShotArgs, '--no-javascript']));
+  assert.equal(shot.motion, false);
+  assert.ok(drawn(shot.drawnUnderCopy[0].canvas) > 0);
 });

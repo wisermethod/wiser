@@ -16,6 +16,9 @@
 ## The copy slot
 
 - Where the page pins its copy inside the scene's stage, include one optional `<div data-scene-copy></div>` under the root, outside the canvas, still and description. Leave it empty except for whitespace text. The page may place its own `<h1>` there, and the fragment still carries none.
+- Place the slot inside the same pinned box as the canvas so the copy stays with the mark while the stage is pinned.
+- With a copy slot, clear the canvas to full transparency so the page's ground shows wherever the scene draws nothing.
+- Name every element the stylesheet styles by a class or attribute the fragment carries.
 - Scope the copy slot's positioning, sizing, insets, grid placement, opacity and transforms to the scene class in `scene.css`. Keep the stylesheet's selector subjects outside the slot's contents. The page styles its own copy.
 - The module may read the slot's geometry and computed style. It may set custom properties on the root for the page's copy rules to read. Leave the slot and its descendants in place and preserve their content, attributes, classes and styles.
 

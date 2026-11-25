@@ -115,7 +115,7 @@ function validateHTML(source, violations) {
     }
   }
   const still = descendants.find(element => attr(element, 'data-scene-still') !== undefined);
-  return { sceneClass: classes[0], still };
+  return { sceneClass: classes[0], still, hasCopy: copies.length > 0 };
 }
 
 function selectorIsScoped(selector, sceneClass, inherited = false, implicit = true) {
@@ -234,7 +234,14 @@ function hidesStill(property, value) {
     (property === 'display' && value === 'none') || (property === 'content-visibility' && value === 'hidden');
 }
 
-function validateCSS(source, { sceneClass, still }, violations) {
+function hasBareTypeSubject(selector) {
+  const afterCombinator = selector.nodes.findLastIndex(part => part.type === 'combinator') + 1;
+  const subject = selector.nodes.slice(afterCombinator);
+  return subject.some(part => ['tag', 'universal'].includes(part.type)) &&
+    subject.every(part => ['tag', 'universal', 'pseudo', 'comment'].includes(part.type));
+}
+
+function validateCSS(source, { sceneClass, still, hasCopy }, violations) {
   try {
     const sheet = postcss.parse(source, { from: 'scene.css' });
     const scopes = new Set();
@@ -262,6 +269,9 @@ function validateCSS(source, { sceneClass, still }, violations) {
         if (!scoped) report(node, 'selector must be scoped to the scene class: ' + node.selector);
         const copy = Math.max(...selectors.map(selector => copySubject(selector, parentRule?.copy)));
         if (copy > 0) report(node, 'selector subject must stay outside [data-scene-copy]: ' + node.selector);
+        if (hasCopy && selectors.some(hasBareTypeSubject)) {
+          report(node, 'selector subject with a type or universal selector needs a class, attribute or id in a copy-slot bundle: ' + node.selector);
+        }
         const arms = selectors.map(selector => ({
           still: couldSelectStill(selector, still, parentRule?.arms.some(arm => arm.still)),
           motion: parentRule?.arms.every(arm => arm.motion) || requiresMotion(selector),
@@ -314,7 +324,7 @@ function reachesCopy(value) {
   }
 }
 
-function validateJS(source, violations) {
+function validateJS(source, { hasCopy }, violations) {
   let tree;
   try {
     tree = parseJavaScript(source, { sourceType: 'module', ecmaVersion: 'latest', locations: true });
@@ -361,12 +371,15 @@ function validateJS(source, violations) {
         else if (member) issue(node, 'member calls to ' + name + ' are forbidden');
       }
     }
+    const chain = stringChain(node);
     const literal = node.type === 'TemplateLiteral' ?
-      (node.quasis[0].value.cooked ?? node.quasis[0].value.raw) : stringChain(node);
+      (node.quasis[0].value.cooked ?? node.quasis[0].value.raw) : chain;
     if (typeof literal === 'string' && /^(?:https?:|\/\/)/i.test(literal)) {
       issue(node, 'string literal or string concatenation starts with an absolute address');
     }
-    if (reachesCopy(stringLiteral(node))) issue(node, 'selector string literal reaches inside [data-scene-copy]');
+    if (reachesCopy(hasCopy ? chain : stringLiteral(node))) {
+      issue(node, 'selector string literal reaches inside [data-scene-copy]');
+    }
     for (const value of Object.values(node)) {
       if (Array.isArray(value)) {
         for (const child of value) if (child?.type) pending.push(child);
@@ -378,5 +391,5 @@ function validateJS(source, violations) {
 export function validateSources(sources, violations) {
   const markup = sources['scene.html'] === undefined ? {} : validateHTML(sources['scene.html'], violations);
   if (sources['scene.css'] !== undefined) validateCSS(sources['scene.css'], markup, violations);
-  if (sources['scene.js'] !== undefined) validateJS(sources['scene.js'], violations);
+  if (sources['scene.js'] !== undefined) validateJS(sources['scene.js'], markup, violations);
 }

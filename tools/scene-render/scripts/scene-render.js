@@ -23,7 +23,7 @@ const flags = {
     'reduced-motion': 'boolean', 'no-webgl': 'boolean', 'no-javascript': 'boolean', install: 'boolean' },
   checks: { bundle: 'path', output: 'path', host: 'optional-path', viewport: 'list', install: 'boolean' },
   compare: { a: 'path', b: 'path', region: 'value', diff: 'optional-path', install: 'boolean' },
-  handoff: { bundle: 'path', output: 'path', progress: 'value', viewport: 'list', install: 'boolean' },
+  handoff: { bundle: 'path', output: 'path', host: 'optional-path', progress: 'value', viewport: 'list', install: 'boolean' },
 };
 const usage = `Usage: node scripts/scene-render.js <command>
   help | --help | -h
@@ -36,7 +36,7 @@ const usage = `Usage: node scripts/scene-render.js <command>
     [--host <absolute HTML file>] [--viewport WxH]... [--install]
   compare --a <absolute PNG> --b <absolute PNG> [--region x,y,w,h] [--diff <new absolute PNG>] [--install]
   handoff --bundle <absolute directory> --output <new absolute directory>
-    --progress <0..1> [--viewport WxH]... [--install]
+    --progress <0..1> [--host <absolute HTML file>] [--viewport WxH]... [--install]
 
 Render defaults to 3 runs. Default viewports: ${defaultViewports.join(', ')}.
 --install authorises the download this tool needs. You'll only be asked once: your yes also covers anything else Wiser needs to download later, including after updates.

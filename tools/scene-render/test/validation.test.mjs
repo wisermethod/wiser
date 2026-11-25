@@ -203,3 +203,28 @@ test('validate permits copy box lookup but refuses literals that reach beyond it
     assert.equal(validate({ 'scene.js': 'document.querySelector(' + JSON.stringify(selector) + ');' }), '');
   }
 });
+
+for (const selector of ['.scene h1', '.scene p', '.scene a', '.scene *', '.scene a:hover',
+  '.scene { & > a:hover { color: red; } }', '@scope (.scene) { h1 { color: red; } }']) {
+  test('validate refuses an unmarked type or universal subject in a copy-slot bundle: ' + selector, () => {
+    const css = selector.includes('{') ? selector : selector + ' { color: red; }';
+    assert.match(validate({ 'scene.html': withCopy(copySlot), 'scene.css': css }),
+      /type or universal selector needs a class, attribute or id/);
+    assert.equal(validate({ 'scene.css': css }), '');
+  });
+}
+
+test('validate allows a class, attribute or ID on the subject in a copy-slot bundle', () => {
+  assert.equal(validate({ 'scene.html': withCopy(copySlot), 'scene.css': `
+    .scene .stage, .scene [data-scene-canvas], .scene a#stage:hover { color: red; }
+  ` }), '');
+});
+
+test('validate folds concatenated selector literals reaching inside the copy slot', () => {
+  const script = "const selector = '[data-scene-copy]' + ' h1';";
+  assert.match(validate({ 'scene.html': withCopy(copySlot), 'scene.js': script }),
+    /selector string literal reaches inside \[data-scene-copy\]/);
+  assert.equal(validate({ 'scene.js': script }), '');
+  assert.equal(validate({ 'scene.html': withCopy(copySlot),
+    'scene.js': "const selector = '.scene ' + '[data-scene-copy]';" }), '');
+});

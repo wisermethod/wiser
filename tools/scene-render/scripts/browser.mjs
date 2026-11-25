@@ -62,7 +62,7 @@ export function hostPage(fragment, host) {
     if (!copy && filled) {
       throw new Error('--host has copy in [data-scene-slot], but the bundle has no [data-scene-copy]. Run node scripts/scene-render.js help.');
     }
-    if (copy && filled) {
+    if (copy) {
       for (const child of [...copy.childNodes]) defaultTreeAdapter.detachNode(child);
       for (const child of children) {
         defaultTreeAdapter.detachNode(child);
@@ -301,9 +301,10 @@ function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
   const canvasRect = rect(canvas);
   const stillRect = rect(still);
   const painted = [rootRect];
-  for (const [element, box] of [[canvas, canvasRect], [still, stillRect]]) {
-    if (element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) painted.push(box);
-  }
+  const isVisible = element => element?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const layerVisibility = { canvas: isVisible(canvas), still: isVisible(still) };
+  if (layerVisibility.canvas) painted.push(canvasRect);
+  if (layerVisibility.still) painted.push(stillRect);
   const overlapsKeepClear = keepClearRects.some(other => painted.some(box =>
     Math.min(box.x + box.width, other.x + other.width) > Math.max(box.x, other.x) &&
     Math.min(box.y + box.height, other.y + other.height) > Math.max(box.y, other.y)));
@@ -326,51 +327,72 @@ function frameData({ seek, getScroller = false, measureCopy = false } = {}) {
     stillOpacity: still ? Number(getComputedStyle(still).opacity) : null,
     canvasOpacity: canvas ? Number(getComputedStyle(canvas).opacity) : null,
     keepClearRects, overlapsKeepClear,
-    ...(measureCopy ? { copyRects, stillVisible: painted.includes(stillRect) &&
-      getComputedStyle(still).contentVisibility !== 'hidden' } : {}),
+    ...(measureCopy ? { copyRects, layerVisibility } : {}),
   };
 }
 
-async function screenshotWithoutLayer(page, layer) {
-  const restore = await page.evaluateHandle(layer => {
-    const element = document.querySelector('[data-scene]').querySelector('[data-scene-' + layer + ']');
-    const changed = [];
-    for (const node of [element, ...element.querySelectorAll('*')]) {
-      // A descendant can override inherited visibility, including inside an SVG still.
-      if (node !== element && getComputedStyle(node).visibility !== 'visible') continue;
-      changed.push([node, node.getAttribute('style')]);
-      node.style.setProperty('transition-property', 'none', 'important');
-      node.style.setProperty('visibility', 'hidden', 'important');
-    }
-    return () => {
-      for (const [node, previous] of changed) {
-        if (previous === null) node.removeAttribute('style');
-        else node.setAttribute('style', previous);
-      }
+async function measureCopyClearance(page, rects, layerVisibility, noJavaScript) {
+  const entries = rects.map(rect => ({ rect, canvas: null, still: null }));
+  if (!entries.length || (!layerVisibility.canvas && !layerVisibility.still)) return entries;
+  const { default: pixelmatch } = await import('pixelmatch');
+  const controls = await page.evaluateHandle(() => {
+    const root = document.querySelector('[data-scene]');
+    const layers = {
+      canvas: root.querySelector('[data-scene-canvas]'),
+      still: root.querySelector('[data-scene-still]'),
     };
-  }, layer);
+    const restoreStyle = (node, value) => {
+      if (value === null) node.removeAttribute('style');
+      else node.setAttribute('style', value);
+    };
+    const previous = new Map();
+    for (const node of [root, ...root.querySelectorAll('*')]) {
+      if (!node.style) continue;
+      previous.set(node, node.getAttribute('style'));
+      node.style.setProperty('animation', 'none', 'important');
+      node.style.setProperty('transition', 'none', 'important');
+    }
+    const hide = node => {
+      node.style.setProperty('visibility', 'hidden', 'important');
+      // Descendants can override inherited visibility.
+      node.style.setProperty('opacity', '0', 'important');
+    };
+    hide(root.querySelector('[data-scene-copy]'));
+    const frozen = Object.fromEntries(Object.entries(layers).map(([name, node]) =>
+      [name, node.getAttribute('style')]));
+    return {
+      show(layer) {
+        for (const [name, node] of Object.entries(layers)) {
+          if (name === layer) restoreStyle(node, frozen[name]);
+          else hide(node);
+        }
+      },
+      restore() {
+        for (const [node, value] of previous) restoreStyle(node, value);
+      },
+    };
+  });
+  async function captureLayer(layer) {
+    await controls.evaluate((state, name) => state.show(name), layer);
+    await paint(page, noJavaScript);
+    return PNG.sync.read(await page.screenshot());
+  }
   try {
-    return await page.screenshot();
+    const base = await captureLayer(null);
+    for (const layer of ['canvas', 'still']) {
+      if (!layerVisibility[layer]) continue;
+      const image = await captureLayer(layer);
+      for (const entry of entries) {
+        const region = pixelRegion(entry.rect, base.width, base.height);
+        const { exact, colour, aa, below } = comparePixels(base, image, region, pixelmatch);
+        entry[layer] = { exact, colour, aa, below };
+      }
+    }
   } finally {
     try {
-      await restore.evaluate(restoreStyle => restoreStyle());
+      await controls.evaluate(state => state.restore());
     } finally {
-      await restore.dispose();
-    }
-  }
-}
-
-async function measureCopyClearance(page, screenshot, rects, motion, stillVisible) {
-  const entries = rects.map(rect => ({ rect, canvas: null, still: null }));
-  if (!entries.length || (!motion && !stillVisible)) return entries;
-  const { default: pixelmatch } = await import('pixelmatch');
-  const original = PNG.sync.read(screenshot);
-  for (const [layer, visible] of [['canvas', motion], ['still', stillVisible]]) {
-    if (!visible) continue;
-    const withoutLayer = PNG.sync.read(await screenshotWithoutLayer(page, layer));
-    for (const entry of entries) {
-      const region = pixelRegion(entry.rect, original.width, original.height);
-      entry[layer] = comparePixels(original, withoutLayer, region, pixelmatch).colour;
+      await controls.dispose();
     }
   }
   return entries;
@@ -424,11 +446,12 @@ function capture(browser, origin, job, options, copyFilled) {
     const targetScrollY = await scrollToState(page, state);
     const stillMode = options.reducedMotion || options.noWebGL || options.noJavaScript;
     const { screenshot, ...settling } = await settle(page, stillMode, layer ? () => isolateLayer(page, layer) : undefined);
-    const { copyRects, stillVisible, ...frame } = await page.evaluate(frameData, { measureCopy: copyFilled !== undefined });
+    const { copyRects, layerVisibility, ...frame } = await page.evaluate(frameData, { measureCopy: copyFilled !== undefined });
     let copyData;
     if (copyRects) {
-      const drawnUnderCopy = await measureCopyClearance(page, screenshot, copyRects, frame.motion, stillVisible);
-      frame.overlapsKeepClear ||= drawnUnderCopy.some(({ canvas, still }) => canvas > 0 || still > 0);
+      const drawnUnderCopy = await measureCopyClearance(page, copyRects, layerVisibility, options.noJavaScript);
+      frame.overlapsKeepClear ||= drawnUnderCopy.some(({ canvas, still }) =>
+        [canvas, still].some(counts => counts && counts.colour + counts.aa > 0));
       copyData = { copyFilled, drawnUnderCopy };
     }
     return { screenshot, shot: {
@@ -497,10 +520,29 @@ function trackWebGLContexts() {
   };
 }
 
-function paint(page) {
-  return page.evaluate(() => new Promise(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
-  }));
+async function paint(page, noJavaScript = false) {
+  const waitForPaint = (isolated = false) => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (isolated) resolve();
+      else setTimeout(resolve, 0);
+    }));
+  });
+  if (!noJavaScript) return page.evaluate(waitForPaint);
+
+  // With page scripts disabled, an isolated world can run animation frames but not timers.
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { frameTree } = await session.send('Page.getFrameTree');
+    const { executionContextId } = await session.send('Page.createIsolatedWorld', {
+      frameId: frameTree.frame.id, worldName: 'scene-render-paint',
+    });
+    const { exceptionDetails } = await session.send('Runtime.evaluate', {
+      contextId: executionContextId, expression: `(${waitForPaint})(true)`, awaitPromise: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+  } finally {
+    await session.detach();
+  }
 }
 
 async function checkViewport(browser, origin, viewport) {
