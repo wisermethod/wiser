@@ -28,11 +28,11 @@
     },
     {
       "skill": "skills/Build Voice",
-      "reason": "Not yet assessed."
+      "reason": "It reads the template's memory/voice.md only to recreate a missing stub; on the connector alone that file is in the set starter-personal, and moving that step onto the delivery page is voice discovery's change."
     },
     {
       "skill": "skills/Connector Author",
-      "reason": "Not yet assessed."
+      "reason": "It builds a connector inside a plugin checkout from the connector template and runs the gateway's own tests, so it needs the plugin installed."
     },
     {
       "skill": "skills/Create Presentation",
@@ -40,15 +40,15 @@
     },
     {
       "skill": "skills/Headshot Normalizer",
-      "reason": "Not yet assessed."
+      "reason": "It resizes and composes with tools/image, which runs on sharp, a native package delivery does not carry, so on the connector alone it needs the plugin."
     },
     {
       "skill": "skills/Onboard Plugin Root",
-      "reason": "Not yet assessed."
+      "reason": "It produces a plugin repository from the plugin-root template, work done with the plugin installed, and no set carries that template."
     },
     {
       "skill": "skills/SEO Assets",
-      "reason": "Not yet assessed."
+      "reason": "Its readings run as hosted actions on the connector alone; sitemap diff and Browser Control run only from the installed plugin, and the skill already says the change list is not produced where diff is absent."
     }
   ]
 }
