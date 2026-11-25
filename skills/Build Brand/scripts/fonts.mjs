@@ -233,6 +233,17 @@ async function install(library, directory, from, authorised) {
   }
 }
 
+// A --from file is read only as a regular file inside --from, never through a link.
+function fromFile(from, name, label) {
+  const lexical = join(from, name);
+  const found = lstatSync(lexical, { throwIfNoEntry: false });
+  if (!found) return null;
+  if (found.isSymbolicLink()) stop(`${label} ${name} in --from is a link; supply the file itself`);
+  const real = realpathSync(lexical), base = realpathSync(from);
+  if (!real.startsWith(base + sep)) stop(`${label} ${name} resolves outside --from; supply the file itself`);
+  return real;
+}
+
 async function installFamilies(library, directory, from, authorised, families) {
   const expected = members(library, families), files = assets(expected);
   let base;
@@ -248,17 +259,8 @@ async function installFamilies(library, directory, from, authorised, families) {
   try {
     for (const entry of files) {
       let file = join(temp, entry.asset);
-      if (from) {
-        // A pack member is read only as a regular file inside --from, never through a link.
-        const packed = join(from, memberPath(entry.path.slice(6)));
-        const found = lstatSync(packed, { throwIfNoEntry: false });
-        if (found) {
-          if (found.isSymbolicLink()) stop(`pack member ${entry.path.slice(6)} in --from is a link; supply the file itself`);
-          const real = realpathSync(packed), base = realpathSync(from);
-          if (!real.startsWith(base + sep)) stop(`pack member ${entry.path.slice(6)} resolves outside --from; supply the file itself`);
-          file = real;
-        } else file = screened(join(from, entry.asset), '--from asset');
-      }
+      if (from) file = fromFile(from, memberPath(entry.path.slice(6)), 'pack member')
+        ?? fromFile(from, entry.asset, 'asset') ?? join(from, entry.asset);
       if (!from) await download(new URL(encodeURIComponent(entry.asset), base), file, entry.bytes);
       let info;
       try { info = statSync(file); } catch { stop(`asset ${entry.asset} is missing or unreadable; supply every family member`); }

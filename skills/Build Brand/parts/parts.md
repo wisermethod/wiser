@@ -42,7 +42,7 @@ One strength means no neighbouring steps on looks or boards. Own-colour pages re
 `scripts/lock.mjs` writes the settled design, colour settings, lettering settings and brand direction from the assembled spec, without another choice or any network call. It follows `standards/script-contract.md`; Node built-ins are its only dependencies. The caller resolves the owning root's Provides `design` binding and the brand work directory first, then passes absolute paths:
 
 ```sh
-node "/absolute/plugin/skills/Build Brand/scripts/lock.mjs" --spec "/absolute/member/work/brand/board-spec.json" --answers "/absolute/member/work/brand/lock-answers.json" --root "/absolute/member" --design "/absolute/member/design.md" --work "/absolute/member/work/brand"
+node "/absolute/plugin/skills/Build Brand/scripts/lock.mjs" --spec "/absolute/member/work/brand/board-spec.json" --answers "/absolute/member/work/brand/lock-answers.json" --root "/absolute/member" --design "/absolute/member/memory/design.md" --work "/absolute/member/work/brand"
 ```
 
 `--spec`, `--answers`, `--root`, `--design` and `--work` are required. Keep the spec and answers inside the owning root. `--replace` permits replacing a complete design. Optional `--caller` is a boolean: it leaves `## Onboarding` and run-record `## Per-key close` unchanged for the caller to close. `help`, `--help` and `-h` open nothing; every other flag, including `--env` and `--install`, is refused. Destinations must resolve inside the owning root and outside this skill. Canonical paths, existing hard links, input/output aliases and protected `.env` paths are checked before publication. The command neither reads voice/about files nor writes an answers record: the caller supplies the confirmed results in its answers JSON.

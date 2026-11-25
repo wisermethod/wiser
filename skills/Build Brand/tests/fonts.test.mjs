@@ -257,23 +257,32 @@ test('family: a missing pack member with no asset-named fallback refuses without
   refused(f.run(['--family', 'Test', '--install', '--from', pack]), /asset.*missing or unreadable/, f);
   assert.deepEqual(consentMarkers(f.root), []);
 });
-test('family: a pack member that is a link, or sits under a linked folder outside --from, refuses without consent', () => {
-  for (const linkFolder of [false, true]) {
-    const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
-    const outside = join(f.root, 'outside');
-    mkdirSync(outside, { recursive: true });
-    if (linkFolder) {
-      const folder = dirname(join(pack, last.name));
-      renameSync(folder, join(outside, 'moved'));
-      symlinkSync(join(outside, 'moved'), folder, 'dir');
-    } else {
-      writeFileSync(join(outside, 'member'), last.data);
-      rmSync(join(pack, last.name));
-      symlinkSync(join(outside, 'member'), join(pack, last.name));
-    }
-    refused(f.run(['--family', 'Test', '--install', '--from', pack]), linkFolder ? /resolves outside --from/ : /is a link/, f);
-    assert.deepEqual(consentMarkers(f.root), []);
-  }
+test('family: a pack member that is a link refuses without consent', () => {
+  const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+  const outside = join(f.root, 'outside'); mkdirSync(outside, { recursive: true });
+  writeFileSync(join(outside, 'member'), last.data);
+  rmSync(join(pack, last.name));
+  symlinkSync(join(outside, 'member'), join(pack, last.name));
+  refused(f.run(['--family', 'Test', '--install', '--from', pack]), /pack member .* is a link/, f);
+  assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: a pack member under a linked folder outside --from refuses without consent', () => {
+  const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+  const outside = join(f.root, 'outside'); mkdirSync(outside, { recursive: true });
+  const folder = dirname(join(pack, last.name));
+  renameSync(folder, join(outside, 'moved'));
+  symlinkSync(join(outside, 'moved'), folder, 'dir');
+  refused(f.run(['--family', 'Test', '--install', '--from', pack]), /resolves outside --from/, f);
+  assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: an asset-named link standing in for an absent pack member refuses without consent', () => {
+  const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+  const outside = join(f.root, 'outside'); mkdirSync(outside, { recursive: true });
+  copyFileSync(join(f.assets, expectedAssetName('fonts/' + last.name)), join(outside, 'asset'));
+  rmSync(join(pack, last.name));
+  symlinkSync(join(outside, 'asset'), join(pack, expectedAssetName('fonts/' + last.name)));
+  refused(f.run(['--family', 'Test', '--install', '--from', pack]), /asset .* is a link/, f);
+  assert.deepEqual(consentMarkers(f.root), []);
 });
 test('family: an absent pack member can fall back to its asset name in the same directory', () => {
   const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
