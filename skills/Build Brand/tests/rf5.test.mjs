@@ -21,7 +21,7 @@ test('RF5 B1: exact caller field contract and per-path outcomes are data',()=>{
   '`status`: `locked`, `complete` or `stopped`.',
   "`design`: the design file's path, on every return.",
   "`look`: the one-page look's path, on the simple path's `complete` only.",
-  "`sitting`: the saved sitting's path, on `stopped` only.",
+  "`sitting`: the saved sitting's path, on a `stopped` return that saved one.",
   '`waitsOn`: what the design still waits on, in plain words, on every `stopped` return, and on any other return where the design is provisional.',
   '`offers`: the offer list for that path, as data, never said on this caller.'
  ])assert.ok(router.includes(line),line);

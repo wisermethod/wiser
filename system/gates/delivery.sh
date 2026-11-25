@@ -91,8 +91,46 @@ self_test() {
     '{"kind":"paths","paths":["/tools/Other"]}' '{"kind":"paths","paths":["tools/../Other"]}' \
     '{"kind":"paths","paths":[".pin"]}'; do
     write_registry "{\"name\":\"sample-set\",\"source\":$bad_source,\"maxBytes\":1024,\"users\":[\"skills/Example\"]}" "$clean_exceptions"
-    expect 1 "invalid source $bad_source" 'requires a personal-starter or paths source'
+    expect 1 "invalid source $bad_source" 'requires a personal-starter, paths or release-tar source'
   done
+  release_source='{"kind":"release-tar","manifest":"tools/Other/parts.json","field":"fontPack"}'
+  release_manifest="$root/tools/Other/parts.json"
+  release_set() {
+    write_registry "{\"name\":\"sample-set\",\"source\":${1:-$release_source},\"maxBytes\":1024,\"users\":[\"skills/Example\"]}" "$clean_exceptions"
+  }
+  release_case() {
+    release_set
+    printf '%s\n' "$1" > "$release_manifest"
+    expect "$2" "$3" "$4"
+  }
+  for bad_source in '{"kind":"release-tar","manifest":"tools/Other/parts.json","field":"fontPack","extra":true}' \
+    '{"kind":"release-tar","manifest":"tools/../parts.json","field":"fontPack"}' \
+    '{"kind":"release-tar","manifest":"tools/Other/parts.txt","field":"fontPack"}' \
+    '{"kind":"release-tar","manifest":"tools/Other/parts.json","field":"font-pack"}'; do
+    release_set "$bad_source"
+    expect 1 "invalid source $bad_source" 'requires a personal-starter, paths or release-tar source'
+  done
+  release_set
+  expect 1 'release-tar manifest missing' 'sample-set: tools/Other/parts.json must be a regular file inside the plugin root'
+  mkdir -p "$fixture/outside"
+  printf '%s\n' '{}' > "$fixture/outside/parts.json"
+  ln -s "$fixture/outside" "$root/tools/Outside"
+  release_set '{"kind":"release-tar","manifest":"tools/Outside/parts.json","field":"fontPack"}'
+  expect 1 'release-tar manifest outside root' 'sample-set: tools/Outside/parts.json must be a regular file inside the plugin root'
+  release_case '{broken' 1 'release-tar manifest not JSON' 'sample-set: tools/Other/parts.json is not valid JSON'
+  release_case '{}' 1 'release-tar field missing' 'sample-set: tools/Other/parts.json requires an object at fontPack'
+  release_pin='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+  release_value() {
+    printf '{"fontPack":{"name":"%s","url":"%s","sha256":"%s","bytes":%s}}' "$@"
+  }
+  tar_url='https://example.invalid/font-pack.tar'
+  release_case "$(release_value font-pack.tar "$tar_url" "$release_pin" 1024)" 0 'release-tar source' 'delivery: pass'
+  release_case "$(release_value 'font pack.tar' "$tar_url" "$release_pin" 1024)" 1 'release-tar bad name' 'sample-set: fontPack.name'
+  release_case "$(release_value font-pack.tar 'http://example.invalid/font-pack.tar' "$release_pin" 1024)" 1 'release-tar non-HTTPS URL' 'sample-set: fontPack.url must be a valid HTTPS URL'
+  release_case "$(release_value font-pack.tar 'https://example.invalid/fonts?name=font-pack.tar' "$release_pin" 1024)" 1 'release-tar wrong URL extension' 'sample-set: fontPack.url pathname must end in .tar'
+  release_case "$(release_value font-pack.tar "$tar_url" "A${release_pin#?}" 1024)" 1 'release-tar bad SHA-256' 'sample-set: fontPack.sha256'
+  release_case "$(release_value font-pack.tar "$tar_url" "$release_pin" 0)" 1 'release-tar non-positive bytes' 'sample-set: fontPack.bytes must be a positive safe integer'
+  release_case "$(release_value font-pack.tar "$tar_url" "$release_pin" 1025)" 1 'release-tar bytes over maxBytes' 'sample-set: fontPack.bytes exceeds maxBytes'
   write_registry '{"name":"sample-set","source":{"kind":"personal-starter"},"users":["skills/Example"]}' "$clean_exceptions"
   expect 1 'missing limit' 'positive integer maxBytes'
   write_registry '{"name":"sample-set","source":{"kind":"personal-starter"},"maxBytes":1024,"users":["skills/Missing"]}' "$clean_exceptions"
@@ -136,10 +174,10 @@ case $1 in
 esac
 command -v node >/dev/null 2>&1 || die "Node is unavailable"
 node --input-type=module - "$1" <<'NODE'
-import { lstatSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-const root = resolve(process.argv[2]);
+const root = realpathSync(resolve(process.argv[2]));
 const registry = 'system/deliverables.json';
 const page = 'tools/DELIVERY.md';
 const families = new Map([
@@ -211,13 +249,60 @@ function readPrimitive(path) {
   return { markdown, hasFiles, cites: markdown.some(file => citesPage.test(file.references)) };
 }
 
+function validPath(path) {
+  return typeof path === 'string' && !/[\\\x00-\x1f\x7f-\x9f]/.test(path) &&
+    path !== '.pin' && path.split('/').every(part => part && part !== '.' && part !== '..');
+}
+
 function validSource(source) {
   if (!object(source)) return false;
-  if (source.kind === 'personal-starter') return Object.keys(source).length === 1;
-  return source.kind === 'paths' && Object.keys(source).length === 2 &&
-    Array.isArray(source.paths) && source.paths.length > 0 &&
-    source.paths.every(path => typeof path === 'string' && !/[\\\x00-\x1f]/.test(path) &&
-      path !== '.pin' && path.split('/').every(part => part && part !== '.' && part !== '..'));
+  const keys = Object.keys(source).length;
+  if (source.kind === 'personal-starter') return keys === 1;
+  if (source.kind === 'release-tar') {
+    return keys === 3 && validPath(source.manifest) && source.manifest.endsWith('.json') &&
+      typeof source.field === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(source.field);
+  }
+  return source.kind === 'paths' && keys === 2 &&
+    Array.isArray(source.paths) && source.paths.length > 0 && source.paths.every(validPath);
+}
+
+function checkReleaseTar(name, { manifest, field }, maxBytes) {
+  const path = join(root, manifest);
+  const bad = message => refuse(registry, name + ': ' + message);
+  let bytes;
+  try {
+    if (!lstatSync(path).isFile()) return bad(manifest + ' must be a regular file inside the plugin root');
+    const resolved = relative(root, realpathSync(path));
+    if (isAbsolute(resolved) || resolved === '..' || resolved.startsWith('..' + sep)) {
+      return bad(manifest + ' must be a regular file inside the plugin root');
+    }
+    bytes = readFileSync(path, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      return bad(manifest + ' must be a regular file inside the plugin root');
+    }
+    return bad(manifest + ' cannot be read');
+  }
+  let data;
+  try { data = JSON.parse(bytes); }
+  catch { return bad(manifest + ' is not valid JSON'); }
+  const release = data?.[field];
+  if (!object(release)) return bad(manifest + ' requires an object at ' + field);
+  if (typeof release.name !== 'string' || !/^[A-Za-z0-9._-]+$/.test(release.name)) {
+    return bad(field + '.name must use letters, digits, periods, underscores or hyphens');
+  }
+  let url;
+  try { if (typeof release.url === 'string') url = new URL(release.url); }
+  catch { /* Report a bad URL below. */ }
+  if (url?.protocol !== 'https:') return bad(field + '.url must be a valid HTTPS URL');
+  if (!url.pathname.endsWith('.tar')) return bad(field + '.url pathname must end in .tar');
+  if (typeof release.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(release.sha256)) {
+    return bad(field + '.sha256 must be 64 lowercase hex characters');
+  }
+  if (!Number.isSafeInteger(release.bytes) || release.bytes <= 0) {
+    return bad(field + '.bytes must be a positive safe integer');
+  }
+  if (release.bytes > maxBytes) return bad(field + '.bytes exceeds maxBytes');
 }
 
 function readRegistry(found) {
@@ -244,7 +329,7 @@ function readRegistry(found) {
     const { name, source, maxBytes, users } = entry;
     if (sets.has(name)) refuse(registry, 'duplicate set name ' + name);
     if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) refuse(registry, name + ' requires a positive integer maxBytes');
-    if (!validSource(source)) refuse(registry, name + ' requires a personal-starter or paths source');
+    if (!validSource(source)) refuse(registry, name + ' requires a personal-starter, paths or release-tar source');
     if (!Array.isArray(users) || !users.length) {
       refuse(registry, name + ' requires at least one primitive user');
       continue;
@@ -252,7 +337,7 @@ function readRegistry(found) {
     for (const user of users) {
       if (!found.has(user)) refuse(registry, name + ': user ' + String(user) + ' is not a primitive');
     }
-    sets.set(name, users);
+    sets.set(name, { source, maxBytes, users });
   }
   for (const entry of data.exceptions) {
     if (!object(entry) || found.get(entry.skill) !== 'skills') {
@@ -309,6 +394,10 @@ function measure() {
     return;
   }
   const { sets, exceptions } = data;
+  for (const [name, { source, maxBytes }] of sets) {
+    if (source.kind === 'release-tar') checkReleaseTar(name, source, maxBytes);
+  }
+  if (violations.length) return;
   const read = new Map();
   let skills = 0, experts = 0;
   for (const [path, family] of found) {
@@ -333,7 +422,7 @@ function measure() {
       }
     }
   }
-  for (const [name, users] of sets) {
+  for (const [name, { users }] of sets) {
     const named = new RegExp('(?<![\\w-])' + name + '(?![\\w-])');
     for (const user of users) {
       const primitive = read.get(user) ?? readPrimitive(user);

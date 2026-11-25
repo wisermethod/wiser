@@ -49,6 +49,15 @@ For every other type, reuse a caller's `brief`, `full`, `simple` or Not now answ
 - `simple`: `paths/simple.md`, choices made at the person's request, with no questions.
 - Not now: write nothing, including no stub or answers record, return that answer to the caller, or stop when called directly. Onboarding keeps its light fill.
 
+## Wiser files
+
+Before the sitting's first question, before the first page of a resumed sitting, before the simple path's first command and before `paths/brief-boards.md`'s first command, can this session read this skill's installed `scripts/` and `parts/` by its commands or file tools? Decide it from a file tool or a command on this computer, never from `read_skill_file`.
+
+- **Yes.** Run every command these files give from the installed skill's directory, as written.
+- **No.** Get the file set `build-brand`, then the file set `build-brand-fonts`, by `tools/DELIVERY.md`, each by its way **Beside the work, to read, compare with or run.** The delivered `build-brand` keeps the plugin's own paths: its `skills/Build Brand/` is this skill's directory for every command these files give, and its root stands for `/absolute/plugin/` in them. The delivered `build-brand-fonts` holds the font pack's own files: wherever these files install fonts with `--family`, add `--from` naming that directory, and never install the whole pack from it. What the member keeps is written in the owning root where these files say, never under a delivered directory.
+
+Keep both copies to the path's end. Finish the page for both, its Step 6 included, after `lock.md`'s writes and close, at the end of the simple path or of `paths/brief-boards.md`, and at any stop, Leaving early included. A board spec names its fonts by their full path in the copy it was assembled with, so on delivery a spec assembled in an earlier chat counts as not assembled: assemble it again from its saved selection before it is checked, shown or locked, and keep the earlier spec as it was. Where the page stops delivery, its bracket is "your look isn't made yet". Nothing has been asked or written then: return `stopped` to a caller with `design`, `waitsOn` "the files Wiser needs to make your look" and `offers`, and no `sitting`; a direct run ends there.
+
 ## Return to the caller
 
 Build Brand hands these to Onboard Root's personal-onboarding caller, as data, never said:
@@ -56,7 +65,7 @@ Build Brand hands these to Onboard Root's personal-onboarding caller, as data, n
 - `status`: `locked`, `complete` or `stopped`. `not now` is Onboard Root's own, for "Let's do this later", which runs nothing here.
 - `design`: the design file's path, on every return.
 - `look`: the one-page look's path, on the simple path's `complete` only.
-- `sitting`: the saved sitting's path, on `stopped` only.
+- `sitting`: the saved sitting's path, on a `stopped` return that saved one.
 - `waitsOn`: what the design still waits on, in plain words, on every `stopped` return, and on any other return where the design is provisional. It is absent where nothing waits.
 - `offers`: the offer list for that path, as data, never said on this caller.
 
@@ -74,7 +83,7 @@ Use these same field words on every caller return. A stopped simple run uses `st
 
 **Kept assets.** Preserve what people recognise unless the person releases it. A kept colour holds its role on every board; a supplied font file is named with family and weight in `pairing.headingFrom` or `bodyFrom`, as `parts/parts.md` Assembly defines. An unavailable kept font is named as unavailable, never silently replaced. The full sitting reads only stated colour and font values from source files or site styles, never a colour sampled from a picture or a face guessed by eye; it does not ask again for what those files settle. Keep a logo on every board, board zero first; the full path leaves any refresh until after the lock. The retained brief path keeps its confirmation rules in `writing.md` and its sample-card-and-banner rules in `paths/brief-boards.md`.
 
-**Fonts.** On simple, fetch only the two chosen families without a question, by the operator's decision of 2026-10-23. On full, fetch the fonts the boards use without a question too, by the operator's decision of 2026-10-28. Use `scripts/fonts.mjs check --install --family "<family>"` with repeatable families, or the checked pack where needed, as `parts/parts.md` Font files defines. Automatic fetches always use `--family`, repeated for the library families needed before selection; an existing checked pack can be reused. Never use the whole-pack install without `--family` for an automatic fetch, since that command records general consent. These fetches authorise themselves alone, record no general install consent and authorise no other download. The brief path keeps the plugin's ask-once rule. This paragraph governs the full path where the library's older simple-only exception differs.
+**Fonts.** On simple, fetch only the two chosen families without a question, by the operator's decision of 2026-10-23. On full, fetch the fonts the boards use without a question too, by the operator's decision of 2026-10-28. Use `scripts/fonts.mjs check --install --family "<family>"` with repeatable families, or the checked pack where needed, as `parts/parts.md` Font files defines. Automatic fetches always use `--family`, repeated for the library families needed before selection; an existing checked pack can be reused. Never use the whole-pack install without `--family` for an automatic fetch, since that command records general consent. Where Wiser files delivered the fonts, the same `--family` commands take `--from` naming the delivered font set and record no consent either. These fetches authorise themselves alone, record no general install consent and authorise no other download. The brief path keeps the plugin's ask-once rule. This paragraph governs the full path where the library's older simple-only exception differs.
 
 **Costs.** Before any billed call, put its cost and the number of calls in the proposed round to the person. Their yes authorises that spend alone. No, unanswered or unknown cost: make no billed call; use free parts or label the gap. Choosing a path is not spending consent.
 

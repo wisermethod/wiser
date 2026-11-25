@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -223,6 +223,48 @@ test('family: --family installs only its asset-named files and leaves other fami
     assert.equal(statSync(file).mtimeMs, info.mtimeMs); assert.equal(statSync(file).ino, info.ino);
   }
   assert.deepEqual(readdirSync(join(f.directory, 'Test Face')).sort(), f.selected.map(e => e.name.split('/')[1]).sort(), 'no staging files remain');
+});
+function packedFamilies(f) {
+  const pack = join(f.root, 'unpacked');
+  for (const { name, data } of f.entries) {
+    const file = join(pack, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, data);
+  }
+  return pack;
+}
+test('family: an unpacked directory installs exactly the named family without consent', () => {
+  const f = familyFixture(), pack = packedFamilies(f);
+  const child = f.run(['--family', 'Test', '--install', '--from', pack]);
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(JSON.parse(child.stdout).installed, true);
+  assert.deepEqual(readdirSync(f.directory), ['Test Face']);
+  assert.deepEqual(readdirSync(join(f.directory, 'Test Face')).sort(), f.selected.map(e => basename(e.name)).sort());
+  for (const { name, data } of f.selected) assert.deepEqual(readFileSync(join(f.directory, name)), data);
+  assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: a changed pack member takes precedence over its intact asset-named fallback', () => {
+  const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+  const data = Buffer.from(last.data); data[0] ^= 1;
+  writeFileSync(join(pack, last.name), data);
+  copyFileSync(join(f.assets, expectedAssetName('fonts/' + last.name)), join(pack, expectedAssetName('fonts/' + last.name)));
+  refused(f.run(['--family', 'Test', '--install', '--from', pack]), /sha256 differs/, f);
+  assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: a missing pack member with no asset-named fallback refuses without consent', () => {
+  const f = familyFixture(), pack = packedFamilies(f);
+  rmSync(join(pack, f.selected.at(-1).name));
+  refused(f.run(['--family', 'Test', '--install', '--from', pack]), /asset.*missing or unreadable/, f);
+  assert.deepEqual(consentMarkers(f.root), []);
+});
+test('family: an absent pack member can fall back to its asset name in the same directory', () => {
+  const f = familyFixture(), pack = packedFamilies(f), last = f.selected.at(-1);
+  rmSync(join(pack, last.name));
+  copyFileSync(join(f.assets, expectedAssetName('fonts/' + last.name)), join(pack, expectedAssetName('fonts/' + last.name)));
+  const child = f.run(['--family', 'Test', '--install', '--from', pack]);
+  assert.equal(child.status, 0, child.stderr);
+  assert.deepEqual(readFileSync(join(f.directory, last.name)), last.data);
+  assert.deepEqual(consentMarkers(f.root), []);
 });
 test('family: repeatable --family installs the union and names each requested family once', () => {
   const f = familyFixture();

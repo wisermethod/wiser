@@ -11,6 +11,18 @@
       "source": { "kind": "paths", "paths": ["tools/reference-check"] },
       "maxBytes": 65536,
       "users": ["skills/Housekeeping", "skills/Onboard Root"]
+    },
+    {
+      "name": "build-brand",
+      "source": { "kind": "paths", "paths": ["skills/Build Brand/scripts", "skills/Build Brand/parts", "tools/lib/consent.js", "tools/lib/user-config.js", "tools/Contact Sheet/scripts", "tools/Form/scripts", "tools/Form/engine", "tools/Form/package.json", "tools/Contact Sheet/package.json"] },
+      "maxBytes": 1048576,
+      "users": ["skills/Build Brand"]
+    },
+    {
+      "name": "build-brand-fonts",
+      "source": { "kind": "release-tar", "manifest": "skills/Build Brand/parts/parts.json", "field": "fontPack" },
+      "maxBytes": 3145728,
+      "users": ["skills/Build Brand"]
     }
   ],
   "exceptions": [
@@ -21,10 +33,6 @@
     {
       "skill": "skills/Ask in a Form",
       "reason": "The skill names installed Form and Browser Control scripts for its local paths, and on the connector alone the hosted form engine already draws the form."
-    },
-    {
-      "skill": "skills/Build Brand",
-      "reason": "The skill runs programs from the installed plugin, stops on the connector alone, and its move to delivery belongs to brand flow."
     },
     {
       "skill": "skills/Build Voice",

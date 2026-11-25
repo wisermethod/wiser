@@ -23,8 +23,8 @@ Usage: node scripts/fonts.mjs help
   --family <name>    Repeatable parts.json fonts key; check/install only these
                      families, including their licences. Omit for the whole pack.
   --from <path>      Request installation from an absolute local pack tar, or a
-                     directory of asset-named files with --family, instead of
-                     HTTPS; requires --install, WISER_ALLOW_INSTALL=1 or consent.
+                     directory of the pack's own files or asset-named files with
+                     --family, instead of HTTPS; requires --install, WISER_ALLOW_INSTALL=1 or consent.
   --library <file>   Absolute parts.json; default: this skill's parts/parts.json.
   --directory <dir>  Absolute install directory; default: fonts/ beside library.
                      These two overrides also support isolated test libraries.
@@ -247,7 +247,11 @@ async function installFamilies(library, directory, from, authorised, families) {
   const temp = mkdtempSync(join(tmpdir(), 'wiser-brand-fonts-')), verified = new Map();
   try {
     for (const entry of files) {
-      const file = from ? screened(join(from, entry.asset), '--from asset') : join(temp, entry.asset);
+      let file = join(temp, entry.asset);
+      if (from) {
+        const packed = screened(join(from, entry.path.slice(6)), '--from pack member');
+        file = lstatSync(packed, { throwIfNoEntry: false }) ? packed : screened(join(from, entry.asset), '--from asset');
+      }
       if (!from) await download(new URL(encodeURIComponent(entry.asset), base), file, entry.bytes);
       let info;
       try { info = statSync(file); } catch { stop(`asset ${entry.asset} is missing or unreadable; supply every family member`); }
@@ -354,8 +358,8 @@ export async function run(argv) {
   const from = options['--from'] ? screened(options['--from'], '--from') : null;
   if (from) {
     if (families) {
-      try { if (!statSync(from).isDirectory()) stop('--from needs an asset directory with --family'); }
-      catch { stop('--from needs a readable asset directory with --family'); }
+      try { if (!statSync(from).isDirectory()) stop('--from needs a font directory with --family'); }
+      catch { stop('--from needs a readable font directory with --family'); }
     } else {
       try { if (!statSync(from).isFile()) stop('--from needs a regular pack file'); }
       catch { stop('--from needs a readable regular pack file; supply the pinned local archive'); }
