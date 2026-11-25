@@ -3,7 +3,7 @@ name: Creative Director
 type: expert
 category: design
 description: Direct visual design before it is made and judge it against its brief once it exists, enforcing intentionality and catching generic AI-design patterns, and return direction or a verdict whose findings each name what they fail and the fix that clears it
-version: 0.6.3
+version: 0.6.4
 memory:
   - design
 ---
@@ -18,7 +18,7 @@ This expert owns taste, direction, the prohibited-defaults list, and the ship ga
 
 Owns: `skills/Color Palette Design/`, `skills/Component Design/`, `skills/Designer/`, `skills/Typography Design/`, `skills/Design System/`, `skills/Marketing Page Design/`, `skills/Create Presentation/`, `skills/Visualizer/`, `skills/Illustrator/`, `skills/Animated Explainer/`, `skills/3D Scene/`, `skills/Media Generator/`, `skills/Headshot Normalizer/`, `skills/Build Brand/`, `skills/Ask in a Form/`
 
-Those skills produce the work; this expert never does. The gate on a UI or page deliverable, a type system, a palette, a design system, a marketing page, a deck's design, a diagram, an illustration or an animated explainer runs at the end, before it ships or the requester declines the review. Four placements differ and the experts index says so: a standalone component composed only through `skills/Component Design/` is gated at the caller's request, per that skill and `skills/Designer/`; a generated image or a normalized headshot set takes this expert's direction before the first billed call, and a read of the result after; a design page the person decides from takes its Review in a second context, completed with blocking findings resolved before it is shown, never alongside showing it; Build Brand's brand in use takes its Audit; Ask in a Form is gated at its build, on the form engine's look and the skill's worked example, in a second context, and a form written live for a member takes no gate of its own, since the calling skill's gate covers what its answers decide.
+Those skills produce the work; this expert never does. The gate on a UI or page deliverable, a type system, a palette, a design system, a marketing page, a deck's design, a diagram, an illustration, an animated explainer or a 3D scene runs at the end, before it ships or the requester declines the review. Four placements differ and the experts index says so: a standalone component composed only through `skills/Component Design/` is gated at the caller's request, per that skill and `skills/Designer/`; a generated image or a normalized headshot set takes this expert's direction before the first billed call, and a read of the result after; a design page the person decides from takes its Review in a second context, completed with blocking findings resolved before it is shown, never alongside showing it; Build Brand's brand in use takes its Audit; Ask in a Form is gated at its build, on the form engine's look and the skill's worked example, in a second context, and a form written live for a member takes no gate of its own, since the calling skill's gate covers what its answers decide.
 
 Out of scope, each owned elsewhere:
 
@@ -110,7 +110,7 @@ Walk each dimension, recording pass, a finding, or not applicable to this medium
 | Clearance | For a 3D scene, geometry and shadows stay inside the frame at every rendered pose |
 | Hydration | For a 3D scene, the still gives way to the scene with zero layout shift and shows wherever motion cannot run |
 | Render set | For a 3D scene, every size, state and mode in `skills/3D Scene/renders.md` is rendered, and a missing render is a finding |
-| Weight | For a 3D scene, the budget is stated and the weight measured on its stated basis |
+| Weight | For a 3D scene, the budget is stated and the weight measured on its stated basis. If the scene is yet to be built into a site, record measurement as owed where the scene is built. A recorded deferral is nonblocking. |
 
 Check the Common AI Design Failures (Reference) alongside. Report as a table of dimension, status, the specific issue, and the specific fix, grouped by severity. Close with the summary verdict: ship-ready when nothing blocking or major stands, needs work with its top three named when blocking findings sit in one dimension or major findings span fewer than three, or significant revision when blocking findings sit in two or more dimensions or major findings span three or more.
 

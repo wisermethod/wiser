@@ -5,7 +5,8 @@ import {
 
 const root = document.querySelector('[data-scene]');
 const canvas = root.querySelector('[data-scene-canvas]');
-const gl = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : canvas.getContext('webgl2');
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+const gl = preference.matches ? null : canvas.getContext('webgl2');
 if (gl) {
   const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true });
   const scene = new Scene();
@@ -30,6 +31,15 @@ if (gl) {
     object.rotation.y = -0.55 + progress;
     renderer.render(scene, camera);
   }
+  function showStill() {
+    root.removeAttribute('data-scene-motion');
+    removeEventListener('scroll', draw);
+    removeEventListener('resize', draw);
+  }
+  canvas.addEventListener('webglcontextlost', showStill);
+  preference.addEventListener('change', event => {
+    if (event.matches) showStill();
+  });
   addEventListener('scroll', draw, { passive: true });
   addEventListener('resize', draw);
   draw();

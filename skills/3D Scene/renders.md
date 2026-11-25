@@ -4,6 +4,10 @@
 
 Run the installed scene renderer's `render --bundle <dir> --output <new dir>` four times, once per mode, with absolute paths and a separate output directory per mode. For every invocation pass `--viewport 390x664 --viewport 390x844 --viewport 844x390 --viewport 768x1024 --viewport 1440x900 --states top,25,50,75,end --runs 3`. Use no mode flag for normal mode, then use `--reduced-motion`, `--no-webgl` and `--no-javascript` for the other three invocations. Keep the shots and reports, including every run's reported noise-floor comparisons against run 1.
 
+For the placement preview, prepare a local HTML page outside the bundle with one `<div data-scene-slot></div>` at the scene's intended position. Use the page's available layout and tokens. Carry the supplied copy and actions into the page frame and mark each with `data-scene-keep-clear`. Run the same four render invocations with `--host <absolute .html file>` and new output directories. Keep the per-shot rectangles and overlap results. Carry any missing copy or action identified in Frame to Audit as a placement evidence gap.
+
+Run `checks --bundle <dir> --output <new dir> --host <absolute .html file>` with the same five viewport options and absolute paths. Keep the runtime report.
+
 Run `handoff --bundle <dir> --output <new dir> --progress <0..1>` with all five viewport options at the cross-over progress where the last 3D pose lands on the still. Where that progress differs by viewport, pass each viewport with its own cross-over progress and output directory. Keep the canvas-only and still-only measurements from the same progress and viewport. For a closer look at a pair of renders, use `compare --a <png> --b <png> [--region x,y,w,h] [--diff <new png>]` on same-sized PNGs with absolute paths.
 
 ## What passes
@@ -14,7 +18,11 @@ Run `handoff --bundle <dir> --output <new dir> --progress <0..1>` with all five 
 - Anti-aliased edges are expected, and a fractional position can explain at most one row along a horizontal edge.
 - Treat differences left after accounting for edge pixels, the noise floor and any one fractional row as convergence findings.
 - No capture records a request to another origin.
-- At every size and pose the scene leaves the supplied copy and actions uncovered in the page frame.
+- On the host render, the scene root overlaps no `data-scene-keep-clear` element at any viewport, state or mode. Use the per-shot overlap results to prove copy and action clearance.
+- At each viewport, WebGL context loss at progress 0.5 leaves `data-scene-motion` unset, the still at opacity 1 and no page errors.
+- At each viewport, switching to reduced motion at progress 0.5 changes the document height by at most 1px, leaves `data-scene-motion` unset and shows the still at opacity 1.
+- At each viewport, progress after one `PageDown` from scroll 0 is below 1.
+- At each viewport, the layout-shift sum inside the root from load to settle is 0.
 
 A missing render is an Audit finding.
 

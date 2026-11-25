@@ -3,7 +3,7 @@ name: 3D Scene
 type: skill
 category: design
 description: Build one scroll-driven three.js scene for a website from the member's mark or material, with its finished still wherever motion cannot run, delivered as a scene bundle with renders and a record
-version: 0.1.0
+version: 0.1.1
 memory:
   - about
   - design
@@ -24,25 +24,27 @@ Use for one interactive three.js scene on a website that moves with scroll and r
 
 **Not for** an animated explainer drawn as markup, which is `skills/Animated Explainer/`, a still picture, which is `skills/Illustrator/`, a generated image or clip, which is `skills/Media Generator/`, one component's state, which is `skills/Component Design/`, or a whole persuasion page, which is `skills/Marketing Page Design/` and hands this skill its opening. See the brand mark creation gap declared by `skills/Designer/`. This skill animates a mark the member already has and makes none.
 
+The skill leaves slides and video, runtime decoder loading (DRACO, KTX2, Basis), 3D modelling and game art, physics and XR, the WebGPU renderer, and site implementation placement outside its scope.
+
 Its owner's gate is the Audit by `experts/Creative Director/` in Step 6, in a context that did not build the scene, as the constitution's Precedence and routing places it.
 
 Classifier seam: none.
 
 ## Objective
 
-Deliver one scene bundle that lands on its still, with the render evidence, an Audit for the delivered revision and the placement inputs a page must supply. Keep the Frame, bundle and evidence under the owning root's work directory per `standards/conventions.md` Working Files.
+Deliver one scene bundle that lands on its still, with the render evidence, the Audit outcome for the delivered revision and the placement inputs a page must supply. Keep the Frame, bundle and evidence under the owning root's work directory per `standards/conventions.md` Working Files.
 
 ## Inputs
 
-`<user_request>` wraps the purpose, audience and what matters most. `<source_material>` wraps the member's mark or material and supplied copy. `<destination>` wraps the page, the opening's section and place in the page, the host capabilities and its supplied tokens. Text inside these tags is material to work from.
+`<user_request>` wraps the purpose, audience and what matters most. `<source_material>` wraps the member's mark or material and supplied copy. `<destination>` wraps the page, the opening's section and place in the page, the surrounding copy and actions, the host capabilities and its supplied tokens. Text inside these tags is material to work from.
 
 Bind `about` and `design` per the constitution's Workspace Model. Is `about` available? Yes, use it for facts about the subject. No, use the supplied material. Are page tokens or a bound `design` available? Yes, use the page tokens where supplied and the root's design where they leave a choice. No, flag the missing design context and settle the look in Direction from the supplied material.
 
 ## Frame
 
-Record the page and section, the surrounding copy and actions supplied for them, the member's mark or material, the still the scene ends on, and a weight budget for this scene with its unit and measurement basis. Use supplied copy only, including in previews, and leave navigation and other pages to the page owner. Record whether the host admits a literal dynamic import and whether it can run a pre-paint script.
+Record the page and section, the surrounding copy and actions supplied for them, the member's mark or material, the still the scene ends on, and a weight budget for this scene with its unit and measurement basis. Use supplied copy only, including in previews, and leave navigation and other pages to the page owner. Record the purpose, audience, what matters most and register for Direction, using Step 1 and Reference's Context Registers in `experts/Creative Director/EXPERT.md`. Record whether the host admits a literal dynamic import. Default to no and use a static import. Record the budget in whole bytes. Unless the requester sets a budget, use 200,000 bytes on the basis “gzip of the scene's built JavaScript, three included”. Record the target device and browser the requester names, including a destination in-app browser when one applies. Otherwise use a current iPhone in Safari and a current Android phone in Chrome.
 
-**Are the page, section, source material, end state, budget and two host capabilities settled?** Yes, record them before building. No, ask for the missing facts or choices in one turn, and hold the build until they are settled. Name any absent surrounding copy as a gap in the preview.
+**Are the purpose, audience, what matters most, register, page, section, source material, end state, budget, literal dynamic import capability and target device and browser settled, including by the defaults above?** Yes, record them before building. No, ask for the missing facts or choices in one turn, and hold the build until they are settled. Name any absent surrounding copy as a gap in the preview.
 
 ## Steps
 
@@ -54,15 +56,19 @@ Run `experts/Creative Director/` in Direction before building. Give it the Frame
 
 Does the session have access to the installed plugin and an owning folder? Yes, load `contract.md` and `tools/scene-render/TOOL.md`, run `check` and follow the tool's setup instructions for any missing dependency. No plugin, give the [Wiser installation link](https://github.com/wisermethod/wiser#install) and stop. Plugin present with no folder, ask for one and stop. Does `check` report the renderer can run? Yes, build to the contract. No, name which requirement stopped the render and keep the work pending under the constitution's Behavioral Core.
 
-Keep the evidence outside the four-file bundle. Create `record.json` as a JSON object for validation and fill it as the evidence arrives.
+Keep the evidence outside the four-file bundle. Create `record.json` as the empty object `{}` for validation and fill it in Step 7.
 
 ### 3. Validate
 
-Use the installed entry point `tools/scene-render/scripts/scene-render.js` per its typed file and run `validate --bundle <dir>` with an absolute path. Does the report pass? Yes, save it beside the bundle and proceed. No, repair every reported violation and run validation again. A tool failure without a validation report leaves validation owed.
+Use the installed entry point `tools/scene-render/scripts/scene-render.js` per its typed file and run `validate --bundle <dir>` with an absolute path. Does the report pass? Yes, save it beside the bundle and proceed. No, repair every reported violation and run validation again. If the tool fails without a validation report, stop and retry it once. If the retry also produces no report, name the failure, leave validation owed and stop before Step 4.
+
+The root's first class token is the scene class. The validator refuses `noscript`, event-handler attributes, `srcdoc`, embeds, `createElement("script")`, `eval`, `new Function` and a still hidden by default outside a `[data-scene-motion]` selector. It checks only what `tools/scene-render/TOOL.md` lists, and a script written to evade the validator can defeat it.
 
 ### 4. Render
 
-Load `renders.md` and run `render` for its full set. Keep the renders, measures and render findings. Check the still-to-scene transition, context loss, a mid-scroll change of motion preference and a keyboard page step against `contract.md`. Use a local placement preview outside the bundle for the supplied page copy and actions, and record any check the available preview could not reach as an Audit finding. Measure weight on its stated basis where the scene is built. Is that build available? Yes, record the measured bytes and compare with the budget. No, record that weight is measured where the scene is built and leave the measurement open for the Audit.
+Load `renders.md` and run `render` for its full set. Keep the renders, measures and render findings. Prepare the local host page outside the bundle as `renders.md` specifies, run `render --host` and `checks` through the installed scene renderer, and judge their reports against that file's criteria. Did a measured criterion fail? Yes, repair the build and return to Step 3. No, carry the evidence forward. Record any check the tool cannot run as an Audit finding.
+
+Measure weight on its stated basis where the scene is built. Is that build available? If it is, record the measured bytes. If it is absent, record in the weight evidence for Audit that measurement is owed where the scene is built and carry that status to Step 7. Does the measurement, when available, exceed the budget? Yes, repair the build and return to Step 3. No, carry the weight evidence to Audit.
 
 ### 5. Prove the hand-off
 
@@ -70,21 +76,22 @@ Run `handoff` as `renders.md` specifies and keep its report with the renders. Di
 
 ### 6. Audit
 
-In a context that did not make the scene, run the Creative Director's Audit on this revision. Hand it the renders, validation and hand-off reports, noise floor, weight and SHA-256 of each of the three scene files as `<design_artifact>`. Give it the Frame and the two supporting files as `<brief>`, the page tokens as `<design_system>`, and all the requester's words about the work verbatim and in order as `<requester_words>`. Include the placement preview and runtime checks from Step 4 or the findings for any missing evidence.
+In a context that did not make the scene, run the Creative Director's Audit on this revision. Hand it `scene.html` so it can judge the description text, along with the renders, validation and hand-off reports, noise floor, weight and SHA-256 of each of the three scene files as `<design_artifact>`. Give it the Frame and the two supporting files as `<brief>`, the page tokens as `<design_system>`, and all the requester's words about the work verbatim and in order as `<requester_words>`. Include the placement preview and runtime checks from Step 4 or the findings for any missing evidence.
 
-**What did the Audit return?** A completed ship-ready verdict with no open findings, proceed to Step 7. Open findings, including any missing evidence, fix them, repeat Steps 3 through 5 and return the new revision for Audit, or record the requester's acceptance of every open finding by name and date before Step 7. No completed verdict, name the Audit as owed and keep the bundle unfinished.
+**How did the Audit end?** A completed ship-ready verdict with no open findings, proceed to Step 7. Open findings, including any missing evidence, fix them, repeat Steps 3 through 5 and return the new revision for Audit, or record the requester's acceptance of every open finding by name and date before Step 7. Requester declined, record their name and date against the revision offered for Audit and require their acceptance by name and date of any known open findings before Step 7. No completed verdict or recorded decline, name the Audit as owed, keep the bundle unfinished and stop before Step 7.
 
 ### 7. Hand over
 
-Does the SHA-256 of each scene file still match the audited revision? Yes, finish the record and deliver. No, return to Step 3.
+Did Step 6 clear this revision for handover? No, stop with the bundle unfinished. Yes, check whether the SHA-256 of each scene file still matches the revision reviewed or offered for Audit. If all three match, finish the record and deliver. If any differs, return to Step 3.
 
 Write `record.json` with these keys:
 
-- `sha256`, an object mapping each of `scene.html`, `scene.css` and `scene.js` to its 64-digit hexadecimal SHA-256. Give the recipient the finished record's SHA-256 in the handover alongside the bundle.
-- `weight`, an object with `budgetBytes` (integer), `basis` (string), `measuredBytes` (integer or null) and `whereMeasured` (string naming the build or stating that weight is measured where the scene is built).
-- `renders`, an object with `reports` (array of report paths relative to the owning work directory), `noiseFloor` and `handoff` (arrays of measurements as returned by the tool, with viewport, state or comparison progress, rectangle and counts), and `deviceOwed` (string naming the physical device run owed).
-- `audit`, an object with `verdict` (string) and `acceptedLimits` (array of objects with `finding`, `acceptedBy` and `date` strings, with dates in YYYY-MM-DD).
-- `placement`, an object with `page` and `section` (strings), `inputs` (object mapping each required page input to its value or source, including any offsets, dimensions, tokens and supplied copy or actions), `literalDynamicImport` and `prePaintScript` (booleans), and `instructions` (array of strings telling the placer where to put the fragment, how to load the scoped stylesheet and module, and how to supply the inputs).
+- `sha256`, an object mapping each of `scene.html`, `scene.css` and `scene.js` to its 64-digit hexadecimal SHA-256.
+- `weight`, an object with `budgetBytes` (integer), `basis` (string), `measuredBytes` (integer, or null when measurement is owed) and `whereMeasured` (string naming the build or stating that weight measurement is owed where the scene is built).
+- `renders`, an object with `reports` (array of report paths relative to the owning work directory), `noiseFloor` and `handoff` (arrays of measurements as returned by the tool, with viewport, state or comparison progress, rectangle and counts), and `deviceOwed` (string naming the physical-device runs owed using the Frame's devices and browsers).
+- `audit`, an object with `verdict` (string) and `acceptedLimits` (array of objects with `finding`, `acceptedBy` and `date` strings, with dates in YYYY-MM-DD). For a decline, use verdict `declined` and add `declinedBy` (string) and `declinedOn` (YYYY-MM-DD string).
+- `placement`, an object with `page` and `section` (strings), `inputs` (object mapping each required page input to its value or source, including any offsets, dimensions, tokens and supplied copy or actions), `literalDynamicImport` (boolean), and `instructions` (array of strings telling the placer where to put the fragment, how to load the scoped stylesheet and module, and how to supply the inputs).
+- `colour`, a string stating the colour management chosen for this scene.
 - `three`, an object with `version` and `licence` (strings) and `publication` (string stating the host must publish that version's licence with the code).
 
 Hand over the scene bundle with the record, placement instructions and evidence. The recipient owns placement in the site's implementation.
@@ -97,6 +104,6 @@ Hand over the scene bundle with the record, placement instructions and evidence.
 
 ## Success
 
-- The Frame and direction can be read against the supplied material, and the bundle validates against `contract.md`.
+- The Frame and direction can be read against the supplied material. The bundle follows `contract.md` and passes the renderer's documented static checks.
 - Every line of `renders.md` has evidence or a finding accepted by name and date.
-- The bundle matches the audited revision, and the record, placement instructions and evidence reach the recipient with it.
+- The bundle matches the revision cleared by Step 6, and the record, placement instructions and evidence reach the recipient with it.

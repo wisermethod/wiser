@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateSources } from '../scripts/validate.mjs';
+
+const markup = '<section data-scene class="scene secondary">' +
+  '<canvas data-scene-canvas aria-hidden="true"></canvas>' +
+  '<div data-scene-still class="poster"></div><p data-scene-description>A scene.</p></section>';
+
+function validate(sources) {
+  const violations = [];
+  validateSources({ 'scene.html': markup, ...sources }, violations);
+  return violations.join('\n');
+}
+
+for (const [tag, inside] of Object.entries({
+  h1: 'Heading', script: '', link: '', style: '', noscript: 'Fallback', iframe: '', object: '',
+  embed: '', frame: '', frameset: '', base: '', meta: '', template: '',
+})) {
+  test('validate refuses the ' + tag + ' element but accepts inert text', () => {
+    const contents = '<' + tag + '>' + inside;
+    assert.match(validate({ 'scene.html': markup.replace('</section>', contents + '</section>') }),
+      new RegExp('forbidden <' + tag + '>'));
+    assert.equal(validate({ 'scene.html': markup.replace('</section>', '<!-- ' + contents + ' --></section>') }), '');
+  });
+}
+
+test('validate checks forbidden tags in the scripting-disabled fragment tree', () => {
+  const tags = '<h1>Text</h1><script></script><link><style></style>';
+  const report = validate({ 'scene.html': markup.replace('</section>', '<noscript>' + tags + '</noscript></section>') });
+  for (const tag of ['noscript', 'h1', 'script', 'link', 'style']) {
+    assert.match(report, new RegExp('forbidden <' + tag + '>'));
+  }
+});
+
+for (const [bad, good, issue] of [
+  ['oNcLiCk="void 0"', 'data-onclick="void 0"', /forbidden onclick attribute/],
+  ['srcdoc="Plain text"', 'title="Plain text"', /forbidden srcdoc attribute/],
+  ['title=" &#106;a&#x09;vaSCRIPT: void 0"', 'title="The javascript: scheme"', /javascript: URL in title/],
+  ['href="javascript: void 0"', 'href="#details"', /javascript: URL in href/],
+]) {
+  test('validate distinguishes ' + bad + ' from ' + good, () => {
+    const withAttribute = attribute => ({
+      'scene.html': markup.replace('</section>', '<a ' + attribute + '>Link</a></section>'),
+    });
+    assert.match(validate(withAttribute(bad)), issue);
+    assert.equal(validate(withAttribute(good)), '');
+  });
+}
+
+for (const declaration of ['opacity: 0', 'visibility: hidden', 'display: none']) {
+  test('validate requires motion for ' + declaration + ' on either still selector', () => {
+    for (const selector of ['[data-scene-still]', '[DATA-SCENE-STILL]', '.poster']) {
+      const rule = prefix => ({ 'scene.css': prefix + ' ' + selector + ' { ' + declaration + '; }' });
+      assert.match(validate(rule('.scene')), /only under \[data-scene-motion\]/);
+      assert.match(validate(rule('.scene:not([data-scene-motion])')), /only under \[data-scene-motion\]/);
+      assert.match(validate(rule('.scene:is([data-scene-motion], .secondary)')), /only under \[data-scene-motion\]/);
+      assert.equal(validate(rule('.scene[data-scene-motion]')), '');
+      assert.equal(validate(rule('.scene:where([data-scene-motion], [data-scene-motion="active"])')), '');
+    }
+  });
+}
+
+test('validate checks conditional and nested CSS and uses the first root class', () => {
+  assert.match(validate({ 'scene.css': '.secondary .poster { opacity: 1; }' }), /selector must be scoped/);
+  assert.match(validate({ 'scene.css': '.scene, .secondary { opacity: 1; }' }), /selector must be scoped/);
+  assert.equal(validate({ 'scene.css': '.scene.secondary .poster { opacity: 1; }' }), '');
+  assert.equal(validate({ 'scene.css': '@scope (.scene) { .poster { opacity: 1; } }' }), '');
+  assert.match(validate({ 'scene.css': '@scope (.secondary) { .poster { opacity: 1; } }' }), /@scope cannot be scoped/);
+  assert.match(validate({ 'scene.css': '@scope (.scene, .secondary) { .poster { opacity: 1; } }' }), /@scope cannot be scoped/);
+  assert.equal(validate({ 'scene.css': '.scene :is(.poster > picture, canvas) { opacity: 0; }' }), '');
+  assert.match(validate({ 'scene.css': '.scene :is(.poster, canvas) { opacity: 0; }' }), /only under/);
+  assert.match(validate({ 'scene.css': '@scope (.scene) { .poster { opacity: .0%; } }' }), /only under \[data-scene-motion\]/);
+  assert.match(validate({ 'scene.css': '.scene .poster { @media (width > 0px) { & { display: none; } } }' }),
+    /only under \[data-scene-motion\]/);
+  assert.equal(validate({ 'scene.css': '.scene[data-scene-motion] { .poster { display: none; } }' }), '');
+});
+
+for (const [bad, good, issue] of [
+  ["document.createElement('script')", "document.createElement('span')", /cannot create a script/],
+  ["new Function('return 1')", 'new Map()', /Function is forbidden/],
+  ["Function('return 1')", 'Number("1")', /Function is forbidden/],
+  ["eval('1')", 'Number.parseInt("1")', /eval is forbidden/],
+  ["setTimeout('void 0', 10)", 'setTimeout(() => {}, 10)', /setTimeout cannot take a string/],
+  ["setInterval('void 0', 10)", 'setInterval(() => {}, 10)', /setInterval cannot take a string/],
+  ['"http" + ":" + "/local"', '"http" + " status"', /starts with an absolute address/],
+  ['"https" + (":/" + "/local")', '"https" + " status"', /starts with an absolute address/],
+  ['"/" + "/local"', '"/" + "local"', /starts with an absolute address/],
+]) {
+  test('validate refuses ' + bad + ' and accepts ' + good, () => {
+    assert.match(validate({ 'scene.js': bad }), issue);
+    assert.equal(validate({ 'scene.js': good }), '');
+  });
+}
+
+test('validate accepts static template imports and refuses expressions and unsupported paths', () => {
+  const quote = String.fromCharCode(96);
+  const templateImport = value => validate({ 'scene.js': 'import(' + quote + value + quote + ');' });
+  assert.equal(templateImport('three'), '');
+  assert.equal(templateImport('three/addons/utils/SkeletonUtils.js'), '');
+  assert.match(templateImport('three/addons/../src/Three.js'), /module specifier/);
+  assert.match(templateImport('$' + '{"three"}'), /requires a string literal/);
+});

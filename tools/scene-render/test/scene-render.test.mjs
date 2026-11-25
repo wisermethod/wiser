@@ -183,6 +183,7 @@ test('render refuses and records a request to another loopback origin', async t 
   assert.equal(report.shots[0].progress, 1);
   assert.equal(report.shots[0].motion, false);
   assert.equal(report.shots[0].stillOpacity, 1);
+  assert.equal(report.shots[0].settled, true);
 });
 
 test('handoff isolates each layer and reports the still rectangle and changed rows', async t => {
@@ -203,4 +204,173 @@ test('handoff isolates each layer and reports the still rectangle and changed ro
     '240x180-canvas.json', '240x180-canvas.png', '240x180-diff.png',
     '240x180-still.json', '240x180-still.png', 'handoff.json', 'index.html',
   ]);
+});
+
+const hostFixture = fileURLToPath(new URL('../fixtures/host.html', import.meta.url));
+const twoViewports = ['--viewport', '1440x900', '--viewport', '390x844'];
+
+test('host options reject relative paths, non-HTML files and missing or ambiguous slots', async t => {
+  const directory = await temporary(t);
+  const output = join(directory, 'render');
+  const args = ['--bundle', fixture, '--output', output];
+  for (const command of ['render', 'checks']) {
+    const relative = await run([command, ...args, '--host', './host.html']);
+    assert.equal(relative.code, 1);
+    assert.match(relative.stderr, /--host requires an absolute path/);
+    const extension = await run([command, ...args, '--host', join(directory, 'host.txt')]);
+    assert.equal(extension.code, 1);
+    assert.match(extension.stderr, /--host requires an .html file/);
+  }
+  if (!await browserAvailable(t)) return;
+  const host = join(directory, 'bad.html');
+  for (const html of ['<div></div>', '<span data-scene-slot></span>',
+    '<div data-scene-slot></div><div data-scene-slot></div>']) {
+    await writeFile(host, html);
+    const result = await run(['render', ...args, '--host', host]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /exactly one <div data-scene-slot>/);
+  }
+  assert.deepEqual(await readdir(directory), ['bad.html']);
+});
+
+test('render places the fragment in a host and measures clearance at each viewport', async t => {
+  if (!await browserAvailable(t)) return;
+  const output = join(await temporary(t), 'host-render');
+  const report = success(await run(['render', '--bundle', fixture, '--output', output, '--host', hostFixture,
+    ...twoViewports, '--states', 'top', '--runs', '1']));
+  const [desktop, mobile] = report.shots;
+  assert.equal(desktop.overlapsKeepClear, true);
+  assert.equal(mobile.overlapsKeepClear, false);
+  assert.equal(desktop.rootRect.y, 48);
+  assert.equal(mobile.rootRect.y, 96);
+  assert.equal(desktop.keepClearRects.length, 3);
+  assert.equal(mobile.keepClearRects.length, 3);
+  assert.deepEqual(mobile.keepClearRects[1], { x: 0, y: 48, width: 390, height: 48 });
+  assert.ok(report.shots.every(shot => shot.settled && shot.motion));
+  const html = await readFile(join(output, 'index.html'), 'utf8');
+  assert.match(html, /<head>[\s\S]+type="importmap"[\s\S]+href="\/scene.css"[\s\S]+src="\/scene.js"[\s\S]+<\/head>/);
+  assert.match(html, /<\/nav>\s*<section[^>]+data-scene/);
+  assert.doesNotMatch(html, /data-scene-slot/);
+});
+
+test('render waits for delayed scene start before counting byte-identical screenshots', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.js', source => source.replace(
+    "root.dataset.sceneMotion = '';",
+    "setTimeout(() => { root.dataset.sceneMotion = ''; }, 850);",
+  ));
+  const output = join(await temporary(t), 'delayed');
+  const report = success(await run(['render', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--states', 'top', '--runs', '1']));
+  const [shot] = report.shots;
+  assert.ok(shot.settled && shot.motion);
+  assert.ok(shot.attempts > 2);
+  assert.equal(shot.stillOpacity, 0);
+});
+
+test('render settles on the visible still with reduced motion or WebGL disabled', async t => {
+  if (!await browserAvailable(t)) return;
+  const directory = await temporary(t);
+  for (const mode of ['reduced-motion', 'no-webgl']) {
+    const report = success(await run(['render', '--bundle', fixture, '--output', join(directory, mode),
+      '--viewport', '240x180', '--states', 'top', '--runs', '1', '--' + mode]));
+    const [shot] = report.shots;
+    assert.equal(shot.settled, true);
+    assert.equal(shot.motion, false);
+    assert.equal(shot.stillOpacity, 1);
+  }
+});
+
+test('render saves the last PNG when normal or still readiness never arrives', async t => {
+  if (!await browserAvailable(t)) return;
+  const stopped = await editedBundle(t, 'scene.js', 'export {};');
+  const faint = await editedBundle(t, 'scene.css', source =>
+    source + '\n.fixture-scene [data-scene-still] { opacity: .5; }');
+  const forcedMotion = await editedBundle(t, 'scene.js', "document.querySelector('[data-scene]').dataset.sceneMotion = '';");
+  const directory = await temporary(t);
+  for (const [label, bundle, mode, reason] of [
+    ['normal', stopped, [], /data-scene-motion/],
+    ['still', faint, ['--no-javascript'], /still did not reach opacity 1/],
+    ['unexpected-motion', forcedMotion, ['--reduced-motion'], /with motion absent/],
+  ]) {
+    const output = join(directory, label);
+    const report = success(await run(['render', '--bundle', bundle, '--output', output,
+      '--viewport', '240x180', '--states', 'top', '--runs', '1', ...mode]));
+    const [shot] = report.shots;
+    assert.equal(shot.settled, false);
+    assert.match(shot.settledReason, reason);
+    assert.ok((await lstat(join(output, shot.png))).size > 0);
+  }
+});
+
+test('handoff restores visibility and normal display and disables subtree animation', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.html', source => source.replace(
+    /<svg[\s\S]*?<\/svg>/,
+    '<div data-scene-still style="opacity: 0 !important"><span></span></div>',
+  ));
+  const css = join(bundle, 'scene.css');
+  await writeFile(css, await readFile(css, 'utf8') + '\n' + [
+    '.fixture-scene .fixture-stage { display: block; opacity: 0 !important; visibility: hidden; content-visibility: hidden; }',
+    '.fixture-scene [data-scene-still] { display: inline-grid; width: auto; height: auto; aspect-ratio: auto; }',
+    '.fixture-scene[data-scene-motion] [data-scene-still] { display: none; }',
+    '.fixture-scene [data-scene-still] span { width: 64px; height: 48px; background: lime; animation: red 1s infinite; }',
+    '@keyframes red { from, to { background: red; } }',
+  ].join('\n'));
+  const output = join(await temporary(t), 'layers');
+  const report = success(await run(['handoff', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--progress', '0.5']));
+  const still = report.shots.find(shot => shot.layer === 'still');
+  assert.equal(still.settled, true);
+  assert.equal(still.stillOpacity, 1);
+  assert.equal(still.stillRect.width, 64);
+  assert.equal(still.stillRect.height, 48);
+  const { PNG } = await import('pngjs');
+  const image = PNG.sync.read(await readFile(join(output, still.png)));
+  const offset = 4 * ((still.stillRect.y + 10) * image.width + still.stillRect.x + 10);
+  assert.deepEqual([...image.data.subarray(offset, offset + 4)], [0, 255, 0, 255]);
+});
+
+test('handoff refuses an empty still comparison rectangle', async t => {
+  if (!await browserAvailable(t)) return;
+  const bundle = await editedBundle(t, 'scene.css', source =>
+    source + '\n.fixture-scene [data-scene-still] { width: 0; height: 0; }');
+  const output = join(await temporary(t), 'zero-area');
+  const result = await run(['handoff', '--bundle', bundle, '--output', output,
+    '--viewport', '240x180', '--progress', '0.5']);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /zero area/);
+  assert.equal(result.stdout, '');
+});
+
+test('checks measures WebGL loss, motion preferences, PageDown and layout shifts inside a host', async t => {
+  if (!await browserAvailable(t)) return;
+  const output = join(await temporary(t), 'checks');
+  const report = success(await run(['checks', '--bundle', fixture, '--host', hostFixture, '--output', output,
+    ...twoViewports]));
+  assert.deepEqual(report, await readJSON(join(output, 'checks.json')));
+  assert.deepEqual(await readdir(output), ['checks.json', 'index.html']);
+  assert.deepEqual(report.checks.map(check => check.viewport), ['1440x900', '390x844']);
+  for (const { contextLoss, motionPreferenceChange, keyboardPageStep, layoutShift } of report.checks) {
+    assert.deepEqual(contextLoss, {
+      settled: true, contextLossEvent: 'dispatched', motion: false, stillOpacity: 1, pageErrors: [],
+    });
+    assert.equal(motionPreferenceChange.settled, true);
+    assert.equal(motionPreferenceChange.motion, false);
+    assert.equal(motionPreferenceChange.stillOpacity, 1);
+    assert.ok(motionPreferenceChange.scrollHeightBefore > 0);
+    assert.equal(motionPreferenceChange.scrollHeightBefore, motionPreferenceChange.scrollHeightAfter);
+    assert.equal(keyboardPageStep.settled, true);
+    assert.ok(keyboardPageStep.progress > 0 && keyboardPageStep.progress < 1);
+    assert.deepEqual(layoutShift, { settled: true, value: 0 });
+  }
+});
+
+test('checks records a buffered layout shift from inside the scene', async t => {
+  if (!await browserAvailable(t)) return;
+  const output = join(await temporary(t), 'checks-shift');
+  const bundle = await editedBundle(t, 'scene.js', source => source +
+    "\nsetTimeout(() => { root.querySelector('.fixture-stage').style.paddingTop = '100px'; }, 160);");
+  const report = success(await run(['checks', '--bundle', bundle, '--output', output, '--viewport', '240x180']));
+  assert.ok(report.checks[0].layoutShift.value > 0);
 });

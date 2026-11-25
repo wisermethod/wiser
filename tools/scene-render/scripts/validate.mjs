@@ -1,5 +1,5 @@
 import { parse as parseJavaScript } from 'acorn';
-import { parseFragment } from 'parse5';
+import { Parser } from 'parse5';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 
@@ -18,16 +18,47 @@ function textOf(node) {
   return (node.childNodes ?? []).map(textOf).join('');
 }
 
-function validateHTML(source, violations) {
-  const fragment = parseFragment(source, {
-    onParseError: error => violations.push(`scene.html:${error.startLine}: ${error.code}`),
-  });
-  const all = elements(fragment);
-  for (const element of all) {
-    if (['h1', 'script', 'link', 'style'].includes(element.tagName)) {
-      violations.push(`scene.html: forbidden <${element.tagName}> element`);
+const forbiddenElements = new Set([
+  'h1', 'script', 'link', 'style', 'noscript', 'iframe', 'object', 'embed', 'frame',
+  'frameset', 'base', 'meta', 'template',
+]);
+
+// The tree builder can discard start tags, including frame and frameset.
+class FragmentParser extends Parser {
+  onStartTag(token) {
+    const { tagName, attrs, location } = token;
+    const prefix = 'scene.html:' + location.startLine;
+    if (forbiddenElements.has(tagName)) {
+      this.issues.add(prefix + ': forbidden <' + tagName + '> element');
     }
+    for (const { name, value } of attrs) {
+      if (name.startsWith('on') || name === 'srcdoc') {
+        this.issues.add(prefix + ': forbidden ' + name + ' attribute');
+      }
+      if (/^javascript:/i.test(value.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+/, ''))) {
+        this.issues.add(prefix + ': javascript: URL in ' + name + ' attribute');
+      }
+    }
+    super.onStartTag(token);
   }
+}
+
+function validateHTML(source, violations) {
+  const issues = new Set();
+  function parse(scriptingEnabled) {
+    const parser = FragmentParser.getFragmentParser(null, {
+      scriptingEnabled,
+      sourceCodeLocationInfo: true,
+      onParseError: error => issues.add('scene.html:' + error.startLine + ': ' + error.code),
+    });
+    parser.issues = issues;
+    parser.tokenizer.write(source, true);
+    return parser.getFragment();
+  }
+  const fragment = parse(true);
+  parse(false);
+  violations.push(...issues);
+  const all = elements(fragment);
   const roots = all.filter(element => attr(element, 'data-scene') !== undefined);
   const root = roots[0];
   const outside = fragment.childNodes.some(node => node !== root &&
@@ -35,7 +66,7 @@ function validateHTML(source, violations) {
   if (roots.length !== 1 || root.parentNode !== fragment || outside) {
     violations.push('scene.html: expected exactly one top-level [data-scene] root');
   }
-  if (!root) return [];
+  if (!root) return { stillClasses: [] };
   const classes = (attr(root, 'class') ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
   if (!classes.length) violations.push('scene.html: [data-scene] must have a scene class');
   if (attr(root, 'data-scene-motion') !== undefined) {
@@ -63,7 +94,9 @@ function validateHTML(source, violations) {
       violations.push('scene.html: [data-scene-description] must contain a text description');
     }
   }
-  return classes;
+  const still = descendants.find(element => attr(element, 'data-scene-still') !== undefined);
+  const stillClasses = (attr(still, 'class') ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
+  return { sceneClass: classes[0], stillClasses };
 }
 
 function selectorIsScoped(selector, sceneClass, inherited = false, implicit = true) {
@@ -89,40 +122,94 @@ function selectorIsScoped(selector, sceneClass, inherited = false, implicit = tr
   return depth !== null;
 }
 
-function validateCSS(source, classes, violations) {
+function matchesSelectorPart(selector, test, quantifier, subjectOnly = false) {
+  const nodes = subjectOnly
+    ? selector.nodes.slice(selector.nodes.findLastIndex(part => part.type === 'combinator') + 1)
+    : selector.nodes;
+  return nodes.some(node => test(node) ||
+    (node.type === 'pseudo' && [':is', ':where'].includes(node.value.toLowerCase()) &&
+      node.nodes?.length &&
+      node.nodes[quantifier](arm => matchesSelectorPart(arm, test, quantifier, subjectOnly))));
+}
+
+function sceneScope(params, sceneClass) {
+  const inside = /^\(\s*(.*?)\s*\)$/s.exec(params)?.[1];
+  if (!inside || !sceneClass) return false;
+  const selectors = selectorParser().astSync(inside).nodes;
+  const selector = selectors[0];
+  return selectors.length === 1 && selector.nodes.length === 1 &&
+    selector.first.type === 'class' && selector.first.value === sceneClass;
+}
+
+function validateCSS(source, { sceneClass, stillClasses }, violations) {
   try {
     const sheet = postcss.parse(source, { from: 'scene.css' });
-    const rules = [];
-    sheet.walkAtRules(rule => {
-      if (!['media', 'supports', 'container', 'layer', 'starting-style', 'keyframes'].includes(rule.name.toLowerCase())) {
-        violations.push(`scene.css:${rule.source.start.line}: @${rule.name} cannot be scoped to the scene class`);
+    const scopes = new Set();
+    const rules = new Map();
+    const hasAttribute = (node, name) => node.type === 'attribute' && node.attribute.toLowerCase() === name;
+    const motion = node => hasAttribute(node, 'data-scene-motion');
+    const still = node => hasAttribute(node, 'data-scene-still') ||
+      (node.type === 'class' && stillClasses.includes(node.value));
+    const allowedAtRules = ['media', 'supports', 'container', 'layer', 'starting-style', 'keyframes'];
+    const report = (node, message) => violations.push('scene.css:' + node.source.start.line + ': ' + message);
+    const hiddenValues = {
+      opacity: /^[+-]?(?:0+(?:\.0*)?|\.0+)(?:e[+-]?\d+)?%?$/,
+      visibility: /^hidden$/, display: /^none$/,
+    };
+    sheet.walk(node => {
+      if (node.type === 'atrule') {
+        const name = node.name.toLowerCase();
+        if (name === 'scope' && sceneScope(node.params, sceneClass)) scopes.add(node);
+        else if (!allowedAtRules.includes(name)) report(node, '@' + node.name + ' cannot be scoped to the scene class');
+        return;
       }
-    });
-    sheet.walkRules(rule => {
-      for (let parent = rule.parent; parent; parent = parent.parent) {
+      let parentRule;
+      let scopedByAtRule = false;
+      for (let parent = node.parent; parent; parent = parent.parent) {
         if (parent.type === 'atrule' && parent.name.toLowerCase() === 'keyframes') return;
+        if (parent.type === 'rule') parentRule ??= rules.get(parent);
+        if (scopes.has(parent)) scopedByAtRule = true;
       }
-      rules.push([rule, selectorParser().astSync(rule.selector)]);
+      if (node.type === 'rule') {
+        const selectors = selectorParser().astSync(node.selector).nodes;
+        const scoped = scopedByAtRule || selectors.every(selector =>
+          selectorIsScoped(selector, sceneClass, parentRule?.scoped));
+        if (!scoped) report(node, 'selector must be scoped to the scene class: ' + node.selector);
+        const arms = selectors.map(selector => ({
+          still: matchesSelectorPart(selector, still, 'some', true) ||
+            (parentRule?.arms.some(arm => arm.still) &&
+              matchesSelectorPart(selector, part => part.type === 'nesting', 'some', true)),
+          motion: parentRule?.arms.every(arm => arm.motion) || matchesSelectorPart(selector, motion, 'every'),
+        }));
+        rules.set(node, { scoped, arms });
+      }
+      if (node.type === 'decl' && parentRule?.arms.some(arm => arm.still && !arm.motion)) {
+        const property = node.prop.toLowerCase();
+        if (Object.hasOwn(hiddenValues, property) && hiddenValues[property].test(node.value.toLowerCase().trim())) {
+          report(node, 'the still may use ' + node.prop + ': ' + node.value + ' only under [data-scene-motion]');
+        }
+      }
     });
-    const candidates = classes.length ? classes : [''];
-    const failures = candidates.map(sceneClass => {
-      const unscoped = [];
-      const scoped = new Map();
-      for (const [rule, selectors] of rules) {
-        let parent = rule.parent;
-        while (parent && parent.type !== 'rule') parent = parent.parent;
-        const valid = selectors.nodes.every(selector => selectorIsScoped(selector, sceneClass, scoped.get(parent)));
-        scoped.set(rule, valid);
-        if (!valid) unscoped.push(rule);
-      }
-      return unscoped;
-    }).sort((a, b) => a.length - b.length)[0];
-    for (const rule of failures) {
-      violations.push(`scene.css:${rule.source.start.line}: selector must be scoped to the scene class: ${rule.selector}`);
-    }
   } catch (error) {
-    violations.push(`scene.css: ${error.reason ?? error.message}`);
+    violations.push('scene.css: ' + (error.reason ?? error.message));
   }
+}
+
+function stringLiteral(node) {
+  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
+}
+
+function stringChain(node) {
+  if (node?.type !== 'BinaryExpression' || node.operator !== '+') return stringLiteral(node);
+  const left = stringChain(node.left);
+  const right = stringChain(node.right);
+  if (left != null && right != null) return left + right;
+}
+
+function memberName(node) {
+  if (node.type !== 'MemberExpression') return;
+  return node.computed ? stringLiteral(node.property) : node.property.name;
 }
 
 function validateJS(source, violations) {
@@ -135,13 +222,14 @@ function validateJS(source, violations) {
   }
   const issue = (node, message) => violations.push(`scene.js:${node.loc.start.line}: ${message}`);
   function checkSpecifier(node) {
-    if (node?.type !== 'Literal' || typeof node.value !== 'string') {
-      issue(node, 'import() requires a string literal');
-    } else if (node.value !== 'three' && (
-      !/^three\/addons\/(?!.*[?#%\\])(?:[^/]+\/)*[^/]+$/.test(node.value) ||
-      node.value.split('/').some(segment => segment === '.' || segment === '..')
+    const value = stringLiteral(node);
+    if (value == null) {
+      issue(node, 'import() requires a string literal or a template literal without expressions');
+    } else if (value !== 'three' && (
+      !/^three\/addons\/(?!.*[?#%\\])(?:[^/]+\/)*[^/]+$/.test(value) ||
+      value.split('/').some(segment => segment === '.' || segment === '..')
     )) {
-      issue(node, `module specifier ${JSON.stringify(node.value)} must be three or three/addons/…`);
+      issue(node, 'module specifier ' + JSON.stringify(value) + ' must be three or three/addons/…');
     }
   }
   const pending = [tree];
@@ -150,10 +238,24 @@ function validateJS(source, violations) {
     if (node.type === 'ImportExpression' || node.type === 'ImportDeclaration' ||
         (node.type.startsWith('Export') && node.source)) checkSpecifier(node.source);
     if (node.type === 'MetaProperty' && node.meta.name === 'import') issue(node, 'import.meta is forbidden');
-    const literal = node.type === 'Literal' ? node.value :
-      node.type === 'TemplateLiteral' ? (node.quasis[0].value.cooked ?? node.quasis[0].value.raw) : null;
+    if (node.type === 'CallExpression' || node.type === 'NewExpression') {
+      const { callee, arguments: [first] } = node;
+      const member = memberName(callee);
+      const object = callee.object?.name;
+      const name = callee.name ?? (['window', 'globalThis', 'self'].includes(object) ? member : undefined);
+      if (object === 'document' && member === 'createElement' &&
+          stringLiteral(first)?.toLowerCase() === 'script') {
+        issue(node, 'document.createElement cannot create a script');
+      }
+      if (name === 'Function' || name === 'eval') issue(node, name + ' is forbidden');
+      if (['setTimeout', 'setInterval'].includes(name) && stringChain(first) != null) {
+        issue(node, name + ' cannot take a string');
+      }
+    }
+    const literal = node.type === 'TemplateLiteral' ?
+      (node.quasis[0].value.cooked ?? node.quasis[0].value.raw) : stringChain(node);
     if (typeof literal === 'string' && /^(?:https?:|\/\/)/i.test(literal)) {
-      issue(node, 'string literal starts with an absolute address');
+      issue(node, 'string literal or string concatenation starts with an absolute address');
     }
     for (const value of Object.values(node)) {
       if (Array.isArray(value)) {
@@ -164,7 +266,7 @@ function validateJS(source, violations) {
 }
 
 export function validateSources(sources, violations) {
-  const classes = sources['scene.html'] === undefined ? [] : validateHTML(sources['scene.html'], violations);
-  if (sources['scene.css'] !== undefined) validateCSS(sources['scene.css'], classes, violations);
+  const markup = sources['scene.html'] === undefined ? { stillClasses: [] } : validateHTML(sources['scene.html'], violations);
+  if (sources['scene.css'] !== undefined) validateCSS(sources['scene.css'], markup, violations);
   if (sources['scene.js'] !== undefined) validateJS(sources['scene.js'], violations);
 }

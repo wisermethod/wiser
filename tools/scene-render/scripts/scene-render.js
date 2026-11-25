@@ -19,9 +19,10 @@ packageGroups.render = [...packageGroups.validate, ...packageGroups.compare, 'th
 const flags = {
   check: { install: 'boolean' },
   validate: { bundle: 'path', install: 'boolean' },
-  render: { bundle: 'path', output: 'path', viewport: 'list', states: 'value', runs: 'value',
+  render: { bundle: 'path', output: 'path', host: 'optional-path', viewport: 'list', states: 'value', runs: 'value',
     'reduced-motion': 'boolean', 'no-webgl': 'boolean', 'no-javascript': 'boolean', install: 'boolean' },
-  compare: { a: 'path', b: 'path', region: 'value', diff: 'path', install: 'boolean' },
+  checks: { bundle: 'path', output: 'path', host: 'optional-path', viewport: 'list', install: 'boolean' },
+  compare: { a: 'path', b: 'path', region: 'value', diff: 'optional-path', install: 'boolean' },
   handoff: { bundle: 'path', output: 'path', progress: 'value', viewport: 'list', install: 'boolean' },
 };
 const usage = `Usage: node scripts/scene-render.js <command>
@@ -29,8 +30,10 @@ const usage = `Usage: node scripts/scene-render.js <command>
   check [--install]
   validate --bundle <absolute directory> [--install]
   render --bundle <absolute directory> --output <new absolute directory>
-    [--viewport WxH]... [--states top,25,50,75,end] [--runs N]
+    [--host <absolute HTML file>] [--viewport WxH]... [--states top,25,50,75,end] [--runs N]
     [--reduced-motion] [--no-webgl] [--no-javascript] [--install]
+  checks --bundle <absolute directory> --output <new absolute directory>
+    [--host <absolute HTML file>] [--viewport WxH]... [--install]
   compare --a <absolute PNG> --b <absolute PNG> [--region x,y,w,h] [--diff <new absolute PNG>] [--install]
   handoff --bundle <absolute directory> --output <new absolute directory>
     --progress <0..1> [--viewport WxH]... [--install]
@@ -63,13 +66,13 @@ function optionsFor(command, args) {
         throw usageError(`Unknown flag ${value}.`);
       }
       if (!value || value.startsWith('--')) throw usageError(`${flag} requires a value.`);
-      if (type === 'path' && !isAbsolute(value)) throw usageError(`${flag} requires an absolute path.`);
+      if (['path', 'optional-path'].includes(type) && !isAbsolute(value)) throw usageError(`${flag} requires an absolute path.`);
       if (type === 'list') (options[name] ??= []).push(value);
       else options[name] = value;
     }
   }
   for (const required of Object.keys(flags[command]).filter(key =>
-    (flags[command][key] === 'path' && key !== 'diff') || key === 'progress')) {
+    flags[command][key] === 'path' || key === 'progress')) {
     if (!Object.hasOwn(options, required)) throw usageError(`--${required} is required.`);
   }
   return options;
@@ -280,23 +283,26 @@ async function compareCommand(options) {
 
 async function captureCommand(command, options) {
   const handoff = command === 'handoff';
+  const checks = command === 'checks';
   const sizes = viewports(options.viewport);
   const states = handoff ? [progressState(options.progress, 1)] : renderStates(options.states);
   const runs = Number(options.runs ?? '3');
   if (!handoff && (!/^\d+$/.test(options.runs ?? '3') || !Number.isSafeInteger(runs) || runs < 1)) {
     throw usageError('--runs must be a positive integer.');
   }
-  const [bundle, output] = await Promise.all([
+  if (options.host && !/\.html$/i.test(options.host)) throw usageError('--host requires an .html file.');
+  const [bundle, output, hostSource] = await Promise.all([
     sourcePath('--bundle', options.bundle, 'directory'), destination('--output', options.output),
+    options.host && sourcePath('--host', options.host, 'file'),
   ]);
   const { runtime } = await dependencies({ names: packageGroups.render, browser: true, install: options.install });
   const { sources, report } = await readBundle(bundle);
   if (!report.valid) return { failure: report };
   const { hostPage, shoot } = await import('./browser.mjs');
-  const { PNG, pixelmatch, comparePixels, pixelRegion } = await pixelTools();
   const threeRoot = await realpath(join(tool, 'node_modules', 'three'));
   const host = 'index.html';
-  const page = hostPage(sources['scene.html']);
+  const page = hostPage(sources['scene.html'], hostSource ? await readFile(hostSource, 'utf8') : undefined);
+  const hostDetails = hostSource ? { hostSource } : {};
   const files = new Map([['/', page], ['/' + host, page], ['/scene.css', sources['scene.css']], ['/scene.js', sources['scene.js']]]);
   async function readThreeAsset(pathname) {
     if (!/^\/three\/(build|examples\/jsm)\//.test(pathname)) return;
@@ -305,6 +311,15 @@ async function captureCommand(command, options) {
     const path = await realpath(join(threeRoot, ...parts));
     if (inside(threeRoot, path)) return readFile(path);
   }
+  await mkdir(output);
+  await writeNew(join(output, host), page);
+  if (checks) {
+    const measurements = await shoot(runtime, { files, readThreeAsset, options: {}, checkSizes: sizes });
+    const result = { bundle, output, host, ...hostDetails, report: 'checks.json', checks: measurements };
+    await writeNew(join(output, result.report), json(result));
+    return result;
+  }
+  const { PNG, pixelmatch, comparePixels, pixelRegion } = await pixelTools();
   const renderOptions = { reducedMotion: Boolean(options['reduced-motion']),
     noWebGL: Boolean(options['no-webgl']), noJavaScript: Boolean(options['no-javascript']) };
   const groups = handoff ? ['canvas', 'still'].map(layer => sizes.map(viewport => ({
@@ -312,8 +327,6 @@ async function captureCommand(command, options) {
   }))) : Array.from({ length: runs }, (_, index) => sizes.flatMap(viewport => states.map(state => ({
     viewport, state, run: index + 1, stem: `${viewport.size}-${state.label}-run-${index + 1}`,
   }))));
-  await mkdir(output);
-  await writeNew(join(output, host), page);
   const shots = [];
   await shoot(runtime, { files, readThreeAsset, groups, options: renderOptions, async save(job, shot, screenshot) {
     shot.png = job.stem + '.png';
@@ -336,6 +349,9 @@ async function captureCommand(command, options) {
     const rect = handoff ? candidate.stillRect : reference.rootRect;
     if (!rect) throw new Error('The scene removed the comparison element during capture. Retain the scene root, canvas and still.');
     const region = pixelRegion(rect, a.width, a.height, handoff ? 'nearest' : 'centres');
+    if (handoff && (region.width === 0 || region.height === 0)) {
+      throw new Error('The still comparison rectangle has zero area in the screenshot.');
+    }
     const diff = handoff ? new PNG({ width: a.width, height: a.height }) : undefined;
     const counts = comparePixels(a, b, region, pixelmatch, { diff, rows: handoff });
     const pair = { viewport: candidate.viewport, state: candidate.state,
@@ -351,7 +367,7 @@ async function captureCommand(command, options) {
     comparisons.push(pair);
   }
   const reportName = handoff ? 'handoff.json' : 'shots.json';
-  const result = { bundle, output, host, report: reportName, viewports: sizes.map(size => size.size),
+  const result = { bundle, output, host, ...hostDetails, report: reportName, viewports: sizes.map(size => size.size),
     ...(handoff ? { progress: states[0].fraction } : { runs, states: states.map(state => state.label), ...renderOptions }),
     shots, comparisons };
   await writeNew(join(output, reportName), json(result));
