@@ -26,7 +26,7 @@ Run every command on this page in the one place that can write where the skill w
    - **Into the folder the skill names,** as a first set-up does. Whether that folder counts as empty is the skill's to decide before it sends you here, not this page's. Run `tar -tzf '<d>/set.tar.gz' >/dev/null && tar -xmzf '<d>/set.tar.gz' -C '<the folder>'`. It writes over a file an earlier try left there, so delete nothing first.
    - **Beside the work, to read, compare with or run.** Run `mkdir '<d>/set' && tar -xmzf '<d>/set.tar.gz' -C '<d>/set'`. Never use this way's files to write over a folder that holds the member's work: what changes there is the skill's own step, on the member's approval.
 
-   The paths inside are the set's own. A set of a new folder's files is laid out as that folder is. A set of the plugin's programs keeps the plugin's own paths under `<d>/set`, and for the commands the skill or a tool's page gives, `<d>/set` is then the plugin's root. A program in it needs Node 18 or later: where `node --version` does not print one, Step 7.
+   The paths inside are the set's own. A set of a new folder's files is laid out as that folder is. A set of the plugin's programs keeps the plugin's own paths under `<d>/set`, and for the commands the skill or a tool's page gives, `<d>/set` is then the plugin's root. A program in it needs Node v20.19 or a later v20, v22.7 or a later v22, or v23 or later, since earlier releases and v21 cannot load the plugin's shared modules: where `node --version` prints any other version, or nothing, Step 7.
 
    Did the command succeed? Yes: go on. No: Step 7. Where it was the first way, tell the skill the folder may hold part of the set, so its own stop says so.
 
