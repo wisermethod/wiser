@@ -22,6 +22,11 @@
 - Scope the copy slot's positioning, sizing, insets, grid placement, opacity and transforms to the scene class in `scene.css`. Keep the stylesheet's selector subjects outside the slot's contents. The page styles its own copy.
 - The module may read the slot's geometry and computed style. It may set custom properties on the root for the page's copy rules to read. Leave the slot and its descendants in place and preserve their content, attributes, classes and styles.
 
+## Words the scene draws
+
+- Draw every word and displayed figure the scene shows, such as a map's labels, from a literal text node in `scene.html`: one element per item under the root, outside the canvas, still, description and copy slot, each carrying a `data-scene-text` attribute whose value is the key the module matches on. The module reads each element's text at run time and may change its case or spacing for display. It holds no displayed word or figure as a string. Hide these elements visually in `scene.css` and from assistive technology, since the description says what the scene shows.
+- Lettering that belongs to the member's mark, drawn from the mark's own paths or geometry rather than as text, is the mark, not a word. Name that mark in the record.
+
 ## Motion and loading
 
 - Show the finished still by default and opt into motion only when reduced motion is off and a WebGL2 probe succeeds.
