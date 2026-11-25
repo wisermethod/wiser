@@ -8,7 +8,7 @@
 - The page owns the heading, so the fragment carries no `<h1>`.
 - Keep `<script>`, `<link>` and `<style>` out of the fragment. Omit `<noscript>`, `<iframe>`, `<object>` and `<embed>` elements, event-handler attributes and `srcdoc`.
 - Scope every rule of `scene.css` under the root's class.
-- Write `scene.js` as an ES module importing only `three` and `three/addons/...`, statically or by a literal `import('…')`.
+- Write `scene.js` as an ES module importing only `three` and `three/addons/...`, statically or by a literal `import('…')`. Exclude `DRACOLoader`, `KTX2Loader` and any loader that fetches a decoder.
 - Set `data-scene-motion` on the root only while the script runs the scene.
 - Keep the producer record in `record.json`.
 - Use the root's bounding rectangle for scroll progress, `p = clamp((-rect.top) / (rect.height - innerHeight), 0, 1)`, with progress 1 at scroll 0 when the root is no taller than the viewport.
