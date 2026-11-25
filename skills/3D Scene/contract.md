@@ -24,8 +24,8 @@
 
 ## Words the scene draws
 
-- Draw every word and displayed figure the scene shows, such as a map's labels, from a literal text node in `scene.html`: one element per item under the root, outside the canvas, still, description and copy slot, each carrying a `data-scene-text` attribute whose value is the key the module matches on. The module reads each element's text at run time and may change its case or spacing for display. It holds no displayed word or figure as a string. Hide these elements visually in `scene.css` and from assistive technology, since the description says what the scene shows.
-- Lettering that belongs to the member's mark, drawn from the mark's own paths or geometry rather than as text, is the mark, not a word. Name that mark in the record.
+- Draw every word and displayed figure the scene shows, such as a map's labels, from a literal text node in `scene.html`: one element per item under the root, outside the canvas, still, description and copy slot, each carrying a `data-scene-text` attribute whose value is the key the module matches on. The module reads each element's text at run time and may change its case or letter spacing for display, and nothing else about it. It holds no displayed word or figure as a string. Hide these elements visually in `scene.css` and from assistive technology, since the description says what the scene shows.
+- Lettering that belongs to the member's mark, drawn from the mark's own paths or geometry rather than as text, is the mark, not a word. Name that mark in the record. A word traced into the mark's file that the member's supplied mark does not carry stays a word.
 
 ## Motion and loading
 
