@@ -26,9 +26,11 @@ try{
   copyDirectory(here,join(copied,'tests'),e=>e.isFile()&&e.name.endsWith('.mjs'));
   copyDirectory(join(here,'fixtures'),join(copied,'tests/fixtures'));
   copyDirectory(join(skill,'parts'),join(copied,'parts'),e=>e.isFile());
-  copyDirectory(join(skill,'parts/fonts'),join(copied,'parts/fonts'));
+  if(existsSync(join(skill,'parts/fonts')))copyDirectory(join(skill,'parts/fonts'),join(copied,'parts/fonts'));
   symlinkSync(join(plugin,'tools'),join(scratch,'plugin/tools'),'dir');
   copyFileSync(join(plugin,'skills/AGENTS.md'),join(scratch,'plugin/skills/AGENTS.md'));
+  mkdirSync(join(scratch,'plugin/system'));
+  copyFileSync(join(plugin,'system/deliverables.json'),join(scratch,'plugin/system/deliverables.json'));
   // The places carry reads the voice coach's P12 (flow.test.mjs).
   mkdirSync(join(scratch,'plugin/skills/Build Voice'));copyFileSync(join(plugin,'skills/Build Voice/questions.md'),join(scratch,'plugin/skills/Build Voice/questions.md'));
   if(process.argv.includes('--baseline')){

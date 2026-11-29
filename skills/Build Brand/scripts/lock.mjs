@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Built-ins only. standards/script-contract.md governs this command.
-import { readFileSync, writeFileSync, realpathSync, lstatSync, statSync, readdirSync, mkdirSync, renameSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, realpathSync, lstatSync, statSync, readdirSync, mkdirSync, renameSync, unlinkSync, rmSync } from 'node:fs';
 import { dirname, basename, resolve, relative, isAbsolute, join, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { validateOwnColours } from './own-colours.mjs';
@@ -12,26 +12,26 @@ const TAPS = join(SKILL, 'parts/taps.json');
 export const HEADINGS = ['Color', 'Typography', 'Layout Habits', 'Source Assets and Templates', 'Prohibitions', 'Foundation', 'Words', 'Visual Personality', 'Brand Board', 'Mark', 'Imagery and Illustration', 'Icons and Graphic Elements'];
 const ROLES = { ground: 'Main page', panel: 'Supporting surfaces', text: 'Paragraphs and names', headline: 'Headlines', smallPrint: 'Small print on ground', deep: 'Retained deep role', pop: 'Primary action surface (pop colour)', onPop: 'Text on primary action', mark: 'Graphic accent', cardFront: 'Card front', cardFrontText: 'Card front text', cardFrontSmallPrint: 'Card front small print', cardBack: 'Card back', cardBackText: 'Card back text', cardBackMark: 'Card back graphic accent', sub: 'Secondary text', note: 'Notes', panelSmallPrint: 'Small print on supporting surfaces', hairline: 'Decorative hairline' };
 export const SCALE = Object.freeze({ base: 16, ratio: 1.25, levels: { caption: -1, body: 0, subheading: 1, heading: 2, display: 3 }, lines: { caption: 1.4, body: 1.5, subheading: 1.35, heading: 1.2, display: 1.1 } });
-const HELP = `Write the four settled brand outputs from one assembled, locked board.
+const HELP = `Write the settled brand outputs from one assembled, locked board.
 Usage: node lock.mjs --spec <absolute.json> --answers <absolute.json>
                      --root <absolute directory> --design <absolute.md>
                      --work <absolute directory> [--replace] [--caller]
        node lock.mjs help
 Options:
-  --spec       assemble.mjs's board JSON (not a selection).
-  --answers    Answers JSON, including lock.confirmed, board, question,
+  --spec       assemble.mjs's board JSON in the owning root (not a selection).
+  --answers    Answers JSON in the owning root, including lock.confirmed, board, question,
                specSha256 and contactSheetPassed; schema in parts/parts.md.
   --root       Existing owning root. All destinations must stay inside it.
   --design     The root's resolved Provides design binding; no guessed path.
   --work       Brand work directory, beside the boards. Writes palette.css,
-               typography.css and brand-direction.html here.
+               typography.css, brand-direction.html and copies of external fonts here.
   --replace    Permit replacing a complete design; archive originals first.
   --caller     Leave Onboarding and Per-key close design state to the caller.
   --help, -h   Show usage without reading files.
 Also updates existing work/onboarding/verification.md design records.
 Without --caller, updates existing AGENTS.md Onboarding and
 work/onboarding/run-record.md Per-key close design state too.
-Archives: beside each replaced file in zArchive/YY-MM-DD Vn - original,
+Archives: beside each replaced output in zArchive/YY-MM-DD Vn - original,
 or answers.paths.archive when the root declares a different archive home.
 No packages, configuration, installs, stdin or network. Unknown flags fail.
 Success: one JSON object (files, headings, readBack, elapsedMs), exit 0.
@@ -255,12 +255,72 @@ function paletteCSS(b, ref) {
   rows.push(aliases(b.primaryMode, ':root'), '@media (prefers-color-scheme: dark) {', aliases('dark', '  :root:not([data-theme="light"])'), '}', aliases('light', '[data-theme="light"]'), aliases('dark', '[data-theme="dark"]'));
   return rows.join('\n') + '\n';
 }
-function typographyCSS(b, ref) {
+function lockedFonts(board, root, typography) {
+  const parts = join(SKILL, 'parts');
+  const pack = join(parts, 'fonts'), realPack = canonical(pack);
+  const library = json(read(join(parts, 'parts.json')), 'parts library');
+  const pinned = new Map(Object.values(library.fonts).flatMap(family =>
+    family.files.map(file => [file.path, { file, family }])));
+  const copies = new Map(), addresses = new Map(), kept = new Set();
+  function copy(name, source, expected) {
+    const key = name.normalize('NFC').toLowerCase();
+    const previous = copies.get(key);
+    if (previous && (previous.source !== source || previous.name !== name)) {
+      fail('font.path', 'different sources or spellings share a font destination');
+    }
+    if (!existing(source)?.isFile()) fail('font.path', 'locked font or licence is absent; restore the checked board font');
+    const bytes = previous?.bytes ?? readFileSync(source);
+    if (expected && sha256(bytes) !== expected) fail('font.path', 'locked font or licence SHA-256 differs from parts.json');
+    copies.set(key, { name, source, bytes });
+  }
+  for (const face of Object.values(board.type)) for (const file of face.files) {
+    const source = screen(file.path);
+    if (!existing(source)?.isFile()) fail('font.path', 'locked font is absent; restore the checked board font');
+    let target = source;
+    if (inside(root, source)) kept.add(source);
+    else {
+      const original = resolve(file.path);
+      const marker = `${sep}skills${sep}Build Brand${sep}parts${sep}fonts${sep}`;
+      const offset = original.lastIndexOf(marker);
+      const packRoot = inside(pack, original) ? pack : inside(realPack, source) ? realPack
+        : offset < 0 ? null : original.slice(0, offset + marker.length);
+      const packSource = packRoot === realPack && !inside(pack, original) ? source : original;
+
+      let name;
+      if (packRoot !== null) {
+        const packPath = relative(packRoot, packSource);
+        const entry = pinned.get('fonts/' + packPath.split(sep).join('/'));
+        if (!entry) fail('font.path', 'library font is absent from parts.json');
+        const { family } = entry;
+        if (![entry.file.sha256, family.licenceSha256].every(hash => /^[a-f0-9]{64}$/.test(hash))) {
+          fail('font.path', 'parts.json must pin the font and licence SHA-256');
+        }
+        name = packPath;
+        copy(name, source, entry.file.sha256);
+        const licence = family.licenceFile.slice('fonts/'.length);
+        copy(join(dirname(name), basename(licence)), screen(resolve(packRoot, licence)), family.licenceSha256);
+      } else {
+        if (/[\/\\]/.test(face.family) || /^\.{1,2}$|^\.env(?:\.|$)/i.test(face.family)) {
+          fail('font.family', 'use a family name that can name one directory');
+        }
+        name = join(face.family, basename(source));
+        copy(name, source);
+      }
+      target = join(dirname(typography), 'fonts', name);
+    }
+    const address = relative(dirname(typography), target).split(sep).map(segment =>
+      encodeURIComponent(segment).replace(/[!'()*]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase())).join('/');
+    addresses.set(file, address);
+  }
+  return { copies: [...copies.values()], addresses, kept };
+}
+
+function typographyCSS(b, ref, addresses) {
   const rows = [`/* Working need: lock.mjs SCALE, 16px base x 1.25^step; five fixed levels.`, `   Sizes above body use equal-bound rem clamps; no unchosen responsive ratio.`, `   Line heights add .05 in dark. Families/weights/licences: ${comment(ref)}.type. */`];
   for (const [role, f] of Object.entries(b.type)) {
     if (!['heading', 'body', 'handwriting'].includes(role)) continue;
     rows.push(`/* ${role}: ${comment(f.licence)}; ${comment(ref)}.type.${role}.licence */`);
-    for (const file of f.files) rows.push(`@font-face { font-family: ${cssString(f.family)}; src: url(${cssString(pathToFileURL(file.path).href)}); font-weight: ${Array.isArray(file.weight) ? file.weight.join(' ') : file.weight}; font-style: normal; font-display: swap; }`);
+    for (const file of f.files) rows.push(`@font-face { font-family: ${cssString(f.family)}; src: url(${cssString(addresses.get(file))}); font-weight: ${Array.isArray(file.weight) ? file.weight.join(' ') : file.weight}; font-style: normal; font-display: swap; }`);
   }
   rows.push(':root {');
   for (const role of ['heading', 'body', ...(b.type.handwriting ? ['handwriting'] : [])]) rows.push(`  --font-${role}: ${cssString(b.type[role].family)}; /* ${comment(ref)}.type.${role}.family */`);
@@ -369,12 +429,11 @@ function makeDocuments(spec, a, index, paths, tapData) {
     const v = valueAt(r.source === 'spec' ? spec : a, r.field);
     if (v == null || !c.text.includes(String(v))) fail('read-back', `claim does not match ${r.source}#${r.field}`);
   }
-  return { sections, claims, b, ref, S, A, tap, status };
+  return { sections, claims, b, tap, status };
 }
 
-function direction(doc, a) {
-  const { b, ref, S } = doc;
-  const fontRef = ref(S('type')).replace(/\.type$/, '');
+function direction(doc, a, fontRef) {
+  const { b } = doc;
   const settings = typeSettings(b);
   const style = (role, level) => {
     const workingSize = SCALE.base * SCALE.ratio ** SCALE.levels[level];
@@ -433,22 +492,45 @@ function relocateClaims(verification, oldDesign, designPath, archivePath) {
 }
 
 // Publication is rollback-capable, with complete old bytes archived before replacement.
-function publish(entries, archiveHome, prepare = e => e.bytes) {
-  const staged = [], published = [], archived = [];
+function publish(entries, root, archiveHome, prepare = e => e.bytes) {
+  const staged = [], published = [], archived = [], movedDirectories = [];
   try {
     for (const e of entries) {
       mkdirSync(dirname(e.path), { recursive: true });
       const temp = screen(join(dirname(e.path), `.lock-${randomUUID()}.tmp`), true);
-      staged.push({ ...e, temp }); writeFileSync(temp, e.bytes, { flag: 'wx' });
+      if (e.fontFiles) {
+        mkdirSync(temp);
+        staged.push({ ...e, temp });
+        for (const { name, bytes } of e.fontFiles) {
+          const target = join(temp, name);
+          mkdirSync(dirname(target), { recursive: true });
+          writeFileSync(target, bytes, { flag: 'wx' });
+        }
+      } else {
+        staged.push({ ...e, temp });
+        writeFileSync(temp, e.bytes, { flag: 'wx' });
+      }
     }
     for (const e of staged) {
       if (existing(e.path)) {
-        const folder = screen(archiveHome || join(dirname(e.path), 'zArchive'), true); mkdirSync(folder, { recursive: true });
+        const folder = screen(archiveHome || join(dirname(e.path), 'zArchive'), true);
+        if (!inside(root, folder)) fail('archive', 'archive home must stay inside root');
+        mkdirSync(folder, { recursive: true });
         const day = new Date().toISOString().slice(2, 10); let n = 1, archive;
         do { archive = screen(join(folder, `${day} V${n++} - ${basename(e.path)}`), true); } while (existing(archive));
-        // Exclusive creation prevents colliding sessions from overwriting an archive.
-        writeFileSync(archive, readFileSync(e.path), { flag: 'wx' }); archived.push({ path: e.path, archive });
+        const saved = { path: e.path, archive };
+        if (e.fontFiles) {
+          mkdirSync(archive);
+          try { renameSync(e.path, archive); }
+          catch (error) { rmSync(archive, { recursive: true }); throw error; }
+          movedDirectories.push(saved);
+        } else {
+          // Exclusive creation prevents colliding sessions from overwriting an archive.
+          writeFileSync(archive, readFileSync(e.path), { flag: 'wx' });
+        }
+        archived.push(saved);
       }
+      if (e.fontFiles && !e.fontFiles.length) continue;
       const bytes=prepare(e,archived);
       if(bytes!==e.bytes) {
         writeFileSync(e.temp,bytes);
@@ -459,10 +541,12 @@ function publish(entries, archiveHome, prepare = e => e.bytes) {
   } catch (e) {
     for (const item of published.reverse()) {
       const saved = archived.find((a) => a.path === item.path);
-      if (saved) writeFileSync(item.path, readFileSync(saved.archive)); else unlinkSync(item.path);
+      if (item.fontFiles) rmSync(item.path, { recursive: true });
+      else if (saved) writeFileSync(item.path, readFileSync(saved.archive)); else unlinkSync(item.path);
     }
+    for (const { path, archive } of movedDirectories.reverse()) renameSync(archive, path);
     throw e;
-  } finally { for (const e of staged) if (existing(e.temp)) unlinkSync(e.temp); }
+  } finally { for (const e of staged) rmSync(e.temp, { recursive: Boolean(e.fontFiles), force: true }); }
   return archived;
 }
 
@@ -473,18 +557,16 @@ export function run(argv) {
   for (const p of [design, work]) if (!inside(root, p) || p === root) fail('path', 'destination must be inside the owning root');
   if (!design.endsWith('.md')) fail('--design', 'use the resolved .md binding');
   const specPath = screen(o['--spec']), answersPath = screen(o['--answers']);
+  if (![specPath, answersPath].every(path => inside(root, path))) fail('path', 'spec and answers must stay inside the owning root');
   const specBytes = read(specPath), answersBytes = read(answersPath), spec = json(specBytes, 'spec'), a = json(answersBytes, 'answers');
   const tapData = json(read(TAPS), 'taps library');
   const { index, b } = validate(spec, a, specBytes, tapData);
-  for (const face of Object.values(b.type)) for (const file of face.files || []) {
-    file.path = screen(file.path);
-    if (!existing(file.path)?.isFile()) fail('font.path', 'locked font is absent; restore the checked board font');
-  }
   const assetFiles = a.assets.map((asset) => screen(resolve(root, asset.path)));
   const brandFolder = screen(join(root, 'sources/brand'));
+  if (!inside(root, brandFolder)) fail('sources/brand', 'source folder resolves outside root');
   // The caller inventories originals; never silently omit an asset from that folder.
   for (let i = 0; i < a.assets.length; i++) {
-    if (!inside(brandFolder, assetFiles[i])) fail(`assets.${i}.path`, 'kept originals must be inside sources/brand');
+    if (!inside(root, resolve(root, a.assets[i].path)) || !inside(brandFolder, assetFiles[i])) fail(`assets.${i}.path`, 'kept originals must be inside sources/brand');
     if (!existing(assetFiles[i])?.isFile()) fail(`assets.${i}.path`, 'kept asset is absent');
   }
   const inventoried = new Set(assetFiles), visited = new Set();
@@ -501,9 +583,16 @@ export function run(argv) {
   if (existing(brandFolder)) inventory(brandFolder);
   if (b.monogram.file) {
     const mark = screen(b.monogram.file);
-    if (!a.assets.some((asset, i) => asset.kind === 'logo' && assetFiles[i] === mark)) fail('monogram.file', 'kept logo must be listed in assets');
+    if (!inside(root, resolve(b.monogram.file)) || !a.assets.some((asset, i) => asset.kind === 'logo' && assetFiles[i] === mark)) fail('monogram.file', 'kept logo must be listed in assets');
   }
   const paths = { spec: specPath, answers: answersPath, palette: screen(join(work, 'palette.css'), true), typography: screen(join(work, 'typography.css'), true), direction: screen(join(work, 'brand-direction.html'), true) };
+  if (dirname(paths.typography) !== work) fail('path', 'typography settings must stay in the work directory');
+  const fonts = lockedFonts(b, root, paths.typography);
+  const fontDirectory = join(dirname(paths.typography), 'fonts');
+  const replaceFonts = fonts.copies.length || (o['--replace'] && lstatSync(fontDirectory, { throwIfNoEntry: false }));
+  if (replaceFonts && [...fonts.kept].some(path => inside(fontDirectory, path))) {
+    fail('font.path', 'a supplied font would be moved with the previous fonts directory');
+  }
   const ag = screen(join(root, 'AGENTS.md'), true), verification = screen(join(root, 'work/onboarding/verification.md'), true), record = screen(join(root, 'work/onboarding/run-record.md'), true);
   for (const p of [ag, verification, record]) if (!inside(root, p)) fail('path', 'onboarding record resolves outside root');
   const oldDesign = existing(design) ? read(design) : null, state = designState(oldDesign);
@@ -531,8 +620,8 @@ export function run(argv) {
     if (!unanchored.includes(claimMarkdown(claim)) || !unanchored.includes(md(claim.citation))) fail('read-back', 'a claim or citation is missing from rendered design');
     for (const r of claim.refs) if (r.source !== 'script' && !claim.text.includes(String(valueAt(sourceAgain[r.source], r.field)))) fail('read-back', `rendered claim differs from ${r.source}#${r.field}`);
   }
-  const fontRef = `${specPath}#boards.${index}`;
-  const typographyBytes = typographyCSS(b, fontRef), directionBytes = direction(doc, a);
+  const fontRef = `${relative(root, specPath).split(sep).join('/')}#boards.${index}`;
+  const typographyBytes = typographyCSS(b, fontRef, fonts.addresses), directionBytes = direction(doc, a, fontRef);
   // Check the emitted settings independently against the source re-read above,
   // including the size fallback and every source-field comment.
   for (const setting of typeSettings(sourceAgain.spec.boards[index])) {
@@ -546,22 +635,34 @@ export function run(argv) {
   const archiveHome = a.paths?.archive ? screen(resolve(root, a.paths.archive), true) : null;
   if (archiveHome && !inside(root, archiveHome)) fail('archive', 'archive home must stay inside root');
   if (archiveHome && (!existing(ag) || !read(ag).includes(a.paths.archive))) fail('archive', 'custom archive home is not named by the root AGENTS.md');
-  const inputs = [specPath, answersPath, ...assetFiles];
+  const inputs = [specPath, answersPath, ...assetFiles, ...fonts.kept, ...fonts.copies.map(font => font.source)];
+  if (replaceFonts) {
+    if (screen(fontDirectory, true) !== fontDirectory ||
+        inputs.some(path => inside(fontDirectory, path)) ||
+        entries.some(e => inside(fontDirectory, e.path) || inside(e.path, fontDirectory)) ||
+        (archiveHome && inside(fontDirectory, archiveHome))) {
+      fail('font.path', 'fonts directory aliases an input, output or archive home');
+    }
+    entries.push({ path: fontDirectory, fontFiles: fonts.copies });
+  }
   const identities = new Set();
   for (const e of entries) {
     if (!inside(root, e.path) || inside(SKILL, e.path)) fail('path', 'destination escapes owning root or enters skill');
-    const st = existing(e.path); if (st && !st.isFile()) fail('path', 'destination is not a regular file');
+    const st = existing(e.path);
+    if (st && !(e.fontFiles ? st.isDirectory() : st.isFile())) fail('path', e.fontFiles ? 'fonts destination is not a directory' : 'destination is not a regular file');
     const id = st ? `${st.dev}:${st.ino}` : e.path;
     if (identities.has(id)) fail('path', 'output paths alias each other'); identities.add(id);
     for (const input of inputs) { const source = existing(input); if (input === e.path || (source && st && source.dev === st.dev && source.ino === st.ino)) fail('path', 'output aliases an input'); }
   }
-  const archives = publish(entries, archiveHome, (entry, archived) => {
+  const archives = publish(entries, root, archiveHome, (entry, archived) => {
     const saved=archived.find(item=>item.path===design);
     return entry.path===verification&&saved&&oldDesign
       ? relocateClaims(entry.bytes,oldDesign,relative(root,design).split(sep).join('/'),relative(root,saved.archive).split(sep).join('/'))
       : entry.bytes;
   });
-  return { state: 'complete', files: entries.map((e) => ({ path: e.path, bytes: Buffer.byteLength(e.bytes) })), headings: headingReport, archives, readBack: { claims: doc.claims.length, outcome: 'passed' }, unusedAnswerFields: Object.keys(a).filter((k) => !['name', 'sentence', 'words', 'taps', 'off', 'readBack', 'looks', 'rounds', 'type', 'assets', 'audience', 'promise', 'finalSay', 'lock', 'unavailable', 'provenance', 'paths', 'carried', 'ownColours', 'answerNumbers'].includes(k)), elapsedMs: Number((performance.now() - started).toFixed(3)) };
+  return { state: 'complete', files: entries.flatMap(e => e.fontFiles
+    ? e.fontFiles.map(({ name, bytes }) => ({ path: join(e.path, name), bytes: bytes.length }))
+    : [{ path: e.path, bytes: Buffer.byteLength(e.bytes) }]), headings: headingReport, archives, readBack: { claims: doc.claims.length, outcome: 'passed' }, unusedAnswerFields: Object.keys(a).filter((k) => !['name', 'sentence', 'words', 'taps', 'off', 'readBack', 'looks', 'rounds', 'type', 'assets', 'audience', 'promise', 'finalSay', 'lock', 'unavailable', 'provenance', 'paths', 'carried', 'ownColours', 'answerNumbers'].includes(k)), elapsedMs: Number((performance.now() - started).toFixed(3)) };
 }
 export function main(argv = process.argv.slice(2)) {
   try { const result = run(argv); process.stdout.write((typeof result === 'string' ? result : JSON.stringify(result)) + '\n'); }

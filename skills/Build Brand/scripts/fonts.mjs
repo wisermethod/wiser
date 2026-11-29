@@ -23,8 +23,8 @@ Usage: node scripts/fonts.mjs help
   --family <name>    Repeatable parts.json fonts key; check/install only these
                      families, including their licences. Omit for the whole pack.
   --from <path>      Request installation from an absolute local pack tar, or a
-                     directory of asset-named files with --family, instead of
-                     HTTPS; requires --install, WISER_ALLOW_INSTALL=1 or consent.
+                     directory of the pack's own files or asset-named files with
+                     --family, instead of HTTPS; requires --install, WISER_ALLOW_INSTALL=1 or consent.
   --library <file>   Absolute parts.json; default: this skill's parts/parts.json.
   --directory <dir>  Absolute install directory; default: fonts/ beside library.
                      These two overrides also support isolated test libraries.
@@ -233,6 +233,17 @@ async function install(library, directory, from, authorised) {
   }
 }
 
+// A --from file is read only as a regular file inside --from, never through a link.
+function fromFile(from, name, label) {
+  const lexical = join(from, name);
+  const found = lstatSync(lexical, { throwIfNoEntry: false });
+  if (!found) return null;
+  if (found.isSymbolicLink()) stop(`${label} ${name} in --from is a link; supply the file itself`);
+  const real = realpathSync(lexical), base = realpathSync(from);
+  if (!real.startsWith(base + sep)) stop(`${label} ${name} resolves outside --from; supply the file itself`);
+  return real;
+}
+
 async function installFamilies(library, directory, from, authorised, families) {
   const expected = members(library, families), files = assets(expected);
   let base;
@@ -247,7 +258,9 @@ async function installFamilies(library, directory, from, authorised, families) {
   const temp = mkdtempSync(join(tmpdir(), 'wiser-brand-fonts-')), verified = new Map();
   try {
     for (const entry of files) {
-      const file = from ? screened(join(from, entry.asset), '--from asset') : join(temp, entry.asset);
+      let file = join(temp, entry.asset);
+      if (from) file = fromFile(from, memberPath(entry.path.slice(6)), 'pack member')
+        ?? fromFile(from, entry.asset, 'asset') ?? join(from, entry.asset);
       if (!from) await download(new URL(encodeURIComponent(entry.asset), base), file, entry.bytes);
       let info;
       try { info = statSync(file); } catch { stop(`asset ${entry.asset} is missing or unreadable; supply every family member`); }
@@ -354,8 +367,8 @@ export async function run(argv) {
   const from = options['--from'] ? screened(options['--from'], '--from') : null;
   if (from) {
     if (families) {
-      try { if (!statSync(from).isDirectory()) stop('--from needs an asset directory with --family'); }
-      catch { stop('--from needs a readable asset directory with --family'); }
+      try { if (!statSync(from).isDirectory()) stop('--from needs a font directory with --family'); }
+      catch { stop('--from needs a readable font directory with --family'); }
     } else {
       try { if (!statSync(from).isFile()) stop('--from needs a regular pack file'); }
       catch { stop('--from needs a readable regular pack file; supply the pinned local archive'); }

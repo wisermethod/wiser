@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, symlinkSync, linkSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
@@ -110,6 +110,91 @@ test('fixed modular scale, weights, line heights, families and licences', () => 
   for (const role of ['heading', 'body']) { assert.ok(css.includes(f.spec.boards[0].type[role].family)); assert.ok(css.includes(f.spec.boards[0].type[role].licence)); }
   assert.match(css, /@font-face/); assert.match(css, /--weight-heading:/);
   assert.match(css, /\.type-on-dark\s*\{[^}]*--rhythm-base: calc\(var\(--text-body\) \* var\(--line-body\)\)/);
+});
+function fontURLs(f) {
+  const css = f.read(join(f.work, 'typography.css'));
+  assert.doesNotMatch(css, /file:|(?:^|[\s"'])\/(?!\*)/m);
+  const addresses = [...css.matchAll(/src: url\(("[^"]+")\)/g)].map(match => JSON.parse(match[1]));
+  assert.ok(addresses.length);
+  for (const address of addresses) {
+    assert.equal(isAbsolute(address), false);
+    const file = realpathSync(resolve(f.work, decodeURIComponent(address)));
+    assert.ok(!relative(f.root, file).startsWith('..'), address);
+  }
+  return addresses;
+}
+test('lock publishes relative URLs and the exact library font and licence bytes', () => {
+  const f = fixture(), result = f.result();
+  const expected = new Map();
+  for (const face of Object.values(f.spec.boards[0].type)) {
+    const family = library.fonts[face.family];
+    expected.set(family.licenceFile, family.licenceSha256);
+    for (const file of face.files) {
+      const path = relative(parts, file.path);
+      expected.set(path, family.files.find(member => member.path === path).sha256);
+    }
+  }
+  assert.deepEqual(new Set(fontURLs(f).map(decodeURIComponent)), new Set([...expected.keys()].filter(path => path.endsWith('.woff2'))));
+  assert.deepEqual(result.files.filter(file => file.path.startsWith(join(f.work, 'fonts') + '/')).map(file => relative(f.work, file.path)).sort(), [...expected.keys()].sort());
+  for (const [path, hash] of expected) assert.equal(sha256(readFileSync(join(f.work, path))), hash, path);
+});
+test('lock keeps an in-root font in place and percent-encodes its relative URL', () => {
+  const f = fixture(), face = f.spec.boards[0].type.heading;
+  const font = join(f.root, 'lettering', 'My face #(test).woff2');
+  mkdirSync(dirname(font));
+  writeFileSync(font, readFileSync(face.files[0].path));
+  face.files = [{ ...face.files[0], path: font }];
+  f.save();
+  const result = f.result();
+  assert.ok(fontURLs(f).includes('../../lettering/My%20face%20%23%28test%29.woff2'));
+  assert.ok(result.files.every(file => basename(file.path) !== basename(font)));
+});
+test('lock copies an external supplied font and refuses two sources for its destination', () => {
+  const f = fixture(), other = fixture(), face = f.spec.boards[0].type.heading;
+  const first = join(sandbox, 'supplied.woff2'), second = join(other.root, 'supplied.woff2');
+  writeFileSync(first, 'first font'); writeFileSync(second, 'second font');
+  face.family = 'Supplied Face';
+  face.files = [{ ...face.files[0], path: first }, { ...face.files[0], path: second }];
+  f.save();
+  assert.throws(f.result, /share a font destination/);
+  assert.equal(existsSync(join(f.work, 'fonts')), false);
+  face.files.pop(); f.save(); f.result();
+  assert.ok(fontURLs(f).includes('fonts/Supplied%20Face/supplied.woff2'));
+  assert.equal(f.read(join(f.work, 'fonts/Supplied Face/supplied.woff2')), 'first font');
+});
+for (const changed of ['font', 'licence']) test(`lock refuses a copied library ${changed} whose hash changed`, () => {
+  const f = fixture(), other = fixture(), face = f.spec.boards[0].type.heading, family = library.fonts[face.family];
+  const copy = join(other.root, 'skills/Build Brand/parts');
+  for (const file of [...face.files.map(file => relative(parts, file.path)), family.licenceFile]) {
+    mkdirSync(dirname(join(copy, file)), { recursive: true });
+    writeFileSync(join(copy, file), readFileSync(join(parts, file)));
+  }
+  face.files = face.files.map(file => ({ ...file, path: join(copy, relative(parts, file.path)) }));
+  writeFileSync(changed === 'font' ? face.files[0].path : join(copy, family.licenceFile), 'changed member');
+  f.save();
+  assert.throws(f.result, /SHA-256 differs from parts.json/);
+  assert.equal(existsSync(join(f.work, 'fonts')), false);
+});
+test('replace archives the earlier fonts directory as one versioned output', () => {
+  const f = fixture(), initial = f.result(), fonts = join(f.work, 'fonts');
+  const old = initial.files.filter(file => file.path.startsWith(fonts + '/'));
+  writeFileSync(join(fonts, 'obsolete.woff2'), 'previous font');
+  const saved = run([...f.argv, '--replace']).archives.find(item => item.path === fonts);
+  assert.match(saved.archive, /zArchive\/\d{2}-\d{2}-\d{2} V1 - fonts$/);
+  assert.equal(f.read(join(saved.archive, 'obsolete.woff2')), 'previous font');
+  assert.equal(existsSync(join(fonts, 'obsolete.woff2')), false);
+  for (const file of old) assert.deepEqual(readFileSync(join(saved.archive, relative(fonts, file.path))), readFileSync(file.path));
+});
+test('lock rolls back after publication begins and leaves no fonts directory', () => {
+  const f = fixture();
+  mkdirSync(f.work, { recursive: true });
+  writeFileSync(join(f.work, 'palette.css'), 'previous CSS');
+  writeFileSync(join(f.work, 'zArchive'), 'blocks publication after staging');
+  assert.throws(f.result);
+  assert.equal(existsSync(f.design), false);
+  assert.equal(existsSync(join(f.work, 'fonts')), false);
+  assert.deepEqual(readdirSync(f.work).sort(), ['palette.css', 'zArchive']);
+  assert.equal(f.read(join(f.work, 'palette.css')), 'previous CSS');
 });
 test('the shared answers projection is accepted by selection with identical field names and correction ids', async () => {
   const { validateAnswers } = await import('../scripts/select.mjs');
