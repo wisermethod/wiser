@@ -3,7 +3,7 @@ name: Housekeeping
 type: skill
 category: system
 description: Propose a clause-cited layout plan and apply its approved transaction with verified recovery, serving as the layout engine callable any time to bring a declared root up to current layout specs, and, on the ask update root (also update this root, check root or is this root current), compare the owning root's layout with those specs and propose that plan, applied only on a separate approval
-version: 0.9.7
+version: 0.9.8
 ---
 
 # Housekeeping

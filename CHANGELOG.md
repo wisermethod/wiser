@@ -4,6 +4,14 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.11.29, November 29, 2026
+
+- Build Brand 0.7.0 makes your look with the Wiser connector alone. Where this session cannot read the plugin's own programs, it gets the two sets of files it runs from, its programs and its font pack, through the connector, works from them beside your folder, and removes them when it is done. Before it asks you anything it checks that Node on this computer is v20.19 or a later v20, v22.7 or a later v22, or v23 or later; where it is not, or the files cannot be got, it stops there, saying your look isn't made yet, and nothing of yours is lost. (aaacb587, 78f1dc71, 4da5443b)
+- When Build Brand locks your look, the fonts it uses are copied with their licences into a `fonts/` folder beside `typography.css` in your work folder, and the style file names them there. It used to name the fonts inside the plugin's own folder, which changes at each update and is not on your computer at all when the files came through the connector. Replacing a locked look archives the earlier `fonts/` with the rest. (aaacb587, 78f1dc71)
+- Housekeeping 0.9.8 takes its safety snapshot before an approved update to your folder when you ask for it directly, on the connector alone as well. Where nothing names a folder for the snapshot, it makes a temporary one outside your folder and removes it once the change is checked or put back; where putting a change back fails, it keeps the snapshot and tells you where it is. On the connector alone it used to apply the change with a hand-made copy, saying its snapshot tool could not be delivered. (e8e57cb7, 96713098)
+- Onboard Root 0.50.13 does the same when it makes a folder that already holds your work into your Wiser folder, and keeps its notes on the change only until its last checks settle them. A brand design that stopped before its first question is picked up later as any other stopped design step is. (e8e57cb7, 96713098, aaacb587, 78f1dc71)
+- When a skill gets Wiser's own programs onto your computer through the connector, it now asks for Node v20.19 or a later v20, v22.7 or a later v22, or v23 or later, in place of Node 18, since earlier versions cannot load them. (6cf70496)
+
 ## v2026.11.28, November 28, 2026
 
 - The local gateway connects only the services you list for it. A new connection there answers that it is made on the Wiser endpoint, unless your own `policy.json` lists the service, or one of its parts, under `local_connect`. A connector whose key is a file on your computer needs no listing, and connections you already have keep working. (a401cfb0, 8aec65c1, b649c7ef)
