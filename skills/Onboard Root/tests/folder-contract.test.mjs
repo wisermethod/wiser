@@ -123,6 +123,48 @@ test('Housekeeping compares the delivered personal template and reacquires the s
   }
 });
 
+test('Housekeeping names its own snapshot parent where no caller does, and keeps it only for recovery', () => {
+  const apply = step(house, 9);
+  const at = (text) => apply.indexOf(text);
+  const named = at('this skill is the caller `snapshot.md` means, and it names the parent before the checker runs');
+  const invoked = at('Then invoke the checker selected under Wiser files by its `snapshot.md` contract, with `<e>` as the named parent');
+  assert.deepEqual({
+    parentBeforeChecker: named > -1 && invoked > named,
+    bothBranchesBindParent: /Does `<context>` name an evidence directory\? Yes: that path is `<e>`\. No: [^\n]*run `e=\$\(mktemp -d\) && printf '%s\\n' "\$e"`[^\n]*this run made it\./.test(apply),
+    newSnapshotChild: /Take the snapshot with `take` into a new directory inside `<e>` whose name is not there yet, then run `verify`\. Did both pass\? No: settle `<e>` as this step's last paragraph says, and stop before the first mutation\./.test(apply),
+    preStagedNotVerifiedEarly: /A pre-staged original: repeat that step's two enumerations of `<target>` against it, never its verify, which runs only after the work/.test(apply),
+    recoverBeforeDeliveryCleanup: /recover before anything else, before finishing the delivery page for any copy/.test(apply),
+    removeOnlyWhatThisRunMade: /Yes, and this run made `<e>`: run `rm -rf '<e>' && \[ ! -e '<e>' \] && echo removed`[^\n]*Yes, and `<context>` named it: leave it\./.test(apply),
+    keepOnFailedRecovery: /No, a restore, its verify or the recovery scan failed: keep `<e>` and stop with the snapshot location/.test(apply),
+    saidOnce: (apply.match(/rm -rf '<e>'/g) || []).length === 1,
+  }, {
+    parentBeforeChecker: true, bothBranchesBindParent: true, newSnapshotChild: true, preStagedNotVerifiedEarly: true,
+    recoverBeforeDeliveryCleanup: true, removeOnlyWhatThisRunMade: true, keepOnFailedRecovery: true, saidOnce: true,
+  });
+});
+
+test('Housekeeping recovers before delivery cleanup and takes no new snapshot on a pre-staged original', () => {
+  const wiserFiles = house.split('\n## Steps\n')[0];
+  const apply = step(house, 9);
+  assert.deepEqual({
+    stopDefers: /A stop in Step 9 after the first mutation is the one exception: it finishes the page only after Step 9's recovery has run/.test(wiserFiles),
+    preStagedNoSnapshot: /where the union changed, check its new paths as that step says; take no new snapshot on that route, which writes only inside `<target>`/.test(apply),
+    preStagedSettled: /On a pre-staged original no `<e>` was bound: leave the original and its records to that Onboard Root step\./.test(apply),
+    changesForm: /as the changes JSON in the form `snapshot\.md` gives for `--changes`, in a new file inside `<e>`/.test(apply),
+    g3AfterApply: /run the checker's `g3` on a checker snapshot/.test(apply),
+  }, { stopDefers: true, preStagedNoSnapshot: true, preStagedSettled: true, changesForm: true, g3AfterApply: true });
+});
+
+test('a personal adoption names its own snapshot parent, hands it to Housekeeping and removes only what it made', () => {
+  assert.deepEqual({
+    named: /Does `<context>` name an evidence directory\? Yes: that path is `<e>`\. No, on a personal adoption: [^\n]*run `e=\$\(mktemp -d\) && printf '%s\\n' "\$e"`[^\n]*this run made it;[^\n]*No, on any other type: ask, as `snapshot\.md` says\./.test(step(adoption, 2)),
+    handed: /Step 2's snapshot: the checker snapshot with `<e>` as the named evidence directory, or the pre-staged original/.test(step(adoption, 3)),
+    settled: /Did this run make `<e>` in Step 2\? No: leave it\. Yes: did every applicable gate pass, or did a failure's restore and verify both pass\? Yes: run `rm -rf '<e>' && \[ ! -e '<e>' \] && echo removed`[^\n]*No, including a restore that could not run: keep `<e>` and name it\./.test(step(adoption, 9)),
+    earlyStop: /a stop before the first target write removes it with Step 9's command/.test(step(adoption, 2)),
+    pluginInstalledSettles: /Then settle `<e>`, with the plugin installed or not/.test(step(adoption, 9)) && /Then settle `<e>`, with the plugin installed or not/.test(step(house, 9)),
+  }, { named: true, handed: true, settled: true, earlyStop: true, pluginInstalledSettles: true });
+});
+
 test('existing-root checks for its plugin-only prerequisites before taking the snapshot', () => {
   const no = adoption.split('\n').find((line) => line.startsWith('- **No.**'));
   assert.match(no, /Is the folder's type `personal`\? No: stop before Step 2[^\n]*I need the Wiser plugin/);
