@@ -4,6 +4,13 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.11.30.2, November 30, 2026
+
+- 3D Scene 0.2.0 is new. Ask for a 3D opening for a website, and it builds one three.js scene from your own mark or material that moves as the visitor scrolls and settles into a finished still, which is what shows wherever motion cannot run. It checks the scene with its tool, renders it at a fixed set of sizes, has the Creative Director audit it in a separate pass, and hands over a scene bundle with its renders and a record, which DevOps' Site Author files into a kit site at kit 0.7.0. A scene can leave room for the page's own copy, its heading among it, pinned inside the scene. It animates a mark you already have and makes none, and it declines an asset that needs a decoder fetched at run time, such as DRACO or KTX2, and asks for a form that needs none. (0dc634ca, 785bef71, 6fbd304d, 8b33ca55, 67e02e17, 96ca0b50, 94eb678d, edc070b0, ec10eca3, 2a10e961, 1d3b28aa)
+- scene-render 0.3.3 is the tool behind it. It checks a scene bundle against 3D Scene's rules, renders it at named scroll positions in a headless browser on your computer, and measures in pixels whether the renders repeat and whether the moving scene hands over to its still without a visible jump. (0dc634ca, 785bef71, 6fbd304d, 67e02e17, 4f91b037, c6be4ce5, 461b39b9)
+- Designer, Marketing Page Design and Animated Explainer send a request for a moving 3D scene to 3D Scene, and the Creative Director's Audit covers one. (0dc634ca, 785bef71, 6fbd304d, 96ca0b50)
+- The Cal.com connector's guide names three things hosted Cal.com refuses or lacks: a webhook with its own headers, a reschedule into a time whose buffer is busy unless the host allows the conflict, and an event type's own conflict calendars, which are set only on Cal.com's page. (6b170863)
+
 ## v2026.11.30, November 30, 2026
 
 - The Wiser CRM connector 0.2.2's guide says where on your Wiser account page an install's address goes: the Add a service tab of Connections, under Wiser CRM, now that Connections has three tabs. (15348134)
