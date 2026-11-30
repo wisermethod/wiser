@@ -66,6 +66,8 @@ A Cal.com HTTP refusal reports `vendor_error` with the HTTP status, endpoint and
 
 On the Wiser endpoint, an answer Cal.com takes longer than 20 seconds to give reports `uncertain`, and is not retried. `calcom.slots.list` reads every selected calendar, and an imported ICS feed can be that slow on its own, so read `calcom.calendars.get_busy_times` one calendar per call to find which one it is.
 
+Three refusals and gaps are Cal.com's own, read on the hosted service on 2026-11-28 to 30. `calcom.webhooks.create` with `customHeaders` answers HTTP 400 and creates nothing, and the same call without them succeeds: hosted Cal.com keeps no webhook headers, so a receiver that needs one sits behind a relay that checks Cal.com's `x-cal-signature-256` instead. `calcom.bookings.reschedule` answers HTTP 400 when the new time's before-buffer is busy, and the host can pass `allowConflicts: true` to move it anyway. An event type's own choice of calendars to check for conflicts, the page's Check for conflicts with Use set to Link, has no field in `calcom.event-types.update` and is set on Cal.com's page.
+
 A 429 is subject to the Cal.com account key's own limit of 120 requests per minute. For 401 and 403, the gateway refreshes the connection status. If a call returns `needs_connect`, connect the intended account label before trying again.
 
 ## Excluded
