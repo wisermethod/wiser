@@ -4,6 +4,10 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.11.30, November 30, 2026
+
+- The Wiser CRM connector 0.2.2's guide says where on your Wiser account page an install's address goes: the Add a service tab of Connections, under Wiser CRM, now that Connections has three tabs. (15348134)
+
 ## v2026.11.29, November 29, 2026
 
 - Build Brand 0.7.0 makes your look with the Wiser connector alone. Where this session cannot read the plugin's own programs, it gets the two sets of files it runs from, its programs and its font pack, through the connector, works from them beside your folder, and removes them when it is done. Before it asks you anything it checks that Node on this computer is v20.19 or a later v20, v22.7 or a later v22, or v23 or later; where it is not, or the files cannot be got, it stops there, saying your look isn't made yet, and nothing of yours is lost. (aaacb587, 78f1dc71, 4da5443b)
