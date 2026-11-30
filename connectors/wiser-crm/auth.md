@@ -4,7 +4,7 @@ The Connect Account skill walks these steps.
 
 ## Which route
 
-- **The Wiser endpoint**, the default, for an account the service has opened Wiser CRM to. The install's address is saved on your Wiser account page, never on this computer: on Connections, under Wiser CRM, type a label equal to the install's instance name and the CRM's address. Then connect, there or through the gateway below. Skip **On the local gateway only**. An account the service has not opened it to is told "This connector is not offered on the hosted endpoint. It works through the local gateway."
+- **The Wiser endpoint**, the default, for an account the service has opened Wiser CRM to. The install's address is saved on your Wiser account page, never on this computer: on Connections, in the Add a service tab, under Wiser CRM, type a label equal to the install's instance name and the CRM's address. Then connect, there or through the gateway below. Skip **On the local gateway only**. An account the service has not opened it to is told "This connector is not offered on the hosted endpoint. It works through the local gateway."
 - **The local gateway**, only when you ask for it by name, in a command-line harness, with `wiser-crm` listed under `local_connect` in your own `policy.json` ([gateway/SETUP.md](../../gateway/SETUP.md) section 7). The address goes in `installs.json`, under **On the local gateway only**.
 
 ## In Cloudflare
