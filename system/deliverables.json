@@ -27,6 +27,10 @@
   ],
   "exceptions": [
     {
+      "skill": "skills/3D Scene",
+      "reason": "The skill renders through the installed tools/scene-render and stops without the plugin."
+    },
+    {
       "skill": "skills/Animated Explainer",
       "reason": "The site and slide paths use the installed starters, and the video path stops without the plugin."
     },

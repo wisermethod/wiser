@@ -6,7 +6,7 @@ A gap is a capability this root does not provide that a primitive's own body nam
 
 **A gap says what no Wiser primitive covers, never what a person may ask for:** what the session still makes for them with the host's own ability, and what stays a stop, is the absence rule in `AGENTS.md`, Behavioral Core. **This file carries capability gaps only.** What the operator plans to build is a separate record and is not a user's business, so nothing about future work appears here. **A gap names the capability that is missing, never where that capability went.**
 
-Counted 2026-11-13: 48 gaps across 29 primitives. The count and each bullet are checked against the primitives' own `gaps:` frontmatter in both directions. Historical count and change records predating this cleanup are preserved in `CHANGELOG.md` under Historical gap counts.
+Counted 2026-11-24: 54 gaps across 30 primitives. The count and each bullet are checked against the primitives' own `gaps:` frontmatter in both directions. Historical count and change records predating this cleanup are preserved in `CHANGELOG.md` under Historical gap counts.
 
 Seven were removed on 2026-09-20 because the capability had shipped and the declaration outlived it: `page-speed readings` on Conversion Advisor and Webmaster, now `google-apis.insights.run`; `keyword research` and `keyword and backlink data source` on Webmaster and `keyword research` on SEO Assets, now `connectors/dataforseo/`; and `automated site crawling` on Webmaster and SEO Assets, now `tools/site-crawl/`. Each primitive's body said the same thing and was corrected with it, which is the half that changes behaviour: an expert that declares a reading absent declines to fetch one it can get.
 
@@ -49,6 +49,15 @@ Seven were removed on 2026-09-20 because the capability had shipped and the decl
 ### Bio Sketch
 
 - reading a contacts database or a professional network that needs a sign-in; their values arrive only as supplied records, or through the owning root's own navigation notes on its own session
+
+### 3D Scene
+
+- a slide or a video as the destination
+- a loader that fetches a decoder at run time (DRACO, KTX2, Basis)
+- 3D modelling and game art
+- physics and XR
+- the WebGPU renderer
+- placing a scene bundle into a site's implementation, which is handed over with placement instructions and never placed by this skill
 
 ### Animated Explainer
 

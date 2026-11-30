@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extruded scene placement</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  header, nav { box-sizing: border-box; height: 48px; padding: 12px; }
+  nav { position: fixed; z-index: 1; top: 64px; right: 16px; background: white; }
+  footer { min-height: 100vh; }
+  @media (max-width: 600px) { nav { position: static; } }
+</style>
+</head>
+<body>
+<header data-scene-keep-clear>Shape and colour</header>
+<nav data-scene-keep-clear><a href="#details">Read about the shape</a></nav>
+<div data-scene-slot></div>
+<footer id="details" data-scene-keep-clear>The triangle is extruded into a solid.</footer>
+</body>
+</html>

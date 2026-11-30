@@ -30,6 +30,7 @@ Capabilities a user invokes by name for their output; `standards/primitives.md` 
 
 | Skill | Description | Owner |
 |-------|-------------|-------|
+| `3D Scene/SKILL.md` | Build one scroll-driven three.js scene for a website from the member's mark or material, with its finished still wherever motion cannot run, delivered as a scene bundle with renders and a record | Creative Director |
 | `Animated Explainer/SKILL.md` | One animated explainer, an illustrated picture that moves to show how something works or what happened, true to its sources, with its finished picture wherever motion cannot run, delivered for a site, where it may answer scroll, pointer or entering view, one deck slide, or a video. | Creative Director |
 | `Color Palette Design/SKILL.md` | Produce a complete OKLCH color palette with defined roles, WCAG-validated contrast, and optional dark mode, derived from brand context and delivered as CSS custom properties | Creative Director |
 | `Component Design/SKILL.md` | Design a single UI component as self-contained, renderable HTML and CSS with every applicable state, semantic markup, and design tokens | Creative Director |

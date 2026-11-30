@@ -1,0 +1,15 @@
+{
+  "placement": {
+    "copySlot": true,
+    "inputs": {
+      "copy": [
+        { "heading": "Blue stage" },
+        { "text": "The rectangle stays centred." },
+        { "label": "Read details", "href": "#details" }
+      ]
+    },
+    "instructions": [
+      "Pass the supplied heading, text and link into the copy slot as the page's own content, including its h1."
+    ]
+  }
+}

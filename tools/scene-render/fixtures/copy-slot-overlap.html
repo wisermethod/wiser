@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlapping copy placement</title>
+<style>
+  body { --fixture-copy-top: calc(50% - 28px); margin: 0; font: 12px sans-serif; }
+  h1, p, a { display: block; margin: 0; font: inherit; background: color-mix(in srgb, white 94%, transparent); }
+  footer { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div data-scene-slot>
+  <h1 data-scene-keep-clear>Blue stage</h1>
+  <p data-scene-keep-clear>The rectangle stays centred.</p>
+  <a data-scene-keep-clear href="#details">Read details</a>
+</div>
+<footer id="details">About the scene</footer>
+</body>
+</html>
