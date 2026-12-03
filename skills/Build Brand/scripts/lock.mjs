@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Built-ins only. standards/script-contract.md governs this command.
-import { readFileSync, writeFileSync, realpathSync, lstatSync, statSync, readdirSync, mkdirSync, renameSync, unlinkSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, realpathSync, lstatSync, statSync, readdirSync, mkdirSync, renameSync, linkSync, unlinkSync, rmSync } from 'node:fs';
 import { dirname, basename, resolve, relative, isAbsolute, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
@@ -10,6 +10,14 @@ import { validateOwnColours } from './own-colours.mjs';
 const SKILL = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 const TAPS = join(SKILL, 'parts/taps.json');
 export const HEADINGS = ['Color', 'Typography', 'Layout Habits', 'Source Assets and Templates', 'Prohibitions', 'Foundation', 'Words', 'Visual Personality', 'Brand Board', 'Mark', 'Imagery and Illustration', 'Icons and Graphic Elements'];
+const BRAND_WORK_DECLARATION = `# Brand work
+
+This is a project. It is complete when the brand is locked in the owning root's design file.
+
+A stopped run is unfinished. The next sitting starts at the resume pointer kept here.
+
+This folder keeps source notes, selector inputs and outputs, selections and board specs, looks and board pages, the resume pointer, lock inputs, final style files and the brand direction page. The \`fonts/\` folder holds the chosen brand's font files and their licence files.
+`;
 const ROLES = { ground: 'Main page', panel: 'Supporting surfaces', text: 'Paragraphs and names', headline: 'Headlines', smallPrint: 'Small print on ground', deep: 'Retained deep role', pop: 'Primary action surface (pop colour)', onPop: 'Text on primary action', mark: 'Graphic accent', cardFront: 'Card front', cardFrontText: 'Card front text', cardFrontSmallPrint: 'Card front small print', cardBack: 'Card back', cardBackText: 'Card back text', cardBackMark: 'Card back graphic accent', sub: 'Secondary text', note: 'Notes', panelSmallPrint: 'Small print on supporting surfaces', hairline: 'Decorative hairline' };
 export const SCALE = Object.freeze({ base: 16, ratio: 1.25, levels: { caption: -1, body: 0, subheading: 1, heading: 2, display: 3 }, lines: { caption: 1.4, body: 1.5, subheading: 1.35, heading: 1.2, display: 1.1 } });
 const HELP = `Write the settled brand outputs from one assembled, locked board.
@@ -25,6 +33,7 @@ Options:
   --design     The root's resolved Provides design binding; no guessed path.
   --work       Brand work directory, beside the boards. Writes palette.css,
                typography.css, brand-direction.html and copies of external fonts here.
+               Creates the brand work AGENTS.md if absent.
   --replace    Permit replacing a complete design; archive originals first.
   --caller     Leave Onboarding and Per-key close design state to the caller.
   --help, -h   Show usage without reading files.
@@ -512,6 +521,23 @@ function publish(entries, root, archiveHome, prepare = e => e.bytes) {
       }
     }
     for (const e of staged) {
+      if (e.createOnly) {
+        // Publish the staged declaration atomically without replacing a concurrent writer's file.
+        try { linkSync(e.temp, e.path); }
+        catch (error) {
+          if (error.code === 'EEXIST') continue;
+          if (!['ENOTSUP', 'EPERM', 'EXDEV', 'EOPNOTSUPP'].includes(error.code)) throw error;
+          // A volume without hard links: create exclusively from the finished bytes instead.
+          try { writeFileSync(e.path, readFileSync(e.temp), { flag: 'wx' }); }
+          catch (inner) {
+            if (inner.code === 'EEXIST') continue;
+            try { unlinkSync(e.path); } catch {}
+            throw inner;
+          }
+        }
+        published.push(e);
+        continue;
+      }
       if (existing(e.path)) {
         const folder = screen(archiveHome || join(dirname(e.path), 'zArchive'), true);
         if (!inside(root, folder)) fail('archive', 'archive home must stay inside root');
@@ -534,7 +560,7 @@ function publish(entries, root, archiveHome, prepare = e => e.bytes) {
       const bytes=prepare(e,archived);
       if(bytes!==e.bytes) {
         writeFileSync(e.temp,bytes);
-        entries.find(entry=>entry.path===e.path).bytes=bytes;
+        e.bytes=bytes;
       }
       renameSync(e.temp, e.path); published.push(e);
     }
@@ -547,7 +573,7 @@ function publish(entries, root, archiveHome, prepare = e => e.bytes) {
     for (const { path, archive } of movedDirectories.reverse()) renameSync(archive, path);
     throw e;
   } finally { for (const e of staged) rmSync(e.temp, { recursive: Boolean(e.fontFiles), force: true }); }
-  return archived;
+  return { archives: archived, published };
 }
 
 export function run(argv) {
@@ -654,13 +680,18 @@ export function run(argv) {
     if (identities.has(id)) fail('path', 'output paths alias each other'); identities.add(id);
     for (const input of inputs) { const source = existing(input); if (input === e.path || (source && st && source.dev === st.dev && source.ino === st.ino)) fail('path', 'output aliases an input'); }
   }
-  const archives = publish(entries, root, archiveHome, (entry, archived) => {
+  const workDeclaration = join(work, 'AGENTS.md');
+  if (entries.some(entry => entry.path === workDeclaration)) fail('path', 'output aliases the brand work AGENTS.md');
+  if (!lstatSync(workDeclaration, { throwIfNoEntry: false })) {
+    entries.unshift({ path: workDeclaration, bytes: BRAND_WORK_DECLARATION, createOnly: true });
+  }
+  const { archives, published } = publish(entries, root, archiveHome, (entry, archived) => {
     const saved=archived.find(item=>item.path===design);
     return entry.path===verification&&saved&&oldDesign
       ? relocateClaims(entry.bytes,oldDesign,relative(root,design).split(sep).join('/'),relative(root,saved.archive).split(sep).join('/'))
       : entry.bytes;
   });
-  return { state: 'complete', files: entries.flatMap(e => e.fontFiles
+  return { state: 'complete', files: published.flatMap(e => e.fontFiles
     ? e.fontFiles.map(({ name, bytes }) => ({ path: join(e.path, name), bytes: bytes.length }))
     : [{ path: e.path, bytes: Buffer.byteLength(e.bytes) }]), headings: headingReport, archives, readBack: { claims: doc.claims.length, outcome: 'passed' }, unusedAnswerFields: Object.keys(a).filter((k) => !['name', 'sentence', 'words', 'taps', 'off', 'readBack', 'looks', 'rounds', 'type', 'assets', 'audience', 'promise', 'finalSay', 'lock', 'unavailable', 'provenance', 'paths', 'carried', 'ownColours', 'answerNumbers'].includes(k)), elapsedMs: Number((performance.now() - started).toFixed(3)) };
 }

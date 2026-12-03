@@ -303,7 +303,10 @@ for(const [i,line] of rf5Drafts.entries())test(`RF5 draft ${i+1} is marked in th
 test('RF5 reasons: no draft marker remains, and the sitting names its cause lines',()=>{
  assert.doesNotMatch(journey,/\(draft, 2026-11-05, for the operator's approval\)/);
  assert.match(sitting,/line for the cause shown, R1 to R5 there, or its plain failure line where no listed cause is shown/);
- assert.match(sitting,/reconnect-to-fix line for looks or boards/);
+ assert.match(sitting,/say the bank's card-failure line for looks or boards for that app and return `stopped`/);
+ for(const page of ['looks','boards']){
+  assert.ok(bank.includes(`In Claude or Cowork, where the app has \`show_form\` but the ${page} card failed or showed nothing:\n\n> Your ${page} didn't show in this card. Forms sometimes don't show until Claude is quit and opened again.`));
+ }
  assert.match(sitting,/could-not-open line for looks or boards; where assembly, the design check or a script failed, its on-our-side line/);
  assert.match(bank,/never guess a cause/);
 });

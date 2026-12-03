@@ -3,7 +3,7 @@ name: Build Brand
 type: skill
 category: onboarding
 description: Build or rebuild one user root's design.md from an existing brand, a full brand chosen and finished in one sitting at the lock without a Playbook, or a simple brand made at the person's request, with every rule traced to an answer, file or chosen part
-version: 0.7.0
+version: 0.7.1
 gaps:
   - naming a brand
   - trademark search
@@ -78,6 +78,8 @@ Which return each path gives:
 Use these same field words on every caller return. A stopped simple run uses `stopped` with its saved sitting rather than claiming a missing page complete. Keep the caller and its selected path through a branch change or resume. Return control immediately after the path's work, without ending the caller's session or waiting on an offer. A caller receives no Done or offers line; offers stay available on the member's later request. A direct run keeps its close and offers. Where a design is provisional, return `waitsOn` in plain words; otherwise omit it. Take the full and brief offer lists from their respective bank close; the simple path has only its page's existing logo offer. Keep the list as `offers` data even on a stopped return; nothing offered starts until the member asks.
 
 ## Rules every path keeps
+
+**Brand work folder.** Whenever `AGENTS.md` is absent, write it before the next write in the brand work folder, normally `work/brand/`, even if the folder already holds files. Create the folder if needed and keep any existing `AGENTS.md` intact. Use `# Brand work` and identify the folder as a project, complete when the brand is locked in the owning root's design file. A stopped run is unfinished, and its saved resume pointer here is where the next sitting starts. Name the files this folder keeps: source notes, selector inputs and outputs, selections and board specs, looks and board pages, the resume pointer, lock inputs and final style files and direction page. Name `fonts/` as the home of the chosen brand's font files and their licence files.
 
 **Tap screens.** Only `boards` questions use Ask in a Form in the full sitting: whole looks, board pages and the display-only lock. Every choice among words uses the app's question tool as `skills/Build Voice/paths/coach.md` How you ask, a screen's questions together, or one question per message with lettered options where it has none. `paths/sitting.md` owns the screens and progress; `records.md` owns the rows Build Brand writes itself. No tapped answers are read back; the taste description is the taste confirmation.
 

@@ -85,6 +85,37 @@ for (const type of ['personal', 'org', 'client', 'department']) test(`${type}: a
   assert.match(f.read(join(f.work, 'brand-direction.html')), /What the brand is[\s\S]*Core words[\s\S]*How it looks[\s\S]*Colour[\s\S]*Type[\s\S]*Marks, pattern and texture[\s\S]*Pictures[\s\S]*Where each choice comes from/);
 });
 
+for (const withPalette of [false, true]) {
+  test(`lock declares brand work in ${withPalette ? 'an existing work folder with palette.css' : 'an empty work folder'}`, () => {
+    const f = fixture();
+    mkdirSync(f.work, { recursive: true });
+    if (withPalette) writeFileSync(join(f.work, 'palette.css'), 'previous CSS');
+
+    const result = f.result();
+    const declarationPath = join(f.work, 'AGENTS.md');
+    const declaration = f.read(declarationPath);
+    assert.match(declaration, /^# Brand work\n/);
+    assert.match(declaration, /This is a project\. It is complete when the brand is locked in the owning root's design file\./);
+    assert.match(declaration, /A stopped run is unfinished\. The next sitting starts at the resume pointer kept here\./);
+    assert.match(declaration, /source notes, selector inputs and outputs, selections and board specs, looks and board pages/);
+    assert.match(declaration, /`fonts\/` folder holds the chosen brand's font files and their licence files/);
+    assert.ok(result.files.some(file => file.path === declarationPath));
+  });
+}
+
+test('lock leaves an existing brand work declaration byte-identical', () => {
+  const f = fixture();
+  mkdirSync(f.work, { recursive: true });
+  const declaration = join(f.work, 'AGENTS.md');
+  const original = Buffer.from('# Existing work declaration\r\n\r\nKeep these bytes.  \r\n');
+  writeFileSync(declaration, original);
+
+  const result = f.result();
+  assert.deepEqual(readFileSync(declaration), original);
+  assert.ok(result.files.every(file => file.path !== declaration));
+  assert.ok(result.archives.every(item => item.path !== declaration));
+});
+
 test('all locked light and dark values are unmoved, role named and pop preserved', () => {
   const f = fixture(); f.result(); const css = f.read(join(f.work, 'palette.css'));
   for (const mode of ['light', 'dark']) for (const [role, value] of Object.entries(f.spec.boards[0].palette[mode])) {

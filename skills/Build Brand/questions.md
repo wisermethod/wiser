@@ -381,29 +381,35 @@ Where the member's own logo or font files cannot show in the card, one message, 
 
 > Your boards use your own [logo / fonts], which this card can't show, so I'll open them on their own page instead.
 
-For any other card limitation, including a missing card display, use the looks own-page line or boards own-page line, respectively, before opening the unchanged page:
+For other limitations where the session can open the unchanged page for the member, use the looks or boards own-page line. A card awaiting an answer that failed or did not appear in an app with `show_form` uses that app's card-failure line below.
 
 > Your looks can't show in this card, so I'll open them on their own page instead.
 
 > Your boards can't show in this card, so I'll open them on their own page instead.
 
-Use those two lines only where this session can open a page the member sees: a command-line tool on their own computer, through Form's window or Browser Control. In the Claude app, Cowork or ChatGPT with no `show_form`, say this instead, then save and return `stopped`:
+All own-page lines require a page the session can open for the member through Form's window or Browser Control on their computer. In Claude, Cowork or ChatGPT with no `show_form` and no local page, say the applicable line below, save the resume pointer and return `stopped`:
 
 > Your looks can't show in this app until Wiser is reconnected. Reconnect it in the app's settings, then say "build my brand" and we'll pick up from here.
 
 > Your boards can't show in this app until Wiser is reconnected. Reconnect it in the app's settings, then say "build my brand" and we'll pick up from here.
 
-Where the app has `show_form` but this card still cannot show, or the page cannot open, say the looks failure line above, or for boards:
+Use the specific failure line below. For a card awaiting an answer that failed or did not appear in an app with `show_form`, say its full line, save the resume pointer and return `stopped`. If no listed cause applies, use the plain looks failure line above or, for boards:
 
 > I couldn't get your boards ready just now. Say "build my brand" any time and we'll pick up from here.
 
-Say the line for what happened, and the plain failure line only where none of these is shown:
+In Claude or Cowork, where the app has `show_form` but the looks card failed or showed nothing:
 
-Where the app has `show_form` but the looks card failed or showed nothing:
+> Your looks didn't show in this card. Forms sometimes don't show until Claude is quit and opened again. Then say "build my brand" and we'll pick up from here.
+
+In Claude or Cowork, where the app has `show_form` but the boards card failed or showed nothing:
+
+> Your boards didn't show in this card. Forms sometimes don't show until Claude is quit and opened again. Then say "build my brand" and we'll pick up from here.
+
+In other apps with `show_form`, where the looks card failed or showed nothing:
 
 > Your looks didn't show in this card. Reconnecting Wiser in the app's settings usually fixes it. Then say "build my brand" and we'll pick up from here.
 
-Where the app has `show_form` but the boards card failed or showed nothing:
+In other apps with `show_form`, where the boards card failed or showed nothing:
 
 > Your boards didn't show in this card. Reconnecting Wiser in the app's settings usually fixes it. Then say "build my brand" and we'll pick up from here.
 
@@ -501,7 +507,7 @@ Progress: "Step 6 of 6: locked".
 
 > Locked. This is your brand.
 
-The locked board whole, card and banner in light and dark, no question, tick or answer awaited.
+The locked board whole, card and banner in light and dark, no question, tick or answer awaited. If its display cannot open, say "I couldn't show your locked board here." and continue setting up the brand.
 
 Only with a real voice, silent on what these taps add and with no contradiction, the separate note screen:
 

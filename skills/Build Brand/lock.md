@@ -4,7 +4,7 @@ Read after the member taps Lock this board in on one board handled under `paths/
 
 ## Reveal
 
-Show the progress and Locked line, then the whole chosen board through Ask in a Form, one `boards` question with `pick: 0`, no actions, ticks, Send or question. Retain the displayed form's `brand`, `boardDefaults` and locked option unchanged, changing only to a one-option display with `pick: 0` and no actions. Keep any shared logo and copy; do not expand or drop defaults. Use the card's width and continue without waiting for an answer: this display-only locked board is never waited on. If the card cannot show, use the bank's boards own-page line and the sitting's own-page fallback, with no actions or wait. If the board needed local assembly because it could not travel in Form, retain that exact local display and its applicable own-page line rather than substitute assets. The congruency comparison already ran at `paths/sitting.md` Step 3: How it should look checks taps against about Personality and voice How They Write, asks one real pull and saves the decision. Do not add a new congruency question here.
+Show the progress and Locked line, then the whole chosen board through Ask in a Form, one `boards` question with `pick: 0`, no actions, ticks, Send or question. Retain the displayed form's `brand`, `boardDefaults` and locked option unchanged, changing only to a one-option display with `pick: 0` and no actions. Keep any shared logo and copy; do not expand or drop defaults. Use the card's width and continue without waiting for an answer: this display-only locked board is never waited on. If the card cannot show, use the applicable own-page line only where the session can open the same board for the member. If no display opens, say the bank's locked-board display line. Keep the exact board and assets. Continue through the voice note and `lock.mjs` with no stop or retry for the reveal. The congruency comparison already ran at `paths/sitting.md` Step 3: How it should look checks taps against about Personality and voice How They Write, asks one real pull and saves the decision. Do not add a new congruency question here.
 
 ## Voice note
 
@@ -13,6 +13,8 @@ Is a real voice file bound, with answered writing rules, and do the taps add som
 Keep it: write only `## From your brand` in the bound voice file, replacing that section on a rebuild, never appending a second one. Preserve every other byte of voice, and all of about. Follow the owning root's archive rule before replacement and keep the note's own evidence in that section, each line citing its question number. Drop it, no answer or a stopped question: write no note. This is the sole exception to voice's otherwise read-only use, the operator's condition 6; a contradiction is not cured by this section. An old section stays untouched without Keep it on a replacement.
 
 ## Status and lock command
+
+Before writing in the brand work folder, follow `SKILL.md` Brand work folder.
 
 Say the bank's Setting up line once, with no time estimate, then perform the script writes. Prepare the command from the locked board while showing the reveal; do not publish its writes before this status and the optional note screen. The scripts take seconds and add no approval.
 

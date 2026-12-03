@@ -252,7 +252,7 @@ Also feeds the portrait's sentence on how the people they write for experience t
 
 ## A1. The portrait (tapped)
 
-The question carries the portrait, so the two are always seen together: it opens with "Here's how you come across on the page:", then the portrait in full, then:
+Record the portrait in A1's shown cell, as `paths/coach.md` step 3 directs. The question carries the portrait, so the two are always seen together: it opens with "Here's how you come across on the page:", then the portrait in full, then:
 
 > Is that you on a good day?
 
@@ -310,7 +310,7 @@ The question carries the piece, so the two are always seen together: it opens wi
 
 > First drafts are never quite right, and your pushback is how I learn your voice. What's wrong with it? Quote a line that doesn't sound like you and say it your way, or just tell me what's off.
 
-Each piece opens in short paragraphs with a blank line between them. The answers file records each piece and what was made up. An answer that names a change is sorted by `paths/coach.md` step 6, even where it also praises the piece or says to send it. One that accepts the piece and names no change, such as "nothing", a bare "no" or "I'd send it", is their Yes: it sets the confirmation date, and the piece is not asked about again. One that says the piece is off but names nothing to change, such as "it's not me", is followed by A3. A skip or "not sure" is followed once by A2a. Feeds: each change by its sort in `paths/coach.md` step 6.
+Each piece opens in short paragraphs with a blank line between them. Record this piece and what was made up in A2's shown cell, as `paths/coach.md` step 3 directs. An answer that names a change is sorted by `paths/coach.md` step 6, even where it also praises the piece or says to send it. One that accepts the piece and names no change, such as "nothing", a bare "no" or "I'd send it", is their Yes: it sets the confirmation date, and the piece is not asked about again. One that says the piece is off but names nothing to change, such as "it's not me", is followed by A3. A skip or "not sure" is followed once by A2a. Feeds: each change by its sort in `paths/coach.md` step 6.
 
 ## A2a. The verdict on the first piece (tapped, only after a skip or "not sure")
 
@@ -350,11 +350,11 @@ Asked with version 2, after the first rewrite, carrying the piece as A2 does: it
 - Almost: I'd change a few things
 - No, it doesn't sound like me
 
-Yes sets the confirmation date. Almost or No: A5, then the second rewrite, shown with A6. A skip or "not sure", here or at A6, stops the coach by `paths/coach.md` step 8.
+Record this rewritten piece and its accompanying line in A4's shown cell, as `paths/coach.md` step 3 directs. Yes sets the confirmation date. Almost or No: A5, then the second rewrite, shown with A6. A skip or "not sure", here or at A6, stops the coach by `paths/coach.md` step 8.
 
 ## A6. Keep or stop (tapped)
 
-Asked with the third version, after two returns, in place of A4, and carrying that version and its line as A4 does.
+Asked with the third version, after two returns, in place of A4, and carrying that version and its line as A4 does. Record this rewritten piece and its accompanying line in A6's shown cell, as `paths/coach.md` step 3 directs.
 
 > Want to keep your voice as it is now, or stop here and pick it up later?
 

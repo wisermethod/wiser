@@ -12,11 +12,13 @@ J1c holds the member's colour reply verbatim. From a page comment, retain that w
 
 ## Source limits
 
+Before saving anything in the brand work folder on any path, follow `SKILL.md` Brand work folder.
+
 Keep source locations, reads and limits with the brand work in the owning root's declared work directory, normally `work/brand/`, indexed beside the saved boards and resume pointer. Link each to the numbered answer or rule it informed without inventing another answer row. Record absent or stub about, personality or voice here, what they could not inform, and the path's unavailable check outcomes. A place carried from a voice answers file's P12 (`paths/sitting.md` Step 3) is a read: record that file's name, P12's answer and the `place` id it gave here, with no T9 row; the lock cites it through `carried.place`. Missing personality stays a source limit here and prompts no new personality interview. Missing voice follows `writing.md` Voice unavailable on every path, with no invented member-facing disclosure. Review unavailability and fixed-copy gaps also live here, with the page they affect; never record an unavailable check as passed.
 
 ## Selector inputs and histories
 
-Selector inputs are JSON objects projected from confirmed results, not the C14 file and not one mutable object shared among commands. Keep a fresh input file for every command beside the work, with its output and the page it produced. Each next answers file carries the returned page switch position as `mode`. The `looks` command always returns `options`, never `options: null`. `paths/sitting.md` names the fields and commands:
+Selector inputs are JSON objects projected from confirmed results, not the C14 file and not one mutable object shared among commands. Keep a fresh input file for every command beside the work, with its output and the page it produced, following `SKILL.md` Brand work folder before writing. Each next answers file carries the returned page switch position as `mode`. The `looks` command always returns `options`, never `options: null`. `paths/sitting.md` names the fields and commands:
 
 | Command | File it reads | Command-specific state |
 |---------|---------------|------------------------|
