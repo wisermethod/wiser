@@ -101,10 +101,11 @@ test('RF5 B6: brand files use type and offer all four choices in order, includin
  assert.match(brief,/Leave this for later.*return `stopped`.*`sitting`/s);
  assert.match(brief,/no boards.*no member line/s);
 });
-test('RF5 B4: any card failure and any null form opens the unchanged page with bank actions',()=>{
+test('RF5 B4: a card that did not show where the app has show_form takes its card-failure line; a null form opens the unchanged page with bank actions',()=>{
  for(const line of [lines.looks,lines.boards])assert.ok(bank.includes(line),line);
  assert.match(sitting,/card could not show.*`form: null` for any reason/s);
- assert.match(sitting,/looks own-page line/);assert.match(sitting,/boards own-page line/);
+ assert.match(sitting,/card-failure line for looks or boards for that app and return `stopped`/);
+ assert.match(sitting,/applicable own-page line only where the session can open a page the member sees/);
  assert.match(sitting,/page's actions on the question tool/);
  assert.match(sitting,/same action labels, lines and pick conditions/);
  assert.match(lock,/display-only.*never waited on/s);
@@ -117,13 +118,13 @@ test('RF5 B7: caller full and brand-files switch omit only the existing-brand op
 });
 
 test('RF5 review: no own-page line where no page can open; reconnect or failure, then a stopped return',()=>{
- assert.match(bank,/only where this session can open a page the member sees/);
+ assert.match(bank,/All own-page lines require a page the session can open for the member/);
  assert.match(bank,/Your looks can't show in this app until Wiser is reconnected\./);
  assert.match(bank,/Your boards can't show in this app until Wiser is reconnected\./);
  assert.match(bank,/I couldn't get your boards ready just now\./);
  assert.match(bank,/"Look 1" to "Look 12" and "Board 1" onward/);
- assert.match(sitting,/Never say an own-page line where no page can open/);
- assert.match(sitting,/with no `show_form`, say the bank's reconnect line/);
+ assert.match(sitting,/own-page line only where the session can open a page the member sees/);
+ assert.match(sitting,/with no `show_form` and no local page, say the bank's reconnect line/);
 });
 test('RF5 review: a lock that fails twice returns stopped with its fields',()=>{
  assert.match(lock,/rerun once;.*Does the rerun fail too\? Say the bank's Leaving early line.*return `stopped` to a caller with `design`, `sitting`, `waitsOn` naming the lock and its cause, and `offers`/s);
