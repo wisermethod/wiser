@@ -4,6 +4,14 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.03, December 3, 2026
+
+- Build Brand 0.7.1 declares your brand work folder a project before saving there whenever its declaration is missing, and tells you to quit and reopen Claude if your looks or boards do not show. (ca047c1d)
+- Build Voice 0.19.4 records the portrait and sample pieces alongside the questions that showed them, with the same answer statuses as the rest of the run. (ca047c1d)
+- Ask in a Form 0.2.3 switches to chat for non-board questions for the rest of the conversation when you say a form did not appear. In Claude or Cowork it tells you once how to restart the app. Board questions go back to the skill showing the boards. (ca047c1d)
+- Set Up Wiser 0.4.7 gives Claude Cowork's current steps: create the project, paste the text into Instructions, then link the Wiser folder from Context. (ca047c1d)
+- Connect Account 0.8.6 tells you when Wiser has no connector for the service you asked for and points you to Connector Advisor to plan one. (ca047c1d)
+
 ## v2026.11.30.2, November 30, 2026
 
 - 3D Scene 0.2.0 is new. Ask for a 3D opening for a website, and it builds one three.js scene from your own mark or material that moves as the visitor scrolls and settles into a finished still, which is what shows wherever motion cannot run. It checks the scene with its tool, renders it at a fixed set of sizes, has the Creative Director audit it in a separate pass, and hands over a scene bundle with its renders and a record, which DevOps' Site Author files into a kit site at kit 0.7.0. A scene can leave room for the page's own copy, its heading among it, pinned inside the scene. It animates a mark you already have and makes none, and it declines an asset that needs a decoder fetched at run time, such as DRACO or KTX2, and asks for a form that needs none. (0dc634ca, 785bef71, 6fbd304d, 8b33ca55, 67e02e17, 96ca0b50, 94eb678d, edc070b0, ec10eca3, 2a10e961, 1d3b28aa)
