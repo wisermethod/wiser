@@ -4,6 +4,10 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.05.2, December 5, 2026
+
+- Form 0.7.3 sends your answers in Grok Bot: pressing Send my answers there did nothing, because Grok Bot's card window blocks a browser's own form sending. The button now sends directly, once. Claude and ChatGPT work as before. (f2fe0f65)
+
 ## v2026.12.05, December 5, 2026
 
 - Form 0.7.2 sends your answers even when your app is slow to confirm them or never does: Send my answers no longer waits up to a minute, and never sends your answers twice on its own. If the chat doesn't confirm it got them, the form says so and keeps them for you to copy. Claude and ChatGPT work as before. (15d0c5d7)
