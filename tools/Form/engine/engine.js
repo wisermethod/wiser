@@ -4,6 +4,7 @@ const WORDS = Object.freeze({
   buttonSends: "Send my answers", buttonDrafts: "Add my answers to the chat", buttonAgain: "Send again",
   sent: "Sent to the chat.", drafted: "Your answers are in the message box. Press Send when you're ready.",
   notSent: "Not sent. Press the button again, or copy the answers below into the chat.",
+  unconfirmed: "The chat didn't confirm it got your answers. If they aren't there, copy them below into the chat.",
   sentHere: "Sent. You can close this window.",
   alreadySent: "These answers were already sent.",
   closed: "This form has closed. Go back to the chat to answer there.",

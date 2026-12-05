@@ -15,26 +15,49 @@ function syncHost() {
   view.setHost({host,sends:sends(),maxHeight:app.getHostContext()?.containerDimensions?.maxHeight});
   view.setTheme(app.getHostContext()?.theme);
 }
+// How long a send waits for each answer. The context is posted before the message either way, so a host receives them in that order; its answer is awaited only so a host that reads the context as it arrives has it first. The context request itself keeps the SDK's sixty seconds, since the SDK cancels a request it times out and a slow host would drop the context. The message keeps the SDK's sixty seconds, and the direct bridge, which is not an SDK request, waits as long.
+const WAIT = Object.freeze({handshake:3000,context:3000,message:60000,direct:60000});
+const NO_ANSWER = Symbol('no answer');
+// A host that never answers a request cannot hold the send: past its wait, the request counts as unanswered, whether this timer or the SDK's own request timeout ends it first.
+function answer(request,ms) {
+  let timer;
+  const silence = new Promise(resolve => { timer = setTimeout(resolve,ms,NO_ANSWER); });
+  const reply = Promise.resolve(request).catch(error => { if (error?.code === 'REQUEST_TIMEOUT') return NO_ANSWER; throw error; });
+  return Promise.race([reply,silence]).finally(() => clearTimeout(timer));
+}
+// Set once the host leaves a message unanswered: it may have arrived, so the direct bridge never follows that silence automatically, and a Send again goes through the bridge where there is one.
+let messageSilent = false;
 async function deliver({payload,summary}) {
-  let context = 'failed';
-  try {
-    const result = await app.updateModelContext({ content: [{ type: 'text', text: `Form answers, structured:\n${JSON.stringify(payload)}` }], structuredContent: payload });
-    if (!result?.isError) context = 'sent';
-  } catch { /* Message delivery still runs when context is unavailable. */ }
-  let sent = false, channel = 'failed';
-  try {
-    const result = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: summary }] });
-    sent = !result?.isError;
-    if (sent) channel = 'message';
-  } catch { /* Try the host's direct bridge only after message delivery fails. */ }
-  if (!sent && typeof window.openai?.sendFollowUpMessage === 'function') {
+  const direct = typeof window.openai?.sendFollowUpMessage === 'function';
+  // A handshake still in progress gets a few seconds. One that never finishes may mean a host that answers nothing, so where the page has a direct bridge the answers go that way alone.
+  if (!connected && direct) await answer(connecting,WAIT.handshake);
+  const bridged = connected || !direct;
+  let context = 'skipped';
+  if (bridged) {
+    context = 'failed';
     try {
-      const result = await window.openai.sendFollowUpMessage({prompt:summary});
-      sent = !result?.isError;
-      if (sent) channel = 'openai';
+      const result = await answer(app.updateModelContext({ content: [{ type: 'text', text: `Form answers, structured:\n${JSON.stringify(payload)}` }], structuredContent: payload }),WAIT.context);
+      if (result === NO_ANSWER) context = 'unanswered';
+      else if (!result?.isError) context = 'sent';
+    } catch { /* Message delivery still runs when context is unavailable. */ }
+  }
+  let sent = false, channel = 'failed';
+  if (bridged && !(messageSilent && direct)) {
+    try {
+      const result = await answer(app.sendMessage({ role: 'user', content: [{ type: 'text', text: summary }] }),WAIT.message);
+      if (result === NO_ANSWER) { channel = 'unanswered'; messageSilent = true; }
+      else { sent = !result?.isError; if (sent) channel = 'message'; }
+    } catch { /* Try the host's direct bridge only after message delivery fails. */ }
+  }
+  // The direct bridge follows a refusal, never silence, so the answers cannot go out twice on their own.
+  if (!sent && channel !== 'unanswered' && direct) {
+    try {
+      const result = await answer(window.openai.sendFollowUpMessage({prompt:summary}),WAIT.direct);
+      if (result === NO_ANSWER) channel = 'unanswered';
+      else { sent = !result?.isError; if (sent) channel = 'openai'; }
     } catch { /* The renderer keeps a copy and offers retry. */ }
   }
-  return {sent, delivery:`context:${context};message:${channel}`};
+  return {sent, delivery:`context:${context};message:${channel}`, ...(channel === 'unanswered' ? {status:view.WORDS.unconfirmed} : {})};
 }
 function accept(form,source) {
   if (received || form === undefined) return;
@@ -53,7 +76,7 @@ app.ontoolinput = params => accept(params?.arguments?.form,'tool-call');
 app.ontoolresult = params => { accept(params?.structuredContent?.form,'tool-result'); noFormComing(); };
 app.ontoolcancelled = noFormComing;
 app.onhostcontextchanged = syncHost;
-void app.connect().then(() => { connected = true; syncHost(); },() => {});
+const connecting = app.connect().then(() => { connected = true; syncHost(); },() => {});
 function directOutput() { accept(window.openai?.toolOutput?.form,'openai'); }
 // The first available source wins; ChatGPT may supply its output at load or later.
 directOutput();

@@ -24,6 +24,7 @@ after(async()=>{await browser?.close();});
 const tailored=structuredClone(SAMPLE_FORM);tailored.id='tailored';tailored.title='For the bakery';tailored.questions[0].options[0].picture='type:serif+monospace:#000,#fff';tailored.questions[0].options[0].sample='Bake';tailored.questions[1].options.push({value:'triangles',label:'Triangles',picture:'motif:triangles'},{value:'blob',label:'Blob',picture:'motif:blob'});
 async function open(form,width=390,options={}){
  const context=await browser.newContext({viewport:{width,height:900},colorScheme:options.preference??'light',hasTouch:Boolean(options.touch)});
+ if(options.clock)await context.clock.install();
  const requests=[],errors=[];
  await context.route('**/*',async route=>{
   requests.push(route.request().url());
@@ -134,6 +135,68 @@ test('no form shows the prescribed words after three seconds',{skip},async()=>{c
 for(const mode of ['success','declined','throws','fallback','fallback-fails'])test(`delivery: ${mode}, retry and direct fallback rules`,{skip},async()=>{
  const direct=mode.startsWith('fallback')||mode==='success';const h=await open(SAMPLE_FORM,390,{name:'Claude',direct,messageFails:mode!=='success'&&mode!=='throws',messageThrows:mode==='throws',fallbackFails:mode==='fallback-fails',contextFails:mode==='declined'});
  try{await ready(h);await h.f.locator('#submit').click();const success=mode==='success'||mode==='fallback';await h.f.locator(success?'#status.ok':'#status.bad').waitFor();const fallback=await h.page.evaluate(()=>window.__fallback);assert.equal(fallback.length,mode.startsWith('fallback')?1:0);assert.equal(await h.f.locator('#status').innerText(),success?'Sent to the chat.':'Not sent. Press the button again, or copy the answers below into the chat.');assert.equal((await h.f.locator('#copy').innerText()).startsWith('Here are my answers:'),!success);assert.equal(await h.f.locator('#submit').innerText(),'Send again');await h.f.locator('#submit').click();await h.page.waitForFunction(()=>window.__log.filter(e=>e.kind==='message').length===2);assert.deepEqual(h.requests,[]);assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+// A host can take a request and never answer it. That must not hold the send, and a message it never confirmed must not go out twice.
+const record=h=>h.f.locator('#root').getAttribute('data-delivery');
+const kinds=h=>h.page.evaluate(()=>window.__log.filter(e=>e.kind==='context'||e.kind==='message').map(e=>e.kind));
+for(const direct of [false,true])test(`unanswered context: the message still goes within seconds, after the context${direct?', and the direct bridge is not used':''}`,{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'test host',direct,contextSilent:true});
+ try{await ready(h);const start=Date.now();await h.f.locator('#submit').click();await h.f.locator('#status.ok').waitFor({timeout:10000});const waited=Date.now()-start;assert.ok(waited>=2500&&waited<6000,`waited ${waited} ms`);
+ assert.deepEqual(await kinds(h),['context','message']);assert.equal(await record(h),'context:unanswered;message:message');assert.deepEqual(await h.page.evaluate(()=>window.__fallback),[]);assert.deepEqual(h.requests,[]);assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('a slow context answer is not cancelled: the message goes after the wait and the host still answers the context',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'Claude',contextDelay:4500});
+ try{await ready(h);await h.f.locator('#submit').click();await h.f.locator('#status.ok').waitFor({timeout:10000});assert.deepEqual(await kinds(h),['context','message']);
+ await h.page.waitForFunction(()=>window.__log.some(e=>e.kind==='context-answered'),{},{timeout:10000});assert.equal((await h.page.evaluate(()=>window.__log.find(e=>e.kind==='context-answered'))).aborted,false,'the page cancelled the context update');assert.deepEqual(await h.page.evaluate(()=>window.__log.filter(e=>e.kind==='cancelled')),[]);assert.deepEqual(await h.page.evaluate(()=>window.__log.map(e=>e.kind).filter(k=>['context','message','context-answered'].includes(k))),['context','message','context-answered'],'the message waited for the slow context');assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('a slow handshake is waited for: a send pressed before it completes still goes context then message',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'chatgpt',direct:true,initDelay:1500});
+ try{await h.f.locator('#root[data-source=openai] form#form').waitFor({timeout:5000});assert.equal(await h.page.evaluate(()=>window.__log.some(e=>e.kind==='initialized')),false,'the handshake had already completed');
+ await h.f.locator('#submit').click();await h.f.locator('#status.ok').waitFor({timeout:10000});assert.deepEqual(await kinds(h),['context','message']);assert.equal(await record(h),'context:sent;message:message');assert.deepEqual(await h.page.evaluate(()=>window.__fallback),[]);assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('after a message the host left unanswered, Send again goes once through the direct bridge',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'test host',direct:true,messageSilent:true,clock:true});
+ try{await ready(h);await h.f.locator('#submit').click();await h.page.waitForFunction(()=>window.__log.some(e=>e.kind==='message'));await h.page.clock.fastForward(125000);await h.f.locator('#status.bad').waitFor({timeout:5000});
+ await h.f.locator('#submit').click();await h.f.locator('#status.ok').waitFor({timeout:5000});
+ assert.equal((await h.page.evaluate(()=>window.__fallback)).length,1);assert.equal((await kinds(h)).filter(k=>k==='message').length,1,'ui/message was posted again');assert.equal(await record(h),'context:sent;message:openai');assert.equal(await h.f.locator('#status').innerText(),'Sent to the chat.');assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('a message the host takes but never answers is not sent again through the direct bridge',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'test host',direct:true,messageSilent:true,clock:true});
+ try{await ready(h);await h.f.locator('#submit').click();await h.page.waitForFunction(()=>window.__log.some(e=>e.kind==='message'));
+ // Past the page's own wait and the SDK's sixty-second request timeout, either of which could start the fallback.
+ await h.page.clock.fastForward(125000);await h.f.locator('#status.ok,#status.bad').waitFor({timeout:5000});
+ assert.deepEqual(await h.page.evaluate(()=>window.__fallback),[],'the answers went out a second time');assert.equal(await h.f.locator('#status').getAttribute('class'),'status bad');assert.deepEqual(await kinds(h),['context','message']);assert.equal(await record(h),'context:sent;message:unanswered');
+ assert.equal(await h.f.locator('#status').innerText(),"The chat didn't confirm it got your answers. If they aren't there, copy them below into the chat.");assert.ok((await h.f.locator('#copy').innerText()).startsWith('Here are my answers:'));assert.equal(await h.f.locator('#submit').innerText(),'Send again');assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('a direct bridge that never answers releases the button with the unconfirmed words, once',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name:'test host',direct:true,messageFails:true,clock:true});
+ try{await ready(h);
+ await h.frame.evaluate(()=>{const send=window.openai.sendFollowUpMessage;window.openai.sendFollowUpMessage=p=>{send(p);return new Promise(()=>{});};});
+ await h.f.locator('#submit').click();await h.page.waitForFunction(()=>window.__fallback.length===1);await h.page.clock.fastForward(65000);await h.f.locator('#status.bad').waitFor({timeout:5000});
+ assert.equal(await h.page.evaluate(()=>window.__fallback.length),1);assert.equal(await record(h),'context:sent;message:unanswered');assert.equal(await h.f.locator('#status').innerText(),"The chat didn't confirm it got your answers. If they aren't there, copy them below into the chat.");assert.equal(await h.f.locator('#submit').isEnabled(),true);assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
+});
+test('a host that never answers the handshake gets the answers within seconds through its direct bridge',{skip},async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:900}});
+ try{await context.route('**/*',route=>route.abort());const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const direct=`window.openai={toolOutput:${JSON.stringify({form:tailored})},sendFollowUpMessage:async p=>{parent.postMessage({fallback:p},'*');return {};}};`;
+ await page.setContent('<!DOCTYPE html><html><body style="margin:0"></body></html>');
+ await page.evaluate(()=>{window.__fallback=[];window.__methods=[];window.addEventListener('message',e=>{if(e.data?.fallback)window.__fallback.push(e.data.fallback);else if(e.data?.method)window.__methods.push(e.data.method);});});
+ await page.evaluate(content=>{const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts allow-forms');frame.style.cssText='width:100%;height:4000px;border:0';frame.srcdoc=content;document.body.append(frame);},html.replace('<script>',`<script>${direct}`));
+ const f=page.frameLocator('iframe');await f.locator('form#form').waitFor();const start=Date.now();await f.locator('#submit').click();await f.locator('#status.ok').waitFor({timeout:10000});const waited=Date.now()-start;assert.ok(waited<6000,`waited ${waited} ms`);
+ assert.equal((await page.evaluate(()=>window.__fallback)).length,1);const methods=await page.evaluate(()=>window.__methods);assert.ok(methods.includes('ui/initialize'),methods.join());assert.ok(!methods.includes('ui/update-model-context')&&!methods.includes('ui/message'),methods.join());
+ assert.equal(await f.locator('#root').getAttribute('data-delivery'),'context:skipped;message:openai');assert.equal(await f.locator('#status').innerText(),'Sent to the chat.');assert.deepEqual(errors,[]);}finally{await context.close();}
+});
+// Today's paths, pinned: Claude takes context then the message; ChatGPT the same, falling back to its direct bridge only when the message is refused.
+for(const [label,name,direct,options,delivery,fallback,status]of [
+ ['Claude','Claude',false,{},'context:sent;message:message',0,"Your answers are in the message box. Press Send when you're ready."],
+ ['ChatGPT','chatgpt',true,{},'context:sent;message:message',0,'Sent to the chat.'],
+ ['ChatGPT, message refused','chatgpt',true,{messageFails:true},'context:sent;message:openai',1,'Sent to the chat.'],
+ ['ChatGPT, message throws','chatgpt',true,{messageThrows:true},'context:sent;message:openai',1,'Sent to the chat.'],
+ ['ChatGPT, context refused','chatgpt',true,{contextFails:true},'context:failed;message:message',0,'Sent to the chat.'],
+])test(`today's path, ${label}: context first, then the message, and the fallback only on refusal`,{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{name,direct,...options});
+ try{await ready(h);await h.f.locator('#submit').click();await h.f.locator('#status.ok').waitFor({timeout:5000});
+ assert.deepEqual(await kinds(h),['context','message']);assert.equal(await record(h),delivery);assert.equal((await h.page.evaluate(()=>window.__fallback)).length,fallback);assert.equal(await h.f.locator('#status').innerText(),status);assert.deepEqual(h.errors,[]);}finally{await h.context.close();}
 });
 for(const font of [true,false])test(`type font ${font?'loads and is used':'failure falls back'}, only its request is made`,{skip},async()=>{
  const form=structuredClone(tailored);form.fonts=[{family:'Member Face',src:'https://fonts.gstatic.com/fixture.ttf'}];form.questions[0].options[0].picture='type:Member Face+serif:#fff,#fff';
