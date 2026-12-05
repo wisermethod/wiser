@@ -467,3 +467,25 @@ test('paged: a type sample on a hidden page neither throws on opening nor on Nex
   assert.deepEqual(h.errors,[]);
  }finally{await h.context.close();}
 });
+// Some hosts frame the card without allow-forms, which blocks a native form submission before its submit event fires; Grok Bot does.
+const blocksForms='allow-scripts';
+const sent=h=>h.page.evaluate(()=>({context:window.__log.filter(e=>e.kind==='context').length,message:window.__log.filter(e=>e.kind==='message').length}));
+for(const [label,sandbox] of [['a frame that blocks form submission',blocksForms],['a frame that allows it, as today',undefined]])for(const keyboard of [false,true])test(`${label}: ${keyboard?'Enter on':'a click on'} Send my answers delivers the answers once`,{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{sandbox});
+ try{await ready(h);await interact(h,keyboard);await delivery(h,SAMPLE_FORM,keyboard);
+  assert.deepEqual(await sent(h),{context:1,message:1});assert.equal(await h.f.locator('#status').getAttribute('data-delivery'),'context:sent;message:message');
+ }finally{await h.context.close();}
+});
+for(const [label,sandbox] of [['a frame that blocks form submission',blocksForms],['a frame that allows it',undefined]])test(`${label}: a second click or a native submit in the same moment sends nothing more`,{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{sandbox});
+ // The second click meets a disabled button; the native submit, where the frame allows one, meets the in-flight guard.
+ try{await ready(h);await h.f.locator('#submit').evaluate(n=>{n.click();n.click();n.form.requestSubmit();});await h.f.locator('#status.ok').waitFor();
+  assert.deepEqual(await sent(h),{context:1,message:1});
+ }finally{await h.context.close();}
+});
+test('a frame that blocks form submission: Enter in a text answer adds a line and sends nothing',{skip},async()=>{
+ const h=await open(SAMPLE_FORM,390,{sandbox:blocksForms});
+ try{await ready(h);await h.f.locator('textarea').click();await h.page.keyboard.type('one');await h.page.keyboard.press('Enter');await h.page.keyboard.type('two');
+  assert.equal(await h.f.locator('textarea').inputValue(),'one\ntwo');assert.deepEqual(await sent(h),{context:0,message:0});
+ }finally{await h.context.close();}
+});

@@ -98,3 +98,12 @@ test('action note fallback, empty override and labels never supply engine-owned 
   await h.f.locator('.tile-input').nth(1).click();assert.equal(await note.innerText(),'Caller several');
  }finally{await h.context.close();}
 });
+// Some hosts frame the card without allow-forms, which blocks a native form submission before its submit event fires; Grok Bot does.
+test('a frame that blocks form submission: a click on a board action delivers that action once',async()=>{
+ const h=await kit.open(boardForm(),734,'light',{sandbox:'allow-scripts'});
+ try{
+  await h.f.locator('.tile-input').first().click();await h.f.locator('[data-action=lock]').click();await h.f.locator('#status.ok').waitFor();
+  const sent=(await h.page.evaluate(()=>window.__log)).filter(e=>e.kind==='context'||e.kind==='message');
+  assert.deepEqual(sent.map(e=>e.kind),['context','message']);assert.equal(sent[0].params.structuredContent.action,'lock');assert.deepEqual(h.errors,[]);
+ }finally{await h.context.close();}
+});

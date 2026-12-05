@@ -4,7 +4,8 @@ window.__log=[];
 // Every cancellation the page posts is recorded, since a host that honours it drops the request.
 window.addEventListener('message',e=>{if(e.data?.method==='notifications/cancelled')window.__log.push({kind:'cancelled',params:e.data.params});});
 window.startHost=async (html,args,result,options={})=>{
- const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts allow-forms');frame.style.cssText='width:100%;height:4000px;border:0';document.body.append(frame);
+ const frame=document.createElement('iframe');// A host may frame the card without allow-forms, which blocks a native form submission before its submit event fires.
+ frame.setAttribute('sandbox',options.sandbox??'allow-scripts allow-forms');frame.style.cssText='width:100%;height:4000px;border:0';document.body.append(frame);
  const bridge=new AppBridge(null,{name:options.name??'chatgpt',version:'0'},{message:{text:{}},updateModelContext:{text:{}}},{hostContext:{...(options.theme?{theme:options.theme}:{}),...(options.containerDimensions?{containerDimensions:options.containerDimensions}:{})}});
  bridge.onmessage=async params=>{window.__log.push({kind:'message',params});if(options.messageSilent)return new Promise(()=>{});if(options.messageThrows)throw Error('test message refusal');return options.messageFails?{isError:true}:{};};
  bridge.onupdatemodelcontext=async (params,extra)=>{window.__log.push({kind:'context',params});if(options.contextSilent)return new Promise(()=>{});if(options.contextDelay){await new Promise(r=>setTimeout(r,options.contextDelay));window.__log.push({kind:'context-answered',aborted:Boolean((extra?.mcpReq?.signal??extra?.signal)?.aborted)});}if(options.contextFails)throw Error('test context refusal');return {};};

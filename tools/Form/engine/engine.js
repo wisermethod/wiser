@@ -526,7 +526,7 @@ function render(form,{onSubmit,host = "unknown",source = "",sends = false} = {})
     });
   } else if(!form.actions&&!onlyDisplay)f.append(button,...(hasBoards?[sendLimit]:[]));
   if(form.actions)f.append(actionRow,...(hasBoards?[sendLimit]:[]));
-  f.addEventListener("submit",async event => {
+  const handleSubmit=async event => {
     event.preventDefault();
     if(onlyDisplay||state.sending||overLimit())return;
     const action=form.actions?.find(a=>a.value===event.submitter?.dataset.action);
@@ -552,7 +552,12 @@ function render(form,{onSubmit,host = "unknown",source = "",sends = false} = {})
     state.submitted = true; state.sending=false;button.disabled = false;syncActions();button.textContent = WORDS.buttonAgain;
     if (form.paged) { back.disabled = false; next.disabled = false; }
     if (disabled) for (const control of f.querySelectorAll("input,textarea,select,button,fieldset")) control.disabled = true;
-  });
+  };
+  // A host may frame the card without allow-forms, which blocks a native submission before its submit event fires,
+  // so a send button's click runs the handler itself; cancelling that click stops the native submission, so it runs once.
+  // Enter on a choice reaches here too, as the click the browser fires on the first send button.
+  for (const b of [button,...actionButtons]) b.addEventListener("click",event => { event.preventDefault(); handleSubmit({preventDefault(){},submitter:b}); });
+  f.addEventListener("submit",handleSubmit);
   destination.append(f,el("p",{id:"status",class:"status",role:"status","aria-live":"polite"}),el("pre",{id:"copy",class:"copy"}));
   if(hasBoards)root.prepend(gridView);
   f.addEventListener("boardpicks",syncActions);
