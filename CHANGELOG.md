@@ -4,6 +4,10 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.05, December 5, 2026
+
+- Form 0.7.2 sends your answers even when your app is slow to confirm them or never does: Send my answers no longer waits up to a minute, and never sends your answers twice on its own. If the chat doesn't confirm it got them, the form says so and keeps them for you to copy. Claude and ChatGPT work as before. (15d0c5d7)
+
 ## v2026.12.03, December 3, 2026
 
 - Build Brand 0.7.1 declares your brand work folder a project before saving there whenever its declaration is missing, and tells you to quit and reopen Claude if your looks or boards do not show. (ca047c1d)
