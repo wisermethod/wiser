@@ -267,7 +267,7 @@ test('an unattended run stops at template-pending and silence is no answer', () 
   const entry = read('skills/Onboard Root/SKILL.md');
   const step2 = entry.split('### Step 2: Voice')[1].split('### Step 3')[0];
   assert.match(step2, /Is this run unattended, because the request or its caller says no person will answer during it\? Yes: stop here, at template-pending\./);
-  assert.match(step2, /Do not run the coach, Step 3's design question, the read-back or the close, and do not call `first_run`\./);
+  assert.match(step2, /Do not run the coach, Step 3's design question, the read-back or the close, and do not call `finish_first_run`\./);
   assert.match(step2, /silence is never read as declining the coach, as "Let's do this later", or as any other choice/);
   // The unattended stop comes before the coach runs.
   assert.ok(step2.indexOf('Is this run unattended') < step2.indexOf('Run it now'));
@@ -296,7 +296,7 @@ test('the adoption path carries the unattended stop, the coach flag and the name
   const step5 = step(adoption, 5);
   assert.match(step5, /^\*\*Rebuild memory from source\.\*\* On a personal root, is the run unattended, as `SKILL\.md` Step 2 defines it\? Yes: rebuild nothing here or in Step 6\./);
   assert.match(step5, /leave the Onboarding lines as the template ships them; skip Step 8's close;/);
-  assert.match(step5, /call no `first_run`; and report as `SKILL\.md` Step 2 says/);
+  assert.match(step5, /call no `finish_first_run`; and report as `SKILL\.md` Step 2 says/);
   const step6 = step(adoption, 6);
   assert.match(step6, /Personal: an unattended run was settled at Step 5\. Otherwise hand it to `skills\/Build Voice\/` by name, saying that personal onboarding is running it, so it leaves the first-run finish to the close/);
   // Build Voice's coach skips its own finish only when Onboard Root runs it.

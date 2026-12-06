@@ -317,7 +317,7 @@ Copy still-open root-meta items to `zBuilds/builds.md` under `standards/user-roo
 
 Then confirm this session loads the new root, as Step 1 of the personal path in `SKILL.md` says: a root that is a folder the session already has open needs nothing more, and only a root outside every such folder hands the requester one step in their app's own terms.
 
-Where this session has the Wiser endpoint's `first_run` tool, call it with `mode: "finish"`, which records that the person's setup is done; where it has none, or the call fails, go on without it and say nothing of it.
+Where this session has the Wiser endpoint's `finish_first_run` tool, call it to record that the person's setup is done; where it has none, or the call fails, go on without it and say nothing of it.
 
 Exit: handover complete.
 
