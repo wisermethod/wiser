@@ -3,7 +3,7 @@ name: Headshot Normalizer
 type: skill
 category: media
 description: Turn photographs into square transparent PNGs whose faces sit at the same size and the same place in the frame, by removing each background, measuring the eyes, and cutting every frame to one standard, reporting the transparent band left where a photograph is too short to fill its frame.
-version: 0.12.5
+version: 0.12.6
 ---
 
 # Headshot Normalizer
@@ -54,7 +54,7 @@ The three are one composition rather than three settings, because each is a shar
 
 ## Steps
 
-Platform calls use the gateway's `execute` tool with the ids below. Under the constitution's Behavioral Core, `needs_connect` on either module stops this skill with no yield; `skills/Connect Account/` is the next human turn. Step 7 applies only to a returned detection with no measurable face, never to a missing grant.
+Call `replicate.models.list_collections` and `replicate.models.get_prediction` through `execute_read`, and `replicate.models.create_prediction` and `google-vision.images.detect_faces` through `execute_write`. Under the constitution's Behavioral Core, `needs_connect` on either module stops this skill with no yield; `skills/Connect Account/` is the next human turn. Step 7 applies only to a returned detection with no measurable face, never to a missing grant.
 
 1. **Settle the frame, the destination, and the count.** Where the caller says the subject is not the largest face in the photograph, do not run this skill on it: crop the subject out first and make no billed call. There is no default save location: ask for the directory, and for a name per photograph or the rule that derives one, since a set delivered under names nobody chose is a set nobody can wire into a page. Keep every intermediate file in a work directory per `standards/conventions.md`. Confirm the three frame parameters, then say what the batch will cost: two billed calls per photograph, named as a count before the first one. A set runs one photograph at a time through the steps below, under one frame; never change a parameter part way through a set. Before the frame is stated back, `experts/Creative Director/` direction, in this context: hand it where the set will sit, the slot size and the candidate frame as `<brief>`, and take back the frame standard, eye span, eye line and output size, with why each moved from the defaults, or the requester declines that direction and the delivery says so. Three numbers that come back without a why are stated, and the why is named as not returned, not invented. A direction that does not return, and has not been declined, is not invented, and no billed call is made. Confirm too that each photograph may leave the machine; a no makes neither billed call.
 

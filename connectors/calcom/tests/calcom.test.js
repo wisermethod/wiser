@@ -83,7 +83,7 @@ test('a grant is required and a labelled grant only answers under its label', as
     assert.equal(store.getConnection({ ...key, module }).provider_account_id, bound.provider_account_id, module);
   }
   assert.deepEqual(await gw.execute(call), {
-    status: 'invalid_arguments', tool: 'execute', field: 'label', labels: [key.label],
+    status: 'invalid_arguments', tool: 'execute_read', field: 'label', labels: [key.label],
   });
   assert.deepEqual(await gw.execute({ ...call, label: key.label }), {});
   assert.equal(calls[0].providerAccountId, bound.provider_account_id);

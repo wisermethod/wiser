@@ -10,7 +10,8 @@ import { FIRST_PARTY_ACTIONS, firstPartyDef, parseActionId, resolveAction } from
 import { isActive } from './connections.js';
 import { curatedModuleActions, getCuratedAction } from './catalog.js';
 import { inputFileAccessFor } from './host.js';
-import { validateArgs } from './tools.js';
+import { EXECUTION_TOOLS } from './tools.js';
+import { isActionKind } from './manifest.js';
 
 /**
  * Grant states a provider may report that are not ACTIVE, and that the gateway
@@ -181,20 +182,18 @@ export function takePendingConfirmationExpiry(gateway, key) {
  * canonical, freshly checked scope can consume the warning's single use.
  * @param {object} args
  */
-export async function standingApprovalsTool(gateway, args = {}) {
-  const { mode, label } = args;
+export async function standingApprovalsTool(gateway, mode, args, tool) {
+  const { label, confirmed, ...scopeArgs } = args;
   const parsed = args.module ? args.module.split('.') : parseActionId(args.actions?.[0]);
   const service = Array.isArray(parsed) ? parsed[0] : parsed?.service;
   const module = Array.isArray(parsed) ? parsed[1] : parsed?.module;
-  return gateway.withAudit(`standing_approvals.${mode}`, { service, module, label }, async (line) => {
+  return gateway.withAudit(`standing_approvals.${mode}`, { service, module, label, tool }, async (line) => {
     if (mode !== 'list') {
       const decision = evaluate(gateway.policy, {
         harness: gateway.harness, role: gateway.role, service, module, op: 'standingApproval',
       });
       if (decision.effect === 'deny') return statusObject(STATUS.DENIED, { rule: decision.rule });
     }
-    const invalid = validateArgs('standing_approvals', args);
-    if (invalid) return invalid;
     if (mode === 'list') {
       const stored = await gateway.standingApprovals.list();
       const grants = stored.filter((grant) => isActiveStandingApproval(grant, gateway.now()))
@@ -202,9 +201,7 @@ export async function standingApprovalsTool(gateway, args = {}) {
       return { status: 'ok', standing_approvals: grants.map((grant) => ({ ...grant, summary: standingApprovalSummary(grant) })) };
     }
     if (mode === 'revoke') {
-      if (typeof args.id !== 'string' || !args.id) {
-        return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'required' });
-      }
+      if (!args.id) return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'required' });
       const grants = await gateway.standingApprovals.list();
       const active = grants.find((grant) => grant.id === args.id && isActiveStandingApproval(grant, gateway.now()));
       const revoked = active ? await gateway.standingApprovals.revoke(args.id, new Date(gateway.now()).toISOString()) : null;
@@ -215,21 +212,21 @@ export async function standingApprovalsTool(gateway, args = {}) {
       line.grant_id = revoked.id;
       return { status: 'ok', revoked };
     }
-    const checked = gateway.standingApprovalScope(args);
+    const checked = gateway.standingApprovalScope({ ...scopeArgs, label });
     if (checked.refusal) return checked.refusal;
     const { scope, summaries, cautions, listFields, kinds, heightened } = checked;
     const at = gateway.now();
     const expiresOn = scope.days === null ? null : new Date(at + scope.days * STANDING_APPROVAL_DAY_MS).toISOString().slice(0, 10);
     const warning = buildStandingApprovalWarning({ scope, summaries, cautions, listFields, kinds, heightened, expiresOn });
     const key = confirmationDigest(['standing_approval', scope, warning, summaries, cautions, kinds]);
-    const proposalExpiry = mode === 'grant' && args.confirmed === true ? gateway.takePendingConfirmationExpiry(key) : null;
+    const proposalExpiry = mode === 'grant' && confirmed === true ? gateway.takePendingConfirmationExpiry(key) : null;
     if (proposalExpiry === null) {
       gateway.recordPendingConfirmation(key);
       return {
         status: 'standing_approval_proposed', scope, expires_on: expiresOn, heightened, kinds,
         warning,
-        next: 'Show the warning to the person word for word; only their own yes in their next turn creates it, by calling standing_approvals with mode grant, the same scope and confirmed: true.',
-        ...(mode === 'grant' && args.confirmed === true ? { reason: 'unmatched_confirm' } : {}),
+        next: 'Show the warning to the person word for word. Only after their own yes in their next turn, call grant_standing_approval with the same scope and confirmed: true.',
+        ...(mode === 'grant' && confirmed === true ? { reason: 'unmatched_confirm' } : {}),
       };
     }
     const { days, ...storedScope } = scope;
@@ -257,8 +254,7 @@ export async function standingApprovalsTool(gateway, args = {}) {
  */
 export function standingApprovalScope(gateway, args) {
   const bad = (field, reason) => ({ refusal: statusObject(STATUS.INVALID_ARGUMENTS, { field, reason }) });
-  const allowed = new Set(['mode', 'actions', 'module', 'label', 'root', 'playbook', 'where', 'days']);
-  if (args.mode === 'grant') allowed.add('confirmed');
+  const allowed = new Set(['actions', 'module', 'label', 'root', 'playbook', 'where', 'days']);
   for (const field of Object.keys(args)) if (!allowed.has(field)) return bad(field, 'not_declared');
   if (args.root === undefined) return bad('root', 'required');
   if ((args.actions !== undefined) === (args.module !== undefined)) return bad('actions', 'exactly_one');
@@ -409,7 +405,7 @@ export function prepareUnboundAction(gateway, { action, input, confirm, label, p
 
 /** Synchronous checks and the file approval snapshot all precede the first await. */
 export function prepareExecute(gateway, request, line) {
-  const { action, input, confirm, label, root, playbook, labelled } = request;
+  const { action, input, confirm, label, root, playbook, labelled, tool } = request;
   const parsed = parseActionId(action);
   if (!parsed) {
     line.path = 'none';
@@ -423,6 +419,15 @@ export function prepareExecute(gateway, request, line) {
   const curated = declaredAct ? null : getCuratedAction(gateway, action);
   const act = declaredAct ?? curated?.def;
   const auth = found?.auth;
+  const hosted = gateway.hostedActions.get(action);
+  const firstParty = !act ? (hosted?.definition ?? firstPartyDef(action)) : null;
+  const definition = act ?? firstParty;
+  const kind = definition?.kind;
+  const actionTool = isActionKind(kind) ? EXECUTION_TOOLS[kind] : null;
+  if (definition && Object.values(EXECUTION_TOOLS).includes(tool)) {
+    if (!actionTool) return statusObject(STATUS.NEEDS_CONNECTOR, { action, reason: 'undeclared_kind' });
+    if (tool !== actionTool) return statusObject(STATUS.WRONG_TOOL, { action, kind, tool: actionTool });
+  }
   // Call-local permissions also govern the writer after the module returns.
   const outputDeclaration = act?.output_file ? {
     media_types: [...act.output_file.media_types], max_bytes: act.output_file.max_bytes,
@@ -432,10 +437,8 @@ export function prepareExecute(gateway, request, line) {
   const downloadDeclaration = act?.download_media ? { hosts: [...act.download_media.hosts] } : null;
   const proxyBodyMaxBytes = act?.proxy_body_max_bytes;
   if (label !== undefined && auth?.provider === 'local-file') {
-    return statusObject(STATUS.INVALID_ARGUMENTS, { tool: 'execute', field: 'label' });
+    return statusObject(STATUS.INVALID_ARGUMENTS, { tool: tool ?? actionTool, field: 'label' });
   }
-  const hosted = gateway.hostedActions.get(action);
-  const firstParty = !act ? (hosted?.definition ?? firstPartyDef(action)) : null;
   const privilege = auth?.privilege ?? firstParty?.privilege;
   const risk = act?.risk ?? firstParty?.risk;
   line.privilege = privilege ?? null;
@@ -528,7 +531,7 @@ export function prepareExecute(gateway, request, line) {
   const authForRun = resolved.path === 'connector' ? resolved.auth : auth;
   let record = gateway.store.getConnection({ service: parsed.service, module: parsed.module, label });
   if (label === undefined && (authForRun?.per_install || !record)) {
-    const missing = gateway.requireLabel('execute', parsed.service, parsed.module);
+    const missing = gateway.requireLabel(tool ?? actionTool, parsed.service, parsed.module);
     if (missing) return missing;
   }
   if (label !== undefined && !isActive(record)) {

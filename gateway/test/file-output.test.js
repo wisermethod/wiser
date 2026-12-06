@@ -97,6 +97,7 @@ test('decoded proxy envelope reaches disk exactly, with metadata and the audit c
   const expected = Buffer.from(AUDIO.toString('base64'), 'base64');
   assert.deepEqual(fs.readFileSync(result.file.path), expected);
   assert.deepEqual(result, {
+    file_note: 'The path names the gateway copy. To keep the file, write its bytes under the same filename in the project without printing the contents or base64. Leave the original gateway copy in place.',
     timings: [{ start: 0, end: 1 }],
     file: {
       path: join(state.outputsDir, `${line.cid}.mp3`), bytes: expected.length,
@@ -113,7 +114,7 @@ test('decoded proxy envelope reaches disk exactly, with metadata and the audit c
   assert.deepEqual(events, ['fsync', 'close', 'rename']);
   assert.equal(line.status, 'ok');
   assert.deepEqual(Object.keys(line).sort(), [
-    'ts', 'harness', 'role', 'op', 'action', 'service', 'module', 'label', 'grant_id', 'privilege',
+    'ts', 'harness', 'role', 'op', 'tool', 'action', 'service', 'module', 'label', 'grant_id', 'privilege',
     'path', 'provider_account_id', 'status', 'model', 'calibrated_model_version', 'ms', 'cid',
   ].sort());
   const serialized = JSON.stringify(result) + rawAudit;

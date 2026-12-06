@@ -40,7 +40,7 @@ If the Cloudflare Access service token expires, create a replacement for the age
 
 ## Connection labels
 
-Wiser CRM requires a label on every call. An unlabelled `start_connect`, `connect_status`, `execute` or `disconnect` is refused. The three modules on a label share one grant and end together. **The shared instruction below to "connect that module with no label first" does not apply to Wiser CRM**, so no one module can be kept while the others end. Keeping one means keeping all three; to end one, end the label.
+Wiser CRM requires a label on every call. An unlabelled call to an action tool, `start_connect`, `connect_status` or `disconnect` is refused. The three modules on a label share one grant and end together. **The shared instruction below to "connect that module with no label first" does not apply to Wiser CRM**, so no one module can be kept while the others end. Keeping one means keeping all three; to end one, end the label.
 
 ## Revoking
 

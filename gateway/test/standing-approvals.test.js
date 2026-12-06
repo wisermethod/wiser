@@ -63,8 +63,13 @@ async function fixture(t, options = {}) {
   return f;
 }
 
-function tool(f, args) {
-  return f.gw.callTool('standing_approvals', args);
+function tool(f, { mode, ...args }) {
+  return f.gw.callTool({
+    propose: 'propose_standing_approval',
+    grant: 'grant_standing_approval',
+    list: 'list_standing_approvals',
+    revoke: 'revoke_standing_approval',
+  }[mode], args);
 }
 
 async function grant(f, args = SCOPE) {
@@ -134,7 +139,7 @@ test('propose, grant and execute use one warning and one module call, with audit
   assert.equal(saved.module_wide, false);
   assert.equal(saved.heightened, false);
   assert.deepEqual(saved.kinds, ['change']);
-  const ran = await f.gw.callTool('execute', { ...CALL, playbook: 'Any Playbook' });
+  const ran = await f.gw.callTool('execute_write', { ...CALL, playbook: 'Any Playbook' });
   assert.equal(ran.id, UUID);
   assert.deepEqual(ran.standing_approval, { id: saved.id, expires_at: saved.expires_at });
   assert.equal(f.calls.length, 1);
@@ -145,6 +150,7 @@ test('propose, grant and execute use one warning and one module call, with audit
   assert.equal(f.gw.confirmedOnce.size, 0);
   const lines = auditLines(f);
   assert.deepEqual(lines.map((line) => line.op), ['standing_approvals.propose', 'standing_approvals.grant', 'execute']);
+  assert.deepEqual(lines.map((line) => line.tool), ['propose_standing_approval', 'grant_standing_approval', 'execute_write']);
   assert.deepEqual(lines.map((line) => line.grant_id), [null, saved.id, saved.id]);
   for (const line of lines) {
     assert.equal(line.service, 'twenty');
@@ -175,13 +181,13 @@ for (const name of [
     if (name === 'missing where') {
       const p = await probe(t);
       await grant(p, { ...p.scope, where: { channel: ['email'] } });
-      assert.equal((await p.gw.callTool('execute', p.call)).status, 'needs_confirmation');
+      assert.equal((await p.gw.callTool('execute_write', p.call)).status, 'needs_confirmation');
       assert.equal(p.calls.length, 0);
       return;
     }
     if (name === 'expired') f.gw.now = () => Date.parse(saved.expires_at);
     if (name === 'revoked') assert.equal((await tool(f, { mode: 'revoke', id: saved.id })).status, 'ok');
-    const stop = await f.gw.callTool('execute', call);
+    const stop = await f.gw.callTool(call.action === UPDATE ? 'execute_destructive' : 'execute_write', call);
     assert.equal(stop.status, 'needs_confirmation');
     assert.equal(f.calls.length, 0);
     assert.equal(auditLines(f).at(-1).grant_id, null);
@@ -193,13 +199,13 @@ test('a module grant freezes eligible actions and never covers an unmarked actio
   const saved = await grant(f, f.scope);
   assert.equal(saved.module_wide, true);
   assert.deepEqual(saved.actions, ['probe.items.marked']);
-  assert.equal((await f.gw.callTool('execute', { ...f.call, action: 'probe.items.unmarked' })).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', { ...f.call, action: 'probe.items.unmarked' })).status, 'needs_confirmation');
   assert.equal(f.calls.length, 0);
   const definitions = f.gw.connectors[0].manifest.modules.items.actions;
   definitions.unmarked.standing_approval = { kind: 'change', summary: 'change things' };
-  assert.equal((await f.gw.callTool('execute', { ...f.call, action: 'probe.items.unmarked' })).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', { ...f.call, action: 'probe.items.unmarked' })).status, 'needs_confirmation');
   delete definitions.marked.standing_approval;
-  assert.equal((await f.gw.callTool('execute', f.call)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', f.call)).status, 'needs_confirmation');
   assert.equal(f.calls.length, 0);
 });
 
@@ -208,7 +214,7 @@ test('a module proposal expands just the two Twenty actions, and canonicalizes t
   const saved = await grant(f, { module: 'twenty.records', root: SCOPE.root, where: { object: ['person', 'company'] } });
   assert.deepEqual(saved.actions, [CREATE, UPDATE]);
   assert.deepEqual(saved.where, { object: ['company', 'person'] });
-  assert.equal((await f.gw.callTool('execute', { action: UPDATE, root: SCOPE.root, input: { ...INPUT, id: UUID } })).id, UUID);
+  assert.equal((await f.gw.callTool('execute_destructive', { action: UPDATE, root: SCOPE.root, input: { ...INPUT, id: UUID } })).id, UUID);
 });
 
 for (const change of ['no proposal', 'root', 'days', 'where', 'used', 'false', 'missing confirmed', 'account', 'expired proposal']) {
@@ -239,8 +245,8 @@ test('canonical order shares a proposal and a host can hydrate its pending map',
   const args = { actions: [UPDATE, CREATE, CREATE], root: SCOPE.root, where: { object: ['person', 'company'] } };
   await tool(f, { ...args, mode: 'propose' });
   const host = new ConnectionGateway({ ...f.gw, pendingConfirmations: f.gw.pendingConfirmations });
-  const result = await host.callTool('standing_approvals', {
-    actions: [CREATE, UPDATE], root: SCOPE.root, where: { object: ['company', 'person'] }, mode: 'grant', confirmed: true,
+  const result = await host.callTool('grant_standing_approval', {
+    actions: [CREATE, UPDATE], root: SCOPE.root, where: { object: ['company', 'person'] }, confirmed: true,
   });
   assert.equal(result.status, 'ok');
   assert.equal(f.gw.pendingConfirmations.size, 0);
@@ -294,7 +300,7 @@ test('a send-only Playbook proposal defaults to 90 days, grants with 90 and matc
   const call = { ...f.call, playbook: SEND_PLAYBOOK };
   for (const at of [NOW, Date.parse(saved.expires_at) - 1]) {
     f.gw.now = () => at;
-    assert.equal((await f.gw.callTool('execute', call)).standing_approval?.id, saved.id);
+    assert.equal((await f.gw.callTool('execute_write', call)).standing_approval?.id, saved.id);
   }
   assert.equal(f.calls.length, 2);
   assert.equal(auditLines(f).at(-1).grant_id, saved.id);
@@ -330,7 +336,7 @@ for (const name of [
     }
     if (name === 'wrong where') call.input.channel = 'sms';
     if (name === 'missing where') delete call.input.channel;
-    const stop = await f.gw.callTool('execute', call);
+    const stop = await f.gw.callTool('execute_write', call);
     assert.equal(stop.status, 'needs_confirmation');
     assert.equal(Object.hasOwn(stop, 'standing_approval'), false);
     assert.equal(f.calls.length, 0);
@@ -361,7 +367,7 @@ for (const [kinds, playbook, days] of [
       const defaulted = await tool(f, { ...scope, mode: 'propose' });
       assert.equal(defaulted.scope.days, 7);
       const saved = await grant(f, { ...scope, days: 7 });
-      assert.equal((await f.gw.callTool('execute', { ...f.call, ...(playbook ? { playbook } : {}) })).standing_approval?.id, saved.id);
+      assert.equal((await f.gw.callTool('execute_write', { ...f.call, ...(playbook ? { playbook } : {}) })).standing_approval?.id, saved.id);
     }
   });
 }
@@ -408,7 +414,7 @@ for (const [name, kinds, playbook, lifetime, currentKind = kinds[0]] of [
     await f.gw.standingApprovals.add(stored);
     assert.ok((await f.gw.standingApprovals.list()).some((row) => row.id === stored.id && !row.revoked_at));
     // Supplying a Playbook on the call must never extend an unscoped stored grant.
-    const stop = await f.gw.callTool('execute', { ...f.call, playbook: SEND_PLAYBOOK });
+    const stop = await f.gw.callTool('execute_write', { ...f.call, playbook: SEND_PLAYBOOK });
     assert.equal(stop.status, 'needs_confirmation');
     assert.equal(f.calls.length, 0);
     assert.equal(auditLines(f).at(-1).grant_id, null);
@@ -426,7 +432,7 @@ test('stored lifetime: a 90-day send-only Playbook record matches independently 
   };
   await f.gw.standingApprovals.add(stored);
   const call = { ...f.call, playbook: SEND_PLAYBOOK };
-  assert.equal((await f.gw.callTool('execute', call)).standing_approval?.id, stored.id);
+  assert.equal((await f.gw.callTool('execute_write', call)).standing_approval?.id, stored.id);
   assert.equal(f.calls.length, 1);
   const manifestAction = f.gw.connectors[0].manifest.modules.items.actions.marked;
   for (const attachments of [[], null, ['invented-file']]) {
@@ -484,7 +490,7 @@ test('where must be declared as a string by every covered action', async (t) => 
 test('readonly is denied every writing mode by policy and may list', async (t) => {
   const f = await fixture(t, { role: 'readonly' });
   for (const mode of ['propose', 'grant', 'revoke']) {
-    const result = await tool(f, { ...SCOPE, mode, id: 'absent' });
+    const result = await tool(f, { mode, ...(mode === 'revoke' ? { id: 'absent' } : SCOPE) });
     assert.equal(result.status, 'denied');
     assert.equal(result.rule.op, 'standingApproval');
   }
@@ -517,13 +523,13 @@ test('the default adapter persists grants and revocation across gateway instance
   const saved = await grant(first);
   const second = await fixture(t, { home: first.home });
   assert.equal((await tool(second, { mode: 'list' })).standing_approvals[0].id, saved.id);
-  assert.equal((await second.gw.callTool('execute', CALL)).standing_approval.id, saved.id);
+  assert.equal((await second.gw.callTool('execute_write', CALL)).standing_approval.id, saved.id);
   await tool(second, { mode: 'revoke', id: saved.id });
   const third = await fixture(t, { home: first.home });
   assert.deepEqual((await tool(third, { mode: 'list' })).standing_approvals, []);
-  assert.equal((await third.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await third.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
   assert.equal(statSync(join(first.home, 'standing-approvals.jsonl')).mode & 0o777, 0o600);
-  assert.equal((await first.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await first.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
 });
 
 test('the exported adapter keeps grants separate and prunes on add using a movable clock', async (t) => {
@@ -557,7 +563,7 @@ test('a host adapter supplied to the constructor owns grant storage', async (t) 
   const saved = await grant(f);
   assert.equal(rows[0].id, saved.id);
   assert.equal(Object.hasOwn(f.store.read(), 'standing_approvals'), false);
-  assert.equal((await f.gw.callTool('execute', CALL)).standing_approval.id, saved.id);
+  assert.equal((await f.gw.callTool('execute_write', CALL)).standing_approval.id, saved.id);
   await tool(f, { mode: 'revoke', id: saved.id });
   assert.ok(rows[0].revoked_at);
 });
@@ -584,7 +590,7 @@ test('audit has a null grant on ordinary execution and never stores warnings or 
   const value = 'scopeCanary493';
   const proposal = await tool(f, { ...SCOPE, where: { object: [value] }, mode: 'propose' });
   const saved = (await tool(f, { ...SCOPE, where: { object: [value] }, mode: 'grant', confirmed: true })).standing_approval;
-  await f.gw.callTool('execute', CALL);
+  await f.gw.callTool('execute_write', CALL);
   await tool(f, { mode: 'list' });
   await tool(f, { mode: 'revoke', id: saved.id });
   const lines = auditLines(f);
@@ -598,15 +604,15 @@ test('audit has a null grant on ordinary execution and never stores warnings or 
 
 test('matched confirm true still uses the original path with or without a grant', async (t) => {
   const f = await fixture(t);
-  assert.equal((await f.gw.callTool('execute', CALL)).status, 'needs_confirmation');
-  const confirmed = await f.gw.callTool('execute', { ...CALL, confirm: true });
+  assert.equal((await f.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
+  const confirmed = await f.gw.callTool('execute_write', { ...CALL, confirm: true });
   assert.equal(confirmed.id, UUID);
   assert.equal(Object.hasOwn(confirmed, 'standing_approval'), false);
   assert.equal(f.calls.length, 1);
   await grant(f);
-  assert.equal((await f.gw.callTool('execute', { ...CALL, confirm: true })).reason, 'unmatched_confirm');
+  assert.equal((await f.gw.callTool('execute_write', { ...CALL, confirm: true })).reason, 'unmatched_confirm');
   assert.equal(f.calls.length, 1);
-  assert.equal((await f.gw.callTool('execute', { ...CALL, confirm: true })).id, UUID);
+  assert.equal((await f.gw.callTool('execute_write', { ...CALL, confirm: true })).id, UUID);
   assert.equal(auditLines(f).at(-1).grant_id, null);
 });
 
@@ -615,7 +621,7 @@ for (const result of [null, 42, 'text', ['one'], { status: 'vendor_error', http_
     const f = await fixture(t);
     const saved = await grant(f);
     f.result = result;
-    const ran = await f.gw.callTool('execute', CALL);
+    const ran = await f.gw.callTool('execute_write', CALL);
     assert.equal(Object.getPrototypeOf(ran), Object.prototype);
     assert.equal(ran.standing_approval.id, saved.id);
     if (result === null || typeof result !== 'object' || Array.isArray(result)) assert.deepEqual(ran.result, result);
@@ -634,11 +640,11 @@ for (const mode of ['always', 'once', 'policy']) {
     }
     const before = [...f.gw.confirmedOnce];
     const saved = await grant(f, f.scope);
-    assert.equal((await f.gw.callTool('execute', f.call)).standing_approval.id, saved.id);
+    assert.equal((await f.gw.callTool('execute_write', f.call)).standing_approval.id, saved.id);
     assert.equal(f.gw.pendingConfirmations.size, 0);
     assert.deepEqual([...f.gw.confirmedOnce], before);
     f.gw.policy = { rules: [{ effect: 'deny' }] };
-    assert.equal((await f.gw.callTool('execute', f.call)).status, 'denied');
+    assert.equal((await f.gw.callTool('execute_write', f.call)).status, 'denied');
     assert.equal(f.calls.length, 1);
   });
 }
@@ -648,7 +654,7 @@ test('disclosure refusal precedes a matching grant', async (t) => {
   await grant(f, f.scope);
   let deep = {};
   for (let i = 0; i < 40; i += 1) deep = { deep };
-  const result = await f.gw.callTool('execute', { ...f.call, input: { payload: deep } });
+  const result = await f.gw.callTool('execute_write', { ...f.call, input: { payload: deep } });
   assert.equal(result.status, 'invalid_arguments');
   assert.equal(result.reason, 'depth');
   assert.equal(f.calls.length, 0);
@@ -714,9 +720,9 @@ test('ineligible, unknown, mixed and inactive scopes cannot be proposed', async 
 
 test('the published schema and argument checks enforce scope shapes and identifier limits', async (t) => {
   const f = await fixture(t);
-  const schema = f.gw.listTools().find((item) => item.name === 'standing_approvals').inputSchema;
+  const schema = f.gw.listTools().find((item) => item.name === 'propose_standing_approval').inputSchema;
   assert.equal(schema.additionalProperties, false);
-  assert.deepEqual(schema.required, ['mode']);
+  assert.deepEqual(schema.required, ['root']);
   assert.equal(Object.values(schema.properties).every((item) => typeof item.description === 'string' && item.description.endsWith('.')), true);
   for (const [args, field] of [
     [{ mode: 'other' }, 'mode'], [{ extra: 1 }, 'extra'], [{ actions: [] }, 'actions'],
@@ -726,9 +732,9 @@ test('the published schema and argument checks enforce scope shapes and identifi
     [{ days: 1.5 }, 'days'], [{ days: 0 }, 'days'], [{ where: [] }, 'where'],
     [{ where: { object: [] } }, 'where.object'], [{ where: { object: [1] } }, 'where.object'],
     [{ where: { object: [''] } }, 'where.object'], [{ where: { object: ['a'.repeat(121)] } }, 'where.object'],
-  ]) assert.equal(validateArgs('standing_approvals', { ...SCOPE, mode: 'propose', ...args }).field, field);
+  ]) assert.equal(validateArgs('propose_standing_approval', { ...SCOPE, ...args }).field, field);
   for (const field of ['root', 'playbook']) {
-    assert.equal(validateArgs('execute', { action: CREATE, [field]: 'bad/path' }).field, field);
+    assert.equal(validateArgs('execute_write', { action: CREATE, [field]: 'bad/path' }).field, field);
   }
 });
 
@@ -753,9 +759,9 @@ test('a call without a root or current eligibility never reads standing approval
   const f = await fixture(t);
   f.gw.standingApprovals = { async list() { assert.fail('out-of-scope call must not consult grants'); } };
   const noRoot = { action: CREATE, input: INPUT };
-  assert.equal((await f.gw.callTool('execute', noRoot)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', noRoot)).status, 'needs_confirmation');
   delete f.gw.connectors[0].manifest.modules.records.actions.create.standing_approval;
-  assert.equal((await f.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
   assert.equal(f.calls.length, 0);
 });
 
@@ -764,10 +770,10 @@ test('real root and Playbook names propose, grant and match in execute and both 
   const scope = { ...SCOPE, root: 'Wiser Memory', playbook: '2026-10-22-standing-approvals.plan.md' };
   const saved = await grant(f, scope);
   const call = { ...CALL, root: scope.root, playbook: scope.playbook };
-  assert.equal((await f.gw.callTool('execute', call)).standing_approval.id, saved.id);
-  for (const name of ['execute', 'standing_approvals']) {
+  assert.equal((await f.gw.callTool('execute_write', call)).standing_approval.id, saved.id);
+  for (const name of ['execute_write', 'propose_standing_approval']) {
     const schema = f.gw.listTools().find((tool) => tool.name === name).inputSchema;
-    const args = name === 'execute' ? call : { ...scope, mode: 'propose' };
+    const args = name === 'execute_write' ? call : scope;
     assert.equal(validateArgs(name, args), null);
     for (const field of ['root', 'playbook']) {
       assert.equal(new RegExp(schema.properties[field].pattern).test(args[field]), true);
@@ -792,7 +798,7 @@ test('a revoke survives a stale connection document written by another store', a
   other.putConnection({ ...stale.connections[0], status: 'ACTIVE' });
   const stored = (await f.gw.standingApprovals.list()).find((row) => row.id === saved.id);
   assert.equal(stored.revoked_at, new Date(NOW).toISOString());
-  assert.equal((await f.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
   assert.equal(Object.hasOwn(other.read(), 'standing_approvals'), false);
   assert.equal(f.calls.length, 0);
 });
@@ -804,7 +810,7 @@ test('a revoke after an incomplete journal line remains a separate readable reco
   writeFileSync(file, `${readFileSync(file, 'utf8')}{incomplete`);
   assert.equal((await tool(f, { mode: 'revoke', id: saved.id })).status, 'ok');
   assert.ok((await f.gw.standingApprovals.list()).find((row) => row.id === saved.id).revoked_at);
-  assert.equal((await f.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
 });
 
 test('a stale approval lock is removed before granting and cleaned up afterwards', async (t) => {
@@ -880,9 +886,9 @@ for (const kind of ['send', 'delete']) {
     const f = await probe(t, { kind: 'change' });
     const saved = await grant(f, f.scope);
     assert.equal(saved.heightened, false);
-    assert.equal((await f.gw.callTool('execute', f.call)).standing_approval.id, saved.id);
+    assert.equal((await f.gw.callTool('execute_write', f.call)).standing_approval.id, saved.id);
     f.gw.connectors[0].manifest.modules.items.actions.marked.standing_approval.kind = kind;
-    assert.equal((await f.gw.callTool('execute', f.call)).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool('execute_write', f.call)).status, 'needs_confirmation');
     assert.equal(f.calls.length, 1);
   });
 }
@@ -934,7 +940,7 @@ test('an append waits for another process to release the approval lock', async (
   assert.ok(Date.now() - started >= 150);
   assert.deepEqual(await ended, [0, null]);
   assert.equal(existsSync(lock), false);
-  assert.equal((await f.gw.callTool('execute', CALL)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', CALL)).status, 'needs_confirmation');
 });
 
 test('a held lock prevents both revocation and compaction from changing the journal', async (t) => {
@@ -1006,7 +1012,7 @@ test('rehydrating the same proposal grants once and returns the stored grant; a 
   second.gw.now = () => NOW + 2000;
   const fresh = await grant(second);
   assert.notEqual(fresh.id, saved.id);
-  assert.equal((await second.gw.callTool('execute', CALL)).standing_approval.id, fresh.id);
+  assert.equal((await second.gw.callTool('execute_write', CALL)).standing_approval.id, fresh.id);
 });
 
 test('an aged approval lock with a live owner times out without writing a grant', async (t) => {
@@ -1090,9 +1096,9 @@ for (const [field, value] of [['summary', 'send different messages'], ['caution'
   test(`a changed manifest ${field} stops an existing grant from matching`, async (t) => {
     const f = await probe(t);
     const saved = await grant(f, f.scope);
-    assert.equal((await f.gw.callTool('execute', f.call)).standing_approval.id, saved.id);
+    assert.equal((await f.gw.callTool('execute_write', f.call)).standing_approval.id, saved.id);
     f.gw.connectors[0].manifest.modules.items.actions.marked.standing_approval[field] = value;
-    assert.equal((await f.gw.callTool('execute', f.call)).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool('execute_write', f.call)).status, 'needs_confirmation');
     assert.equal(f.calls.length, 1);
     assert.deepEqual(saved.cautions, []);
   });
@@ -1116,7 +1122,7 @@ test('a Twenty grant stores both cautions and matches both warned actions', asyn
   actions.update.standing_approval.caution = 'Second caution.';
   const saved = await grant(f, { module: 'twenty.records', root: SCOPE.root });
   assert.deepEqual(saved.cautions, ['First caution.', 'Second caution.']);
-  assert.equal((await f.gw.callTool('execute', CALL)).standing_approval.id, saved.id);
-  assert.equal((await f.gw.callTool('execute', { ...CALL, action: UPDATE, input: { ...INPUT, id: UUID } })).standing_approval.id, saved.id);
+  assert.equal((await f.gw.callTool('execute_write', CALL)).standing_approval.id, saved.id);
+  assert.equal((await f.gw.callTool('execute_destructive', { ...CALL, action: UPDATE, input: { ...INPUT, id: UUID } })).standing_approval.id, saved.id);
   assert.equal(f.calls.length, 2);
 });

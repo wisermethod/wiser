@@ -16,7 +16,7 @@ Shipped unconnected. Verification is fake-provider only, with invented results. 
 
 ## Reaching it
 
-Through the gateway's `execute` tool by action id. Required strings must be nonblank; declared types and enums are checked before catalog execution. Undeclared fields are refused with `invalid_arguments`.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Required strings must be nonblank; declared types and enums are checked before catalog execution. Undeclared fields are refused with `invalid_arguments`.
 
 | Action | Inputs (? means optional) | Confirmation |
 |--------|---------------------------|--------------|

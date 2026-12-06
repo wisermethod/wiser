@@ -3,7 +3,7 @@ name: Cloudflare Setup
 type: skill
 category: development
 description: Take a member from no Cloudflare connection to one account-owned token, made from the pre-filled link for their job and pasted once, with each Cloudflare module their job needs proved by a read through it, the account id and, where an app needs sign-in, the Zero Trust team domain handed back, and a domain's DNS move handed to Zone Publisher
-version: 0.2.1
+version: 0.2.2
 gaps:
   - a token link for installing an app on Cloudflare Workers, its staff sign-in included
 ---
@@ -79,7 +79,7 @@ The member does not narrow these rows: the domain being moved is not on the acco
    - Neither a status nor a `connections` list: name what came back, and stop.
    - No `cloudflare` row `ACTIVE`: step 2.
    - `ACTIVE` rows with no label only: the member has a token on this route. Step 2 settles the account, then step 6.
-   - `ACTIVE` rows under a label, with or without unlabelled ones: ask which binding this job uses, and pass its label, if it has one, as `label` on every `execute` below. Step 2 settles the account, then step 6.
+   - `ACTIVE` rows under a label, with or without unlabelled ones: ask which binding this job uses, and pass its label, if it has one, as `label` on every `execute_read` below. Step 2 settles the account, then step 6.
 
 2. **The Cloudflare account.** Does the member have a Cloudflare account they want Wiser to use?
    - No: hand them `https://dash.cloudflare.com/sign-up` to make one and verify their email, which are their own steps, and wait until they say they are signed in.
@@ -109,7 +109,7 @@ The member does not narrow these rows: the domain being moved is not on the acco
    - No row: step 6, where its first call may bind it.
    - A row on another provider account, or the toolkit holding another Cloudflare credential or any labelled Cloudflare connection: no module binds by itself, on either route. Say so, and give each such module its own Connect Account turn with the same token.
 
-6. **Prove the modules the job needs, one read each**, through `execute`, with `label` where step 1 took one:
+6. **Prove the modules the job needs, one read each**, through `execute_read`, with `label` where step 1 took one:
    - Always `cloudflare.zones.list_accounts` with `{}`. It must name the account from step 2 alone. Another account, or more than one: the token is on the wrong account. The member deletes it at Cloudflare, and steps 3 and 4 run again on the right one, Connect Account taking it as a rotation.
    - For a site or a DNS move: `cloudflare.zones.list` with `{}`, showing the member their domains; and `cloudflare.dns.list_records` with `{ zone_id, per_page: 5 }` on one of them, or, where the account holds none, the statement that DNS was not checked and `dns` stays unproved.
    - For a site: `cloudflare.pages.list_projects` with `{ account_id }`, showing the projects.

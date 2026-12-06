@@ -625,7 +625,9 @@ test('the arm switch, seeded order, opened files, and blind packets', async (t) 
     assert.equal(hostSettings.sandbox.allowUnsandboxedCommands, false);
     assert.ok(hostSettings.sandbox.filesystem.denyRead.includes(dirname(box.key)));
     assert.ok(hostSettings.sandbox.filesystem.denyRead.some((p) => p.startsWith(row.trialHome)));
-    assert.equal(row.argv.includes('mcp__wiser-gateway__execute'), false);
+    for (const tool of ['execute_read', 'execute_write', 'execute_destructive']) {
+      assert.equal(row.argv.includes(`mcp__wiser-gateway__${tool}`), false);
+    }
     assert.ok(row.argv.includes('mcp__wiser-gateway__search_actions'));
     assert.ok(row.argv.includes('mcp__wiser-gateway__list_connections'));
     assert.equal(row.mcpArgs.includes('--home'), false);

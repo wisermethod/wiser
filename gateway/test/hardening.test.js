@@ -19,9 +19,9 @@ test('tool arguments that are not identifiers are refused before audit', async (
   const r1 = await gw.callTool('start_connect', { service: { api_key: 'x' }, module: 'dns' });
   assert.equal(r1.status, 'invalid_arguments');
   assert.equal(r1.field, 'service');
-  const r2 = await gw.callTool('execute', { action: 'github.repos.get', input: 'not-an-object' });
+  const r2 = await gw.callTool('execute_read', { action: 'github.repos.get', input: 'not-an-object' });
   assert.equal(r2.status, 'invalid_arguments');
-  const r3 = await gw.callTool('execute', { action: 'GITHUB.REPOS.GET' });
+  const r3 = await gw.callTool('execute_read', { action: 'GITHUB.REPOS.GET' });
   assert.equal(r3.status, 'invalid_arguments');
   const { existsSync, readFileSync } = await import('node:fs');
   assert.ok(!existsSync(audit.file) || readFileSync(audit.file, 'utf8').trim() === '');
@@ -183,11 +183,16 @@ test('a symlinked --home is refused before it is resolved', async () => {
 test('every tool refuses an undeclared argument by name before audit, so a misspelled input never runs', async () => {
   const { gw, audit } = await createTestGateway();
   const valid = {
-    execute: { action: 'github.repos.get' },
+    execute_read: { action: 'github.repos.get' },
+    execute_write: { action: 'github.repos.get' },
+    execute_destructive: { action: 'github.repos.get' },
+    propose_standing_approval: { root: 'Test', module: 'github.repos' },
+    grant_standing_approval: { root: 'Test', module: 'github.repos' },
+    revoke_standing_approval: { id: 'fake' },
     start_connect: { service: 'github', module: 'repos' },
     connect_status: { service: 'github', module: 'repos' },
     disconnect: { service: 'github', module: 'repos' },
-    standing_approvals: { mode: 'list' },
+    list_standing_approvals: {},
     list_connections: {},
     search_actions: {},
     describe_action: { action: 'github.repos.get' },
@@ -200,6 +205,10 @@ test('every tool refuses an undeclared argument by name before audit, so a missp
     assert.equal(r.status, 'invalid_arguments', name);
     assert.equal(r.field, 'inputs', name);
     assert.equal(r.reason, 'not_declared', name);
+  }
+  for (const name of ['propose_standing_approval', 'grant_standing_approval', 'list_standing_approvals', 'revoke_standing_approval']) {
+    const result = await gw.callTool(name, { ...valid[name], mode: 'list' });
+    assert.deepEqual(result, { status: 'invalid_arguments', tool: name, field: 'mode', reason: 'not_declared' });
   }
   const { existsSync, readFileSync } = await import('node:fs');
   assert.ok(!existsSync(audit.file) || readFileSync(audit.file, 'utf8').trim() === '');

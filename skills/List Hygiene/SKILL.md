@@ -3,7 +3,7 @@ name: List Hygiene
 type: skill
 category: communication
 description: Decide what an email contact list keeps and drops, verified through the usebouncer connector, with the cost put to the user before it is spent and every drop traced to the result field that caused it.
-version: 0.10.5
+version: 0.10.6
 ---
 
 # List Hygiene
@@ -35,7 +35,7 @@ Someone who has cleaned a list before and remembers the two ways it goes wrong. 
 
 ## Steps
 
-Verification uses the gateway's `execute` tool with `usebouncer.verify.*`. Under the constitution's Behavioral Core, `needs_connect` stops this skill with no yield; `skills/Connect Account/` is the next human turn.
+Use `execute_write` for `usebouncer.verify.bulk` and `execute_read` for `usebouncer.verify.credits`, `usebouncer.verify.status` and `usebouncer.verify.download`. Under the constitution's Behavioral Core, `needs_connect` stops this skill with no yield; `skills/Connect Account/` is the next human turn.
 
 ### Step 1: Establish what is being verified, and on whose basis
 

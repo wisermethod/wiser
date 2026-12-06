@@ -166,7 +166,7 @@ test('STATUS includes needs_subscription and nothing existing was renamed', () =
   assert.equal(STATUS.TEARDOWN_INCOMPLETE, 'teardown_incomplete');
   assert.ok(Object.values(STATUS).includes('needs_subscription'));
   assert.ok(Object.values(STATUS).includes('classifier_unbound'));
-  assert.equal(Object.values(STATUS).length, 12);
+  assert.equal(Object.values(STATUS).length, 13);
 });
 
 test('no classifier loaded: execute of a wiser id answers needs_subscription, not needs_connector', async () => {

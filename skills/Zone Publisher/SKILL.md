@@ -3,7 +3,7 @@ name: Zone Publisher
 type: skill
 category: development
 description: Bring one Cloudflare zone's DNS records, its Single Redirect rules, the Bulk Redirects whose sources are this zone's names or a moved Pages project's pages.dev name, and its SSL mode, Always Use HTTPS, HSTS, minimum TLS version, Automatic HTTPS Rewrites, Email Obfuscation and Browser Cache TTL into a reviewable state, publish the approved changes with every removal approved by name, and re-read every published part from the platform, or move a domain's DNS onto Cloudflare from another host, its records copied, checked against the live answers, and a rollback plan written before the member switches nameservers
-version: 0.10.0
+version: 0.10.1
 gaps:
   - changing rules in phases other than redirects
   - changing Page Rules
@@ -63,7 +63,7 @@ An export that is entirely comment lines, or a tabular listing of records, is a 
 
 ## Steps
 
-Platform actions below use the gateway's `execute` tool with the named `cloudflare.zones.*`, `cloudflare.dns.*` and `cloudflare.rulesets.*` ids. Under the constitution's Behavioral Core, `needs_connect` on `zones`, `dns` or `rulesets` stops this skill with no yield, and a `denied` status is that same stop for an absent route. Which turn is next? Call `list_connections`: no `cloudflare` row `ACTIVE`, `skills/Cloudflare Setup/`; otherwise `skills/Connect Account/` for the module that answered. It cannot pull or publish without the grant the action needs and never proposes a hand-edit of the live account. A supplied `<zone_file>` remains a proposal of unknown age for `experts/IT Expert/` Job 1, never a pulled state.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Under the constitution's Behavioral Core, `needs_connect` on `zones`, `dns` or `rulesets` stops this skill with no yield, and a `denied` status is that same stop for an absent route. Which turn is next? Call `list_connections`: no `cloudflare` row `ACTIVE`, `skills/Cloudflare Setup/`; otherwise `skills/Connect Account/` for the module that answered. It cannot pull or publish without the grant the action needs and never proposes a hand-edit of the live account. A supplied `<zone_file>` remains a proposal of unknown age for `experts/IT Expert/` Job 1, never a pulled state.
 
 **1. Settle the zone and the account.** A request to move a domain's DNS onto Cloudflare starts at Move 1 instead. Call `cloudflare.zones.list` with `{ name?, status?, account_id?, page? }` to find the named zone; a zone absent from it is on another account, outside the token's zone resources, or, on a move, not added yet. Which account applies is the user's to say.
 

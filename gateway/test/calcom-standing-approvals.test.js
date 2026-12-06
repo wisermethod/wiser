@@ -41,7 +41,7 @@ for (const { action, summary, caution, endpoint, input } of CASES) {
       result: { status: 200, data: response },
     }]);
     const scope = { ...SCOPE, actions: [action] };
-    const proposal = await gw.callTool('standing_approvals', { ...scope, mode: 'propose' });
+    const proposal = await gw.callTool('propose_standing_approval', { ...scope });
     assert.equal(proposal.status, 'standing_approval_proposed');
     assert.deepEqual(proposal.scope.actions, [action]);
     assert.deepEqual(proposal.kinds, ['send']);
@@ -50,18 +50,18 @@ for (const { action, summary, caution, endpoint, input } of CASES) {
     assert.ok(proposal.warning.startsWith(`${displaySummary} without asking you each time`), proposal.warning);
     assert.ok(proposal.warning.endsWith(`${caution} Yes or no?`), proposal.warning);
 
-    const granted = await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true });
+    const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
     assert.equal(granted.status, 'ok');
     const { id, expires_at } = granted.standing_approval;
     assert.deepEqual(granted.standing_approval.summaries, [summary]);
     assert.deepEqual(granted.standing_approval.cautions, [caution]);
-    assert.deepEqual(await gw.callTool('execute', { ...SCOPE, action, input }), {
+    assert.deepEqual(await gw.callTool('execute_write', { ...SCOPE, action, input }), {
       ...response,
       standing_approval: { id, expires_at },
     });
     assert.equal(gw.pendingConfirmations.size, 0);
     assert.equal(gw.confirmedOnce.size, 0);
-    const outside = await gw.callTool('execute', { action, input, root: SCOPE.root });
+    const outside = await gw.callTool('execute_write', { action, input, root: SCOPE.root });
     assert.equal(outside.status, 'needs_confirmation');
     assert.equal(outside.standing_approval, undefined);
   });
@@ -80,13 +80,13 @@ test('a Cal.com bookings module proposal covers only guest and attendee addition
   for (const name of Object.keys(modules.bookings.actions)) {
     const action = `${MODULE}.${name}`;
     if (expected.includes(action)) continue;
-    assert.deepEqual(await gw.callTool('standing_approvals', { ...SCOPE, mode: 'propose', actions: [action] }), {
+    assert.deepEqual(await gw.callTool('propose_standing_approval', { ...SCOPE, actions: [action] }), {
       status: 'invalid_arguments', field: 'actions', reason: 'not_eligible',
     }, action);
   }
 
   // Cancellation and rescheduling are high risk, so module expansion omits them as ineligible.
-  const proposal = await gw.callTool('standing_approvals', { ...SCOPE, mode: 'propose', module: MODULE });
+  const proposal = await gw.callTool('propose_standing_approval', { ...SCOPE, module: MODULE });
   assert.equal(proposal.status, 'standing_approval_proposed');
   assert.equal(proposal.scope.module_wide, true);
   assert.deepEqual(proposal.scope.actions, expected);

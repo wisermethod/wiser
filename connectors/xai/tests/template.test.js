@@ -123,6 +123,7 @@ test('synthesize writes an independent decode, applies defaults and drops tags f
   const independent = Buffer.from(ENVELOPE.audio, 'base64');
   assert.deepEqual(readFileSync(result.file.path), independent);
   assert.deepEqual(result, {
+    file_note: 'The path names the gateway copy. To keep the file, write its bytes under the same filename in the project without printing the contents or base64. Leave the original gateway copy in place.',
     duration: 5, content_type: 'audio/mpeg', voice_id: BASE.voice_id, characters: GRAPH_CHARS.length,
     timings: WORDS,
     file: { path: result.file.path, bytes: independent.length, sha256: createHash('sha256').update(independent).digest('hex'), media_type: 'audio/mpeg' },

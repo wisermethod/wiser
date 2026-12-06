@@ -18,7 +18,7 @@ Runs on the local gateway only. Verified against the gateway's fake provider, an
 
 ## Reaching it
 
-Use the gateway's `execute` with these action ids. Optional fields are in brackets. Every write requires `channel_id` and confirmation `always`; reads require none.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Optional fields are in brackets. Every write requires `channel_id` and confirmation `always`; reads require none.
 
 | Action id | Input | Quota units |
 |-----------|-------|-------------|

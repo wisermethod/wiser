@@ -127,7 +127,7 @@ async function build(headers = { location: LOCATION }) {
 }
 
 async function toolText(rpc, action) {
-  const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { action, input: {} } } });
+  const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute_read', arguments: { action, input: {} } } });
   return (await rpc(line)).result.content[0].text;
 }
 

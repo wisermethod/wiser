@@ -25,6 +25,7 @@ export async function withAudit(gateway, op, fields, fn) {
     harness: gateway.harness,
     role: gateway.role,
     op,
+    tool: fields.tool ?? null,
     cid,
     path: fields.path ?? null,
     action: fields.action ?? null,

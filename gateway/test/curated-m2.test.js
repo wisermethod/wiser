@@ -260,13 +260,13 @@ for (const kind of ['read', 'change', 'send', 'delete']) {
       assert.equal(first.confirmation, 'always');
       assert.equal(calls.length, 0);
       const scope = { actions: [row.id], root: 'Test' };
-      const explicit = gw.standingApprovalScope({ ...scope, mode: 'propose' });
-      const moduleGrant = gw.standingApprovalScope({ mode: 'propose', module: 'google.gmail', root: 'Test' });
+      const explicit = gw.standingApprovalScope(scope);
+      const moduleGrant = gw.standingApprovalScope({ module: 'google.gmail', root: 'Test' });
       if (kind === 'delete') {
         const refusal = { status: 'invalid_arguments', field: 'actions', reason: 'Delete actions cannot be covered by a standing approval.' };
         assert.deepEqual(explicit.refusal, refusal);
         assert.deepEqual(moduleGrant.refusal, refusal);
-        assert.deepEqual(await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true }), refusal);
+        assert.deepEqual(await gw.callTool('grant_standing_approval', { ...scope, confirmed: true }), refusal);
         await gw.standingApprovals.add({
           id: 'sa_injected_delete', actions: [row.id], kinds: ['delete'], summaries: [row.summary], cautions: [],
           root: 'Test', playbook: null, label: null, where: null, heightened: true,
@@ -280,13 +280,13 @@ for (const kind of ['read', 'change', 'send', 'delete']) {
         assert.equal(explicit.refusal, undefined);
         assert.deepEqual(explicit.scope.actions, [row.id]);
         assert.equal(moduleGrant.scope.actions.includes(row.id), true);
-        assert.equal((await gw.callTool('standing_approvals', { ...scope, mode: 'propose' })).status, 'standing_approval_proposed');
-        const granted = await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true });
+        assert.equal((await gw.callTool('propose_standing_approval', { ...scope })).status, 'standing_approval_proposed');
+        const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
         assert.equal(granted.status, 'ok');
         const ran = await gw.execute(call);
         assert.equal(ran.ok, true);
         assert.equal(ran.standing_approval.id, granted.standing_approval.id);
-        assert.equal((await gw.callTool('standing_approvals', { mode: 'revoke', id: granted.standing_approval.id })).status, 'ok');
+        assert.equal((await gw.callTool('revoke_standing_approval', { id: granted.standing_approval.id })).status, 'ok');
       }
       assert.equal((await gw.execute(call)).status, 'needs_confirmation', 'revoked writes and one-time approved deletes stop again');
     }

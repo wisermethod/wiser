@@ -2,6 +2,7 @@
 import { STATUS, statusObject } from './errors.js';
 import { readClassifierKey } from './paths.js';
 import { isActionKind } from './manifest.js';
+import { EXECUTION_TOOLS } from './tools.js';
 import { FIRST_PARTY_ACTIONS, firstPartyDef, parseActionId, resolveAction } from './resolve.js';
 
 /** The lowest classifier confidence at which a search pick is accepted. */
@@ -228,8 +229,8 @@ export function listActions(gateway, { query, service } = {}) {
   for (const { definition: def } of gateway.hostedActions.values()) {
     if (service && def.service !== service) continue;
     if (q && !`${def.action} ${def.description || ''}`.toLowerCase().includes(q)) continue;
-    const { action, privilege, risk, confirmation, description } = def;
-    actions.push({ action, privilege, risk, confirmation, description: description || null });
+    const { action, privilege, risk, kind, confirmation, description } = def;
+    actions.push({ action, privilege, risk, kind: kind ?? null, confirmation, description: description || null });
   }
   const seen = new Set(actions.map((a) => a.action));
   for (const c of gateway.classifiers()) {
@@ -275,7 +276,7 @@ export function listActions(gateway, { query, service } = {}) {
       summary: row.summary,
     });
   }
-  return actions;
+  return actions.map((row) => ({ ...row, tool: isActionKind(row.kind) ? EXECUTION_TOOLS[row.kind] : null }));
 }
 
 export function classifierSearchAttempt(gateway, args) {
@@ -308,7 +309,7 @@ export async function rankSearch(gateway, actions, args) {
   const answer = await gateway.execute({
     action: 'wiser.decide.choice',
     input: { decision: args.query, options, allow_uncalibrated: true },
-  });
+  }, 'search_actions');
   const choice = answer && typeof answer.choice === 'string' ? answer.choice : null;
   const confidence = answer && Object.hasOwn(answer, 'confidence') ? answer.confidence : null;
   const accepted = choice !== null
@@ -338,7 +339,10 @@ export async function rankSearch(gateway, actions, args) {
 
 export function describeAction(gateway, id) {
   const hosted = gateway.hostedActions.get(id);
-  if (hosted) return structuredClone(hosted.definition);
+  if (hosted) {
+    const definition = structuredClone(hosted.definition);
+    return { ...definition, kind: definition.kind ?? null, tool: isActionKind(definition.kind) ? EXECUTION_TOOLS[definition.kind] : null };
+  }
   const parsed = parseActionId(id);
   if (!parsed) return statusObject(STATUS.NEEDS_CONNECTOR, { action: id ?? null });
   const found = gateway.lookupModule(parsed.service, parsed.module);
@@ -358,6 +362,7 @@ export function describeAction(gateway, id) {
       privilege: found.auth.privilege,
       risk: act.risk,
       kind: act.kind,
+      tool: EXECUTION_TOOLS[act.kind],
       confirmation: act.confirmation,
       execution: act.execution,
       input: act.input ?? null,
@@ -375,6 +380,7 @@ export function describeAction(gateway, id) {
       source: 'catalog',
       curated: true,
       kind: curated.def.kind,
+      tool: EXECUTION_TOOLS[curated.def.kind],
       summary: curated.row.summary,
       key_fields: [...curated.row.key_fields],
       privilege: found.auth.privilege,
@@ -418,6 +424,7 @@ export function describeAction(gateway, id) {
       privilege: def.privilege ?? null,
       risk: def.risk ?? null,
       kind: def.kind,
+      tool: EXECUTION_TOOLS[def.kind],
       confirmation: def.confirmation ?? null,
       source: 'first_party_mcp',
       input: def.input ?? described.request ?? null,

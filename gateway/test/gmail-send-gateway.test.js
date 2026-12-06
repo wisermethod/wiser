@@ -50,18 +50,18 @@ async function fixture(t, options = {}) {
   f.fake.catalog.execute = () => assert.fail('no catalog lookup, retry or fallback');
   return { ...f, root, write, calls, actions: connector.manifest.modules.gmail.actions,
     tick(days) { now += days * DAY; },
-    execute(action, input, extra = {}) { return f.gw.callTool('execute', { action, input, ...extra }); } };
+    execute(action, input, extra = {}) { return f.gw.callTool(action === DRAFT_SEND ? 'execute_destructive' : 'execute_write', { action, input, ...extra }); } };
 }
 
 async function grant(f) {
-  const proposal = await f.gw.callTool('standing_approvals', { ...SCOPE, mode: 'propose' });
+  const proposal = await f.gw.callTool('propose_standing_approval', { ...SCOPE });
   assert.equal(proposal.status, 'standing_approval_proposed');
   assert.deepEqual(proposal.kinds, ['send']);
   assert.equal(proposal.scope.days, 90);
   assert.ok(proposal.warning.includes(SEND_SENTENCE));
   assert.equal(proposal.warning.includes('This grant sends messages'), false);
   assert.match(proposal.warning, /90 days/);
-  const answer = await f.gw.callTool('standing_approvals', { ...SCOPE, mode: 'grant', confirmed: true });
+  const answer = await f.gw.callTool('grant_standing_approval', { ...SCOPE, confirmed: true });
   assert.equal(answer.status, 'ok');
   const saved = answer.standing_approval;
   assert.equal(Date.parse(saved.expires_at) - NOW, 90 * DAY);
@@ -106,9 +106,9 @@ function mime(raw) {
 test('a send grant warned with Gmail send\'s old caution still runs once the caution is gone', async (t) => {
   const f = await fixture(t);
   f.actions.send_message.standing_approval.caution = OLD_CAUTION;
-  const proposal = await f.gw.callTool('standing_approvals', { ...SCOPE, mode: 'propose' });
+  const proposal = await f.gw.callTool('propose_standing_approval', { ...SCOPE });
   assert.ok(proposal.warning.includes(OLD_CAUTION));
-  const answer = await f.gw.callTool('standing_approvals', { ...SCOPE, mode: 'grant', confirmed: true });
+  const answer = await f.gw.callTool('grant_standing_approval', { ...SCOPE, confirmed: true });
   assert.equal(answer.status, 'ok');
   const saved = answer.standing_approval;
   assert.deepEqual(saved.cautions, [OLD_CAUTION]);

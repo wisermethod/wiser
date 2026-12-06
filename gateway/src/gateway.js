@@ -129,8 +129,8 @@ export class ConnectionGateway {
     return runner.withAudit(this, op, fields, fn);
   }
 
-  async standingApprovalsTool(args = {}) {
-    return safety.standingApprovalsTool(this, args);
+  async standingApprovalsTool(mode, args, tool) {
+    return safety.standingApprovalsTool(this, mode, args, tool);
   }
 
   standingApprovalScope(args) {
@@ -178,10 +178,10 @@ export class ConnectionGateway {
     return catalog.describeAction(this, id);
   }
 
-  async execute({ action, input, confirm, label, root, playbook } = {}) {
+  async execute({ action, input, confirm, label, root, playbook } = {}, tool = null) {
     const labelled = label === undefined ? {} : { label };
-    const request = { action, input, confirm, label, root, playbook, labelled, standingGrant: null };
-    const result = await this.withAudit('execute', { action: action ?? null, label }, async (line) => {
+    const request = { action, input, confirm, label, root, playbook, labelled, tool, standingGrant: null };
+    const result = await this.withAudit('execute', { action: action ?? null, label, tool }, async (line) => {
       const prepared = safety.prepareExecute(this, request, line);
       if (isStatusObject(prepared)) return prepared;
       if (prepared.firstParty) return this.executeFirstParty(prepared.firstParty);

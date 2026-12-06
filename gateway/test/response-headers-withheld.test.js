@@ -182,7 +182,7 @@ async function build() {
 }
 
 async function callText(rpc, action) {
-  const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { action, input: {} } } });
+  const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute_read', arguments: { action, input: {} } } });
   const response = await rpc(line);
   return response.result.content[0].text;
 }

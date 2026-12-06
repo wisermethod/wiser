@@ -4,7 +4,7 @@ import { ConnectionGateway } from '../src/gateway.js';
 import { StatusSignal } from '../src/errors.js';
 const definition = {
   action: 'wiser.sitemap.fetch', service: 'wiser', module: 'sitemap',
-  privilege: 'read', risk: 'low', confirmation: 'none', execution: 'hosted', description: 'Read a sitemap',
+  privilege: 'read', risk: 'low', kind: 'read', confirmation: 'none', execution: 'hosted', description: 'Read a sitemap',
   input: { type: 'object', additionalProperties: false, required: ['domain'], properties: { domain: { type: 'string', minLength: 1 } } },
 };
 function setup(policy = { rules: [{ effect: 'allow' }] }) {
@@ -17,9 +17,9 @@ test('registration is explicit, filtered, described and optional without a provi
   const { gateway, lines, calls } = setup();
   assert.equal(gateway.listActions({ service: 'wiser', query: 'sitemap' })[0].action, definition.action);
   assert.deepEqual(gateway.listActions({ service: 'google' }), []);
-  assert.deepEqual(gateway.describeAction(definition.action), definition);
+  assert.deepEqual(gateway.describeAction(definition.action), { ...definition, tool: 'execute_read' });
   assert.equal((await gateway.callTool('search_actions', { query: 'sitemap' })).actions[0].action, definition.action);
-  assert.deepEqual(await gateway.callTool('describe_action', { action: definition.action }), definition);
+  assert.deepEqual(await gateway.callTool('describe_action', { action: definition.action }), { ...definition, tool: 'execute_read' });
   assert.deepEqual(await gateway.execute({ action: definition.action, input: { domain: 'example.com' } }), { count: 0 });
   assert.deepEqual(calls, [{ domain: 'example.com' }]);
   assert.equal(lines.length, 1);
@@ -75,7 +75,7 @@ test('hosted definitions are snapshots and description results cannot mutate the
   supplied.input.required = [];
   const described = gateway.describeAction(definition.action);
   described.input.required = [];
-  assert.deepEqual(gateway.describeAction(definition.action), definition);
+  assert.deepEqual(gateway.describeAction(definition.action), { ...definition, tool: 'execute_read' });
 });
 
 test('schema violations are refused before execution or a pending confirmation', async () => {
@@ -95,7 +95,7 @@ test('empty hostedActions preserves search, describe, refused execute and audit 
     const answers = [];
     answers.push(await gateway.callTool('search_actions', { query: 'sitemap' }));
     answers.push(await gateway.callTool('describe_action', { action: definition.action }));
-    answers.push(await gateway.callTool('execute', { action: definition.action, input: { domain: 'site.test' } }));
+    answers.push(await gateway.callTool('execute_read', { action: definition.action, input: { domain: 'site.test' } }));
     assert.equal(answers.at(-1).status, 'needs_subscription');
     assert.equal(lines[0].firstParty, true);
     assert.equal(lines[0].path, 'none');

@@ -119,7 +119,7 @@ test('46 curated rows include the two narrowed Solve schemas and hint tags, with
 test('curated read runs without a stop, maps the slug and arguments, and audits catalog', async () => {
   const { gw, calls, record, audit, reads } = await fixture();
   const input = { include_details: true };
-  assert.deepEqual(await gw.callTool('execute', { action: READ.id, input }), { ok: true, arguments: input });
+  assert.deepEqual(await gw.callTool('execute_read', { action: READ.id, input }), { ok: true, arguments: input });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].actionId, READ.id);
   assert.equal(calls[0].slug, 'GMAIL_LIST_LABELS');
@@ -181,7 +181,7 @@ for (const row of [CHANGE, fixtureRow('send'), fixtureRow('delete')]) {
     const { gw, calls, audit } = await fixture([row]);
     const input = row.policy_kind === 'change' ? { label_name: 'Work/Projects' } : { target: 'item-1' };
     const call = { action: row.id, input };
-    const stopped = await gw.callTool('execute', call);
+    const stopped = await gw.callTool(row.kind === 'destructive' ? 'execute_destructive' : 'execute_write', call);
     assert.equal(stopped.status, 'needs_confirmation');
     assert.equal(stopped.confirmation, 'always');
     assert.equal(stopped.description, row.summary);
@@ -246,7 +246,7 @@ test('describe and search expose curated metadata; changes and sends are grantab
   assert.equal(draft.risk, 'medium');
   assert.equal(gw.searchActions({ query: draft.action }).actions[0].kind, 'destructive');
   assert.deepEqual(gw.standingApprovalScope({
-    mode: 'propose', actions: [draft.action], root: 'Test',
+    actions: [draft.action], root: 'Test',
   }).kinds, ['change']);
   assert.equal(described.summary, CHANGE.summary);
   assert.equal(described.source, 'catalog');
@@ -255,17 +255,17 @@ test('describe and search expose curated metadata; changes and sends are grantab
   assert.deepEqual(gw.describeAction(CHANGE.id).input, CHANGE.input_schema, 'description cannot mutate the loaded schema');
   assert.deepEqual(gw.searchActions({ query: 'list_labels' }).actions, [{
     action: READ.id, privilege: 'write', risk: 'low', confirmation: 'none',
-    description: READ.summary, curated: true, kind: READ.kind, summary: READ.summary,
+    description: READ.summary, curated: true, kind: READ.kind, tool: 'execute_read', summary: READ.summary,
   }]);
   for (const [row, phrase] of [[CHANGE, 'create a new Gmail label'], [send, 'send the named test item']]) {
-    const checked = gw.standingApprovalScope({ mode: 'propose', actions: [row.id], root: 'Test' });
+    const checked = gw.standingApprovalScope({ actions: [row.id], root: 'Test' });
     assert.equal(checked.refusal, undefined);
     assert.deepEqual(checked.scope.actions, [row.id]);
     assert.deepEqual(checked.kinds, [row.policy_kind]);
     assert.deepEqual(checked.summaries, [phrase]);
   }
-  assert.equal(gw.standingApprovalScope({ mode: 'propose', actions: [READ.id], root: 'Test' }).refusal.reason, 'not_eligible');
-  assert.deepEqual(gw.standingApprovalScope({ mode: 'propose', actions: [deleted.id], root: 'Test' }).refusal,
+  assert.equal(gw.standingApprovalScope({ actions: [READ.id], root: 'Test' }).refusal.reason, 'not_eligible');
+  assert.deepEqual(gw.standingApprovalScope({ actions: [deleted.id], root: 'Test' }).refusal,
     { status: 'invalid_arguments', field: 'actions', reason: 'Delete actions cannot be covered by a standing approval.' });
 });
 
@@ -288,9 +288,9 @@ test('curated policy denial runs no provider and is audited on the catalog path'
 test('a curated row reads as a phrase inside the warning and the summary line, as a manifest summary does', async () => {
   const { gw } = await fixture();
   const scope = { actions: [CHANGE.id], root: 'Test', playbook: 'Test writes', days: null };
-  const proposed = await gw.callTool('standing_approvals', { ...scope, mode: 'propose' });
+  const proposed = await gw.callTool('propose_standing_approval', { ...scope });
   assert.ok(proposed.warning.startsWith('Create a new Gmail label without asking you each time'));
-  const granted = await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true });
+  const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
   assert.ok(granted.summary.startsWith('Lets your assistant create a new Gmail label on your connection'));
   assert.ok(granted.summary.endsWith(', with no end date, until you revoke it.'));
   for (const row of CURATED.filter((entry) => entry.policy_kind === 'change' || entry.policy_kind === 'send')) {
@@ -327,8 +327,8 @@ test('curated changes and sends run under a matching grant; an injected grant ca
       assert.equal(calls.length, 0);
       assert.ok(auditLines(audit).every((line) => line.grant_id === null));
     } else {
-      assert.equal((await gw.callTool('standing_approvals', { ...scope, mode: 'propose' })).status, 'standing_approval_proposed');
-      const granted = await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true });
+      assert.equal((await gw.callTool('propose_standing_approval', { ...scope })).status, 'standing_approval_proposed');
+      const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
       assert.equal(granted.status, 'ok');
       const ran = await gw.execute(call);
       assert.equal(ran.ok, true);

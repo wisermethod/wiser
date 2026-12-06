@@ -242,7 +242,7 @@ for (const variant of variants) {
   test(`short warning: ${variant.name}`, async (t) => {
     const f = await fixture(t, variant.service, variant.module);
     variant.setup?.(f, t);
-    const proposal = await f.gw.callTool('standing_approvals', { ...variant.args, mode: 'propose' });
+    const proposal = await f.gw.callTool('propose_standing_approval', { ...variant.args });
     assert.equal(proposal.status, 'standing_approval_proposed', JSON.stringify(proposal));
     assert.equal(proposal.warning, variant.expected);
     // Quoted scope values are data, not sentences or questions in the warning.
@@ -256,11 +256,11 @@ for (const variant of variants) {
 test('short warning: a first-summary case-only change requires a fresh proposal and grants nothing', async (t) => {
   const f = await fixture(t);
   const args = { ...scope('c_send'), days: 7 };
-  const proposal = await f.gw.callTool('standing_approvals', { ...args, mode: 'propose' });
+  const proposal = await f.gw.callTool('propose_standing_approval', { ...args });
   assert.equal(proposal.status, 'standing_approval_proposed');
   const declaration = f.connectors[0].manifest.modules.items.actions.c_send.standing_approval;
   declaration.summary = 'Send test messages';
-  const answer = await f.gw.callTool('standing_approvals', { ...args, mode: 'grant', confirmed: true });
+  const answer = await f.gw.callTool('grant_standing_approval', { ...args, confirmed: true });
   assert.equal(answer.status, 'standing_approval_proposed');
   assert.equal(answer.reason, 'unmatched_confirm');
   assert.equal(answer.warning, proposal.warning, 'capitalizing the first summary hides this raw change in the warning');
@@ -270,11 +270,11 @@ test('short warning: a first-summary case-only change requires a fresh proposal 
 test('short warning: a kind change that leaves the warning unchanged requires a fresh proposal and grants nothing', async (t) => {
   const f = await fixture(t);
   const args = { ...scope('a_change', 'c_send'), days: 7 };
-  const proposal = await f.gw.callTool('standing_approvals', { ...args, mode: 'propose' });
+  const proposal = await f.gw.callTool('propose_standing_approval', { ...args });
   assert.equal(proposal.status, 'standing_approval_proposed');
   assert.deepEqual(proposal.kinds, ['change', 'send']);
   f.connectors[0].manifest.modules.items.actions.a_change.standing_approval.kind = 'send';
-  const answer = await f.gw.callTool('standing_approvals', { ...args, mode: 'grant', confirmed: true });
+  const answer = await f.gw.callTool('grant_standing_approval', { ...args, confirmed: true });
   assert.equal(answer.status, 'standing_approval_proposed');
   assert.equal(answer.reason, 'unmatched_confirm');
   assert.deepEqual(answer.kinds, ['send']);

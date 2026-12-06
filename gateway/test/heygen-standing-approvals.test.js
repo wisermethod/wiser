@@ -10,7 +10,12 @@ const SCOPE = { module: 'heygen.videos', root: 'narration-project', playbook: 'a
 const SUMMARY = 'create HeyGen avatar video charged to your HeyGen API wallet';
 const CAUTION = "Each covered call spends wallet dollars with no stop per call. Read 2026-10-29: Avatar V $0.12 a second for a custom video avatar, none published for other looks; Avatar IV $0.0805 custom or studio, $0.0385 photo. Only the wallet caps it.";
 const WARNING = `${SUMMARY.charAt(0).toUpperCase()}${SUMMARY.slice(1)} without asking you each time, for the "avatar-production" Playbook in "narration-project". It lasts 7 days, until 2026-11-04, or until you revoke it. It can spend money with nobody looking first, and once done it cannot be called back. ${CAUTION} Yes or no?`;
-const tool = (f, args) => f.gw.callTool('standing_approvals', args);
+const tool = (f, { mode, ...args }) => f.gw.callTool({
+  propose: 'propose_standing_approval',
+  grant: 'grant_standing_approval',
+  list: 'list_standing_approvals',
+  revoke: 'revoke_standing_approval',
+}[mode], args);
 
 test('HeyGen video proposal renders exact heightened pay warning and seven-day expiry, only create eligible', async (t) => {
   const f = await setup(t, { now: () => NOW });
@@ -41,7 +46,7 @@ test('HeyGen grant runs rooted production calls; no root or different production
   assert.deepEqual(saved.summaries, [SUMMARY]); assert.deepEqual(saved.cautions, [CAUTION]);
   assert.equal(Date.parse(saved.expires_at) - NOW, 7 * DAY);
   for (const engine of ['avatar_iv', 'avatar_v']) {
-    const result = await f.gw.callTool('execute', { action: ACTION, root: SCOPE.root, playbook: SCOPE.playbook, input: videoInput({ engine }) });
+    const result = await f.gw.callTool('execute_write', { action: ACTION, root: SCOPE.root, playbook: SCOPE.playbook, input: videoInput({ engine }) });
     assert.equal(result.video_id, 'video_fake-1'); assert.equal(result.status, undefined);
     assert.deepEqual(result.standing_approval, { id: saved.id, expires_at: saved.expires_at });
     assert.equal(f.calls.at(-1).body.engine.type, engine);
@@ -49,7 +54,7 @@ test('HeyGen grant runs rooted production calls; no root or different production
   assert.equal(f.gw.pendingConfirmations.size, 0); assert.equal(f.gw.confirmedOnce.size, 0);
   const count = f.calls.length;
   for (const scope of [{ playbook: SCOPE.playbook }, { root: SCOPE.root, playbook: 'different-production' }]) {
-    const stop = await f.gw.callTool('execute', { action: ACTION, ...scope, input: videoInput() });
+    const stop = await f.gw.callTool('execute_write', { action: ACTION, ...scope, input: videoInput() });
     assert.equal(stop.status, 'needs_confirmation'); assert.equal(stop.standing_approval, undefined); assert.equal(f.calls.length, count);
   }
   const executes = readFileSync(f.audit.file, 'utf8').trim().split('\n').map(JSON.parse).filter((line) => line.op === 'execute');
@@ -66,7 +71,7 @@ test('control: removed standing declaration fails the proposal assertion and end
   });
   const proposal = await tool(f, { ...SCOPE, mode: 'propose' });
   assert.throws(() => assert.equal(proposal.status, 'standing_approval_proposed'), assert.AssertionError);
-  const stopped = await f.gw.callTool('execute', { action: ACTION, root: SCOPE.root, playbook: SCOPE.playbook, input: videoInput() });
+  const stopped = await f.gw.callTool('execute_write', { action: ACTION, root: SCOPE.root, playbook: SCOPE.playbook, input: videoInput() });
   assert.throws(() => assert.equal(stopped.video_id, 'video_fake-1'), assert.AssertionError);
   assert.equal(stopped.status, 'needs_confirmation'); assert.equal(f.calls.length, 0);
 });

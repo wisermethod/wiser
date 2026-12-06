@@ -11,7 +11,7 @@ import { SEARCH_PICK_BAND } from '../src/gateway.js';
 import { bindTestSession, createTestGateway, makeHome } from './fake-provider.js';
 
 const ASK = fileURLToPath(new URL('../../tools/lib/classifier/ask.mjs', import.meta.url));
-const SEARCH_DESCRIPTION = 'Search action ids this gateway serves, with privilege, risk, and confirmation.';
+const SEARCH_DESCRIPTION = 'Lists matching Wiser Connector Action Catalogue entries with their privilege, risk, confirmation and tool name. A ranked match, when available, is marked.';
 
 const CONNECTOR = {
   id: 'acme',
@@ -267,10 +267,9 @@ test('search_actions publishes today\'s description and no owning_root', async (
   const marked = loaded.listTools().find((tool) => tool.name === 'search_actions');
   assert.equal(marked.inputSchema.properties.owning_root, undefined);
   assert.equal(marked.description.startsWith(`${SEARCH_DESCRIPTION} `), true);
-  const sentence = marked.description.slice(SEARCH_DESCRIPTION.length).trim();
-  assert.ok(sentence.length > 0 && sentence.length <= 120, sentence);
-  assert.match(sentence, /listed first/);
-  assert.match(sentence, /marked/);
+  assert.equal(bare.annotations.openWorldHint, false);
+  assert.equal(marked.annotations.openWorldHint, true);
+  assert.match(marked.description, /sends the query and candidate action IDs and descriptions to the classifier provider/);
 });
 
 test('two concurrent sessions send only for the root that does not refuse', async () => {

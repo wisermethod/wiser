@@ -334,8 +334,10 @@ test('asset and JSON-only video answers discard private JSON fields even without
   const stderr = t.mock.method(process.stderr, 'write', (v) => { writes.push(String(v)); return true; });
   try {
     for (const [id, input] of [['assets.upload_audio', upload(f)], ['videos.create', videoInput()], ['videos.get', { video_id: 'video_fake-1' }], ['videos.download', { video_id: 'video_fake-1' }]]) {
-      const action = `heygen.${id}`, stop = await f.gw.callTool('execute', { action, input }); noPrivate(stop);
-      const got = stop.status === 'needs_confirmation' ? await f.gw.callTool('execute', { action, input, confirm: true }) : stop;
+      const action = `heygen.${id}`;
+      const tool = id === 'videos.get' ? 'execute_read' : 'execute_write';
+      const stop = await f.gw.callTool(tool, { action, input }); noPrivate(stop);
+      const got = stop.status === 'needs_confirmation' ? await f.gw.callTool(tool, { action, input, confirm: true }) : stop;
       noPrivate(got); noPrivate(JSON.stringify({ evidence: got }));
     }
   } finally { stdout.mock.restore(); stderr.mock.restore(); }

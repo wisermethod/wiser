@@ -27,6 +27,7 @@ export const STATUS = {
   // renamed: nothing above changes meaning.
   CLASSIFIER_UNBOUND: 'classifier_unbound',
   LOCAL_ONLY: 'local_only',
+  WRONG_TOOL: 'wrong_tool',
 };
 
 /**

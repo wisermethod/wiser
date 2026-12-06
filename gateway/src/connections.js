@@ -200,7 +200,7 @@ export async function hydrateFromProvider(gateway) {
 }
 
 export async function startConnect(gateway, { service, module, label } = {}) {
-  return gateway.withAudit('startConnect', { service, module, label, action: null }, async (line) => {
+  return gateway.withAudit('startConnect', { tool: 'start_connect', service, module, label, action: null }, async (line) => {
     if (!service || !module) {
       return statusObject(STATUS.NEEDS_CONNECTOR, { action: null, service: service ?? null, module: module ?? null });
     }
@@ -391,7 +391,7 @@ async function initiateConnection(gateway, found, line, { service, module, label
 
 export async function connectStatus(gateway, { service, module, label } = {}) {
   const labelled = label === undefined ? {} : { label };
-  return gateway.withAudit('connectStatus', { service, module, label, action: null }, async (line) => {
+  return gateway.withAudit('connectStatus', { tool: 'connect_status', service, module, label, action: null }, async (line) => {
     if (!service || !module) {
       return statusObject(STATUS.NEEDS_CONNECTOR, { service: service ?? null, module: module ?? null });
     }
@@ -673,7 +673,7 @@ export async function connectStatus(gateway, { service, module, label } = {}) {
 }
 
 export async function disconnect(gateway, { service, module, label, provider_account_id: approvedAccount, confirm } = {}, { confirmationDigest, inputValueEntries }) {
-  return gateway.withAudit('disconnect', { service, module, label }, async (line) => {
+  return gateway.withAudit('disconnect', { tool: 'disconnect', service, module, label }, async (line) => {
     const found = gateway.lookupModule(service, module);
     if (label !== undefined && found?.auth?.provider === 'local-file') {
       return statusObject(STATUS.INVALID_ARGUMENTS, { tool: 'disconnect', field: 'label' });

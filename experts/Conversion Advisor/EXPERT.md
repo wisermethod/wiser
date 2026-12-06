@@ -3,7 +3,7 @@ name: Conversion Advisor
 type: expert
 category: marketing
 description: Diagnose why a site's visitors are not converting and return prioritized changes, each carrying its evidence, predicted effect, and effort
-version: 0.8.7
+version: 0.8.8
 ---
 
 # Conversion Advisor
@@ -46,7 +46,7 @@ The work is a loop, not an audit: measure, explain, change, re-measure, keep wha
 
 ## Steps
 
-Account readings and page-speed readings both use the gateway's `execute` tool.
+Account readings and page-speed readings both use the gateway's `execute_read` tool.
 
 ### Step 1: Fix the goal and the funnel
 

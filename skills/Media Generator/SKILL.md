@@ -3,7 +3,7 @@ name: Media Generator
 type: skill
 category: media
 description: Produce an image or a video that does not exist yet, or a photograph with its background removed, by finishing the prompt, choosing the model, and running the billed generation through a generation connector to a file the user named.
-version: 0.11.8
+version: 0.11.9
 gaps:
   - judgment of a generated clip's motion, which no expert in this root carries; the clip is judged by its still frame
 ---
@@ -46,7 +46,7 @@ A director commissioning a shot, not a person typing wishes into a box. The prom
 
 ## Steps
 
-Platform calls use the gateway's `execute` tool with `replicate.models.*`. Under the constitution's Behavioral Core, `needs_connect` stops this skill with no yield; `skills/Connect Account/` is the next human turn.
+Call `replicate.models.list_collections` and `replicate.models.get_prediction` through `execute_read`, and `replicate.models.create_prediction` through `execute_write`. Under the constitution's Behavioral Core, `needs_connect` stops this skill with no yield; `skills/Connect Account/` is the next human turn.
 
 1. **Place the request.** Is any video requested, including a video handed to `tools/video-edit/`? No: keep the image or background-removal path below. Yes: take this check first, before any connector call, schema read, model choice, directory question, local file read, skill load, tool-page load or handoff. Skip only when a calling skill took this same check and continued; a folder-only check does not satisfy this provenance check. What establishes how this skill is available? This skill is in this app's own skill list: the plugin is installed, even when the text being followed also came through `load_skill` or `read_skill_file`; with a folder attached, continue; with none, use the folder prompt: "This needs a folder to keep the work in. Attach one to this chat, then ask again." The text came through the Wiser connector's `load_skill` or `read_skill_file` and this app's own skill list holds no copy of this skill: use the sentence: "You're connected to Wiser, but making a video also needs the Wiser plugin and a folder on your computer, because the footage and the edit stay on your machine. It takes a few minutes to add: https://account.wisermemory.com/install" Cannot establish either: ask nothing about installing and use the folder test alone; with a folder attached, continue; with none, use the folder prompt. The served `Plugin:` label and `find_skill`'s description do not establish what this app has installed. Say the sentence or the prompt only if no plugin sentence or folder prompt has already been said in this chat; otherwise stop without saying it. On any missing path, stop: attempt no workaround, offer no cut-down version, and start none of the work in chat.
 

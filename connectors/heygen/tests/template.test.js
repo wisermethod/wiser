@@ -361,7 +361,7 @@ test('tool answers, evidence serialization, pending confirmations, audit and pro
   const stdout=t.mock.method(process.stdout,'write',chunk=>{writes.push(String(chunk));return true;});
   const stderr=t.mock.method(process.stderr,'write',chunk=>{writes.push(String(chunk));return true;});
   let got;
-  try { got=await f.gw.callTool('execute',{action:'heygen.speech.synthesize',input:scene()}); }
+  try { got=await f.gw.callTool('execute_write',{action:'heygen.speech.synthesize',input:scene()}); }
   finally { stdout.mock.restore();stderr.mock.restore(); }
   noPrivate(got);noPrivate(JSON.stringify({result:got}));noPrivate(writes);assert.equal(writes.length,0);
   const pending=await f.gw.execute({action:'heygen.voices.add',input:clone(f)});noPrivate(pending);

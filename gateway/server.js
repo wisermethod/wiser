@@ -62,7 +62,7 @@ Options:
   --route                  Run wiser.route.roster and then wiser.route.ask in this
                            process, print the ask result as one JSON line, and
                            exit. --input is an object with rows and ask. Both
-                           calls go through execute, so both write an audit line.
+                           calls use execute_write, so both write an audit line.
                            A roster result with no roster_sha256 is printed and
                            the ask is not run. Does not serve MCP and does not
                            write the classifier presence file.
@@ -539,7 +539,7 @@ async function main() {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
       fail('Error: --route input must be one JSON object.');
     }
-    const roster = await gateway.callTool('execute', {
+    const roster = await gateway.callTool('execute_write', {
       action: 'wiser.route.roster',
       input: { rows: input.rows },
     });
@@ -548,7 +548,7 @@ async function main() {
       process.stdout.write(`${JSON.stringify(roster)}\n`);
       process.exit(0);
     }
-    const asked = await gateway.callTool('execute', {
+    const asked = await gateway.callTool('execute_write', {
       action: 'wiser.route.ask',
       input: { ask: input.ask, roster_sha256: digest },
     });
@@ -558,7 +558,7 @@ async function main() {
 
   if (flags.call !== null) {
     const input = await readCallInput();
-    const result = await gateway.callTool('execute', { action: flags.call, input });
+    const result = await gateway.callTool('execute_write', { action: flags.call, input });
     process.stdout.write(`${JSON.stringify(result)}\n`);
     process.exit(0);
   }

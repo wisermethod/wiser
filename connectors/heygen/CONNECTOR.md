@@ -16,7 +16,7 @@ Shipped in `v2026.10.29.4`. Verified with offline fake-provider tests and gatewa
 
 ## Reaching it
 
-Use the gateway's `execute` with these action ids. Inputs are closed objects. All lengths count Unicode code points; no text is trimmed, normalized or truncated. IDs match `^[A-Za-z0-9_-]{1,128}$`. Optional language tags match `^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`, at most 32 code points. Tokens contain 1 to 2,048 code points. Every request, including internal reads, has an inclusive 4,100,000-byte serialized proxy-envelope budget, measured before transport and enforced again on the exact serialization at send time.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Inputs are closed objects. All lengths count Unicode code points; no text is trimmed, normalized or truncated. IDs match `^[A-Za-z0-9_-]{1,128}$`. Optional language tags match `^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`, at most 32 code points. Tokens contain 1 to 2,048 code points. Every request, including internal reads, has an inclusive 4,100,000-byte serialized proxy-envelope budget, measured before transport and enforced again on the exact serialization at send time.
 
 | Action | Input | Confirmation | Result |
 |--------|-------|--------------|--------|

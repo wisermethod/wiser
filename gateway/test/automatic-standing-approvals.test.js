@@ -20,6 +20,7 @@ async function fixture(t, options = {}) {
   t.mock.method(globalThis, 'fetch', async () => assert.fail('offline test attempted network access'));
   const calls = [];
   const actions = Object.fromEntries(['send', 'change', 'delete', 'pay', 'publish', 'grant_access'].map((kind) => [kind, {
+    kind: ['change', 'delete'].includes(kind) ? 'destructive' : 'write',
     risk: kind === 'delete' ? 'destructive' : 'medium', confirmation: 'always',
     standing_approval: { kind, summary: `${kind.replace('_', ' ')} test items` },
     execution: { prefer: 'proxy' }, input: schema,
@@ -41,7 +42,12 @@ async function fixture(t, options = {}) {
   return { ...f, calls, record, actions };
 }
 
-const tool = (f, args) => f.gw.callTool('standing_approvals', args);
+const tool = (f, { mode, ...args }) => f.gw.callTool({
+  propose: 'propose_standing_approval',
+  grant: 'grant_standing_approval',
+  list: 'list_standing_approvals',
+  revoke: 'revoke_standing_approval',
+}[mode], args);
 const scope = (kinds = ['send', 'change']) => ({
   actions: kinds.map((kind) => `probe.items.${kind}`), root: ROOT, playbook: PLAYBOOK, days: null,
 });
@@ -96,7 +102,7 @@ for (const kinds of [['send'], ['change'], ['send', 'change']]) {
     assert.equal(journal[0].grant.expires_at, null);
     f.gw.now = () => NOW + 10 * 365 * DAY;
     for (const kind of kinds) {
-      const ran = await f.gw.callTool('execute', call(kind));
+      const ran = await f.gw.callTool(kind === 'change' ? 'execute_destructive' : 'execute_write', call(kind));
       assert.equal(ran.ok, true);
       assert.deepEqual(ran.standing_approval, { id: saved.id, expires_at: null });
     }
@@ -115,7 +121,7 @@ for (const kinds of [['send'], ['change'], ['send', 'change']]) {
     assert.ok(!(await tool(f, { mode: 'list' })).standing_approvals.some((g) => g.id === saved.id));
     // Avoid the separate dated change grant when checking that revocation restores the stop.
     for (const other of (await tool(f, { mode: 'list' })).standing_approvals) await tool(f, { mode: 'revoke', id: other.id });
-    assert.equal((await f.gw.callTool('execute', call(kinds[0]))).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool(kinds[0] === 'change' ? 'execute_destructive' : 'execute_write', call(kinds[0]))).status, 'needs_confirmation');
   });
 }
 
@@ -126,7 +132,7 @@ test('adding a grant compacts revoked no-end send grants and retains active no-e
   const saved = await grant(f, { ...scope(['send']), where: { recipient: [revokedRecipient] } });
   const retained = await grant(f, { ...scope(['send']), where: { recipient: [retainedRecipient] } });
   const req = call('send', { input: { recipient: revokedRecipient } });
-  assert.equal((await f.gw.callTool('execute', req)).standing_approval.id, saved.id);
+  assert.equal((await f.gw.callTool('execute_write', req)).standing_approval.id, saved.id);
   assert.equal((await tool(f, { mode: 'revoke', id: saved.id })).status, 'ok');
 
   const file = `${f.home}/standing-approvals.jsonl`;
@@ -146,16 +152,16 @@ test('adding a grant compacts revoked no-end send grants and retains active no-e
   assert.deepEqual(entries.map((entry) => entry.grant?.id ?? entry.revoke?.id), [retained.id, added.id]);
   assert.equal(entries[0].grant.expires_at, null);
   assert.deepEqual(entries[0].grant.where, { recipient: [retainedRecipient] });
-  assert.equal((await f.gw.callTool('execute', req)).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', req)).status, 'needs_confirmation');
   assert.equal(f.calls.length, 1, 'the revoked send must not execute after compaction');
-  const ran = await f.gw.callTool('execute', call('send', { input: { recipient: retainedRecipient } }));
+  const ran = await f.gw.callTool('execute_write', call('send', { input: { recipient: retainedRecipient } }));
   assert.deepEqual(ran.standing_approval, { id: retained.id, expires_at: null });
   assert.equal(f.calls.length, 2);
 });
 
 test('null days are published and validated while dated defaults and ceilings stay unchanged', async (t) => {
   const f = await fixture(t);
-  assert.deepEqual(f.gw.listTools().find((t) => t.name === 'standing_approvals').inputSchema.properties.days.type, ['integer', 'null']);
+  assert.deepEqual(f.gw.listTools().find((t) => t.name === 'propose_standing_approval').inputSchema.properties.days.type, ['integer', 'null']);
   for (const [kinds, playbook, cap, defaults] of [
     [['send'], PLAYBOOK, 90, 90], [['change'], PLAYBOOK, 365, 90],
     [['send', 'change'], PLAYBOOK, 7, 7], [['send', 'change'], undefined, 7, 7],
@@ -186,7 +192,7 @@ test('no-end grants keep warning binding and every scope boundary', async (t) =>
   const saved = await grant(f, args);
   for (const extra of [{ playbook: undefined }, { playbook: 'Other' }, { root: 'Other' }, { root: undefined },
     { input: { recipient: 'other@example.com' } }]) {
-    assert.equal((await f.gw.callTool('execute', call('send', extra))).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool('execute_write', call('send', extra))).status, 'needs_confirmation');
   }
   const matcherCall = { ...call('send'), manifestAction: f.actions.send, providerAccountId: saved.provider_account_id, now: NOW };
   for (const invalid of [{ playbook: null }, { kinds: ['send', 'pay'] }, { kinds: [] }, { heightened: false },
@@ -194,7 +200,7 @@ test('no-end grants keep warning binding and every scope boundary', async (t) =>
     assert.equal(matchStandingApproval([{ ...saved, ...invalid }], matcherCall), null);
   }
   f.actions.send.standing_approval.caution = 'A new caution.';
-  assert.equal((await f.gw.callTool('execute', call('send'))).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', call('send'))).status, 'needs_confirmation');
 });
 
 for (const action of ['delete', 'unmarked_delete', 'disguised_delete']) {
@@ -227,7 +233,7 @@ test('delete refusal covers module expansion, declaration-only deletes and injec
   assert.equal(matchStandingApproval([injected], { ...call('delete'), manifestAction: f.actions.delete,
     providerAccountId: saved.provider_account_id, now: NOW }), null);
   f.actions.change.risk = 'destructive';
-  assert.equal((await f.gw.callTool('execute', call('change'))).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_destructive', call('change'))).status, 'needs_confirmation');
 });
 
 function curatedRow(kind) {
@@ -254,16 +260,16 @@ for (const kind of ['change', 'send']) {
     const row = curatedRow(kind);
     const args = { actions: [row.id], root: ROOT, playbook: PLAYBOOK, days: null, where: { recipient: ['person@example.com'] } };
     const req = { ...call(kind), action: row.id };
-    assert.equal((await f.gw.callTool('execute', req)).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool('execute_write', req)).status, 'needs_confirmation');
     const saved = await grant(f, args);
-    const ran = await f.gw.callTool('execute', req);
+    const ran = await f.gw.callTool('execute_write', req);
     assert.equal(ran.ok, true);
     assert.deepEqual(ran.standing_approval, { id: saved.id, expires_at: null });
     const lastLine = readFileSync(f.audit.file, 'utf8').trim().split('\n').map(JSON.parse).at(-1);
     assert.equal(lastLine.path, 'catalog');
     assert.equal(lastLine.grant_id, saved.id);
     await tool(f, { mode: 'revoke', id: saved.id });
-    assert.equal((await f.gw.callTool('execute', req)).status, 'needs_confirmation');
+    assert.equal((await f.gw.callTool('execute_write', req)).status, 'needs_confirmation');
   });
 }
 
@@ -273,8 +279,8 @@ test('curated module grant freezes sends and changes, reads need none and delete
   assert.ok(saved.actions.includes(curatedRow('send').id));
   assert.ok(saved.actions.includes(curatedRow('change').id));
   assert.ok(!saved.actions.includes(curatedRow('read').id));
-  assert.equal((await f.gw.callTool('execute', { ...call('send'), action: curatedRow('send').id })).standing_approval.id, saved.id);
-  const read = await f.gw.callTool('execute', { ...call('read'), action: curatedRow('read').id });
+  assert.equal((await f.gw.callTool('execute_write', { ...call('send'), action: curatedRow('send').id })).standing_approval.id, saved.id);
+  const read = await f.gw.callTool('execute_read', { ...call('read'), action: curatedRow('read').id });
   assert.equal(read.ok, true);
   assert.ok(!Object.hasOwn(read, 'standing_approval'));
   const d = await curatedFixture(t, ['delete', 'send']);
@@ -298,7 +304,7 @@ test('Calendar create and update share a send grant, with or without attendee no
     const input = action.endsWith('.create_event')
       ? { calendar_id: 'primary', summary: 'Scheduled meeting', start: '2026-11-08', end: '2026-11-09' }
       : { calendar_id: 'primary', event_id: 'event-fake', summary: 'Updated meeting' };
-    const ran = await f.gw.callTool('execute', { action, input: { ...input, attendees: ['person@example.com'], notify_guests }, root: ROOT, playbook: PLAYBOOK });
+    const ran = await f.gw.callTool(action.endsWith('.update_event') ? 'execute_destructive' : 'execute_write', { action, input: { ...input, attendees: ['person@example.com'], notify_guests }, root: ROOT, playbook: PLAYBOOK });
     assert.equal(ran.id, 'event-fake', JSON.stringify(ran));
     assert.equal(ran.status, undefined);
     assert.equal(ran.standing_approval.id, saved.id);

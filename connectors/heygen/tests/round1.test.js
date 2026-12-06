@@ -35,7 +35,7 @@ const noFiles = (f) => assert.deepEqual(fs.existsSync(join(f.home, 'outputs')) ?
 
 async function downloadResult(f, kind) {
   const speech = kind === 'speech';
-  return f.gw.callTool('execute', { action: speech ? 'heygen.speech.synthesize' : 'heygen.videos.download',
+  return f.gw.callTool('execute_write', { action: speech ? 'heygen.speech.synthesize' : 'heygen.videos.download',
     input: speech ? { ...scene(), voice_id: VOICE_ID } : { video_id: VIDEO_ID } });
 }
 for (const kind of ['speech', 'video']) {

@@ -1224,7 +1224,7 @@ function lockProof(opts) {
     const rpc = [
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'wiser-trial', version: '0' } } },
       { jsonrpc: '2.0', method: 'notifications/initialized' },
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'execute', arguments: { action: 'google.gmail.list_messages', input: {} } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'execute_read', arguments: { action: 'google.gmail.list_messages', input: {} } } },
     ];
     child.stdin.write(`${rpc.map((msg) => JSON.stringify(msg)).join('\n')}\n`);
     child.stderr.on('end', () => {

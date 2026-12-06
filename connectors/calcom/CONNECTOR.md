@@ -20,7 +20,7 @@ Use one labelled connection per Cal.com account. Use the account's own name as t
 
 ## Reaching it
 
-Call `execute` with the action id through the Wiser endpoint or the local gateway. Pass `label` beside `action` and `input` as a gateway argument. The connector supplies the pinned `cal-api-version` header on endpoints that require it. The action schema has no version-header input.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Pass `label` beside `action` and `input` as a gateway argument. The connector supplies the pinned `cal-api-version` header on endpoints that require it. The action schema has no version-header input.
 
 Use `describe_action` for the full schema and the action's description. The gateway checks required inputs, types, enums, patterns and array item types. The module checks the published nested rules and length, value and item bounds. Lengths count code points. Cal.com checks formats and variant-specific requirements. Published nullable fields accept their non-null type only. Use a string for the numeric or UUID `eventTypeId` on `calcom.event-types.get` and `calcom.insights.get_booking_limits_usage`. Supply `hostUsernames` as an array to `calcom.slots.list`. The connector sends one query value per username.
 

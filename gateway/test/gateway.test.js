@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -175,3 +175,53 @@ test('bare server start serves rather than printing help', async () => {
     XDG_CONFIG_HOME: join(root, '.config'),
   }, root)), true);
 });
+
+const actionKinds = ['read', 'write', 'destructive'];
+
+for (const kind of actionKinds) {
+  for (const calledKind of actionKinds) {
+    test(`execute_${calledKind} routes a ${kind} action`, async (t) => {
+      const home = makeHome();
+      t.after(() => rmSync(home, { recursive: true, force: true }));
+      writeFileSync(join(home, 'policy.json'), JSON.stringify({
+        rules: [{ role: 'runtime', op: 'execute', effect: 'allow' }],
+      }));
+      const action = `probe.items.${kind}`;
+      const correctTool = `execute_${kind}`;
+      const tool = `execute_${calledKind}`;
+      const definition = {
+        kind, risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' },
+        input: { type: 'object', properties: {}, additionalProperties: false },
+      };
+      const { gw, store, fake, audit } = await createTestGateway({
+        home, session: false,
+        connectors: [{
+          id: 'probe', manifest: { modules: { items: {
+            auth: { provider: 'catalog', toolkit: 'PROBE', privilege: 'write' },
+            actions: { [kind]: definition },
+          } } },
+          impl: { modules: { items: { [kind]: async (_, ctx) => (await ctx.proxy({ method: 'GET', endpoint: '/probe' })).data } } },
+        }],
+      });
+      await putActive(store, fake, { service: 'probe', module: 'items' });
+      const proxy = t.mock.method(fake.auth, 'proxy', async () => ({ status: 200, data: { kind } }));
+      assert.deepEqual(gw.describeAction(action).tool, correctTool);
+      assert.deepEqual(gw.searchActions({ service: 'probe' }).actions.map((row) => [row.kind, row.tool]), [[kind, correctTool]]);
+
+      if (kind !== calledKind) {
+        Object.defineProperty(gw.policy, 'rules', {
+          get: () => assert.fail('Wrong tool reached policy evaluation'),
+        });
+        assert.deepEqual(await gw.callTool(tool, { action }), { status: 'wrong_tool', action, kind, tool: correctTool });
+        assert.equal(proxy.mock.callCount(), 0);
+      } else {
+        assert.deepEqual(await gw.callTool(tool, { action }), { kind });
+        assert.equal(proxy.mock.callCount(), 1);
+      }
+      const line = JSON.parse(readFileSync(audit.file, 'utf8').trim());
+      assert.equal(line.op, 'execute');
+      assert.equal(line.tool, tool);
+      assert.equal(line.status, kind === calledKind ? 'ok' : 'wrong_tool');
+    });
+  }
+}

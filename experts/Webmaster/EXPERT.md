@@ -3,7 +3,7 @@ name: Webmaster
 type: expert
 category: web
 description: Judge a site's search visibility, broken URLs, technical search foundations, content and authority, and the search artifacts made to improve them.
-version: 0.4.10
+version: 0.4.11
 ---
 
 # Webmaster
@@ -65,7 +65,7 @@ The answer surface has widened. Pages are now read by answer engines as well as 
 
 ## Steps
 
-Search Console and Analytics readings use the gateway's `execute` tool in Job 1, from the Step 1 preflight on. Every action id in `experts/Webmaster/seo-readings.md` uses `execute`. Billed calls follow `experts/Webmaster/seo-readings.md` Paid calls. Availability is the returned result, recorded in the readiness ledger.
+Search Console and Analytics readings use `execute_read` in Job 1, from the Step 1 preflight on. The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Billed calls follow `experts/Webmaster/seo-readings.md` Paid calls. Availability is the returned result, recorded in the readiness ledger.
 
 ### Job 1: Visibility audit
 

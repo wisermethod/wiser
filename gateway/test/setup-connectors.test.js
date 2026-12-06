@@ -49,7 +49,8 @@ test('unconfigured gateway still exposes every tool for setup', () => {
   // that must be written out cannot drift from a number written beside it.
   const { gateway } = fixture({ configured: false });
   assert.deepEqual(gateway.listTools().map(({ name }) => name).sort(), [
-    'connect_status', 'describe_action', 'disconnect', 'execute', 'list_connections',
-    'search_actions', 'standing_approvals', 'start_connect',
+    'connect_status', 'describe_action', 'disconnect', 'execute_destructive', 'execute_read', 'execute_write',
+    'grant_standing_approval', 'list_connections', 'list_standing_approvals', 'propose_standing_approval',
+    'revoke_standing_approval', 'search_actions', 'start_connect',
   ]);
 });

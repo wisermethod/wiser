@@ -118,7 +118,11 @@ export function writeOutputFile(declaration, result, outputsDir, cid) {
     const { output_file: _slot, ...out } = result;
     const name = `${cid}.${OUTPUT_EXTENSIONS[mediaType]}`;
     const path = join(outputsDir, name);
-    const answer = { ...out, file: { path, bytes: data.length, sha256, media_type: mediaType } };
+    const answer = {
+      ...out,
+      file: { path, bytes: data.length, sha256, media_type: mediaType },
+      file_note: 'The path names the gateway copy. To keep the file, write its bytes under the same filename in the project without printing the contents or base64. Leave the original gateway copy in place.',
+    };
     try {
       mkdirSync(outputsDir, { mode: 0o700 });
       // A restrictive umask can leave the new directory unreadable to its owner.

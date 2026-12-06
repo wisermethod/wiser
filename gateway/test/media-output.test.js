@@ -49,7 +49,7 @@ for (const [mediaType, ext, generate] of [['audio/wav', 'wav', wav], ['video/mp4
     const s = await gateway(t);
     s.connector.manifest.modules.media.actions.render.output_file.max_bytes = CAP;
     s.connector.impl.modules.media.render = async (_input, ctx) => ({ output_file: { media_type: mediaType, data: await ctx.downloadMedia({ url: URL_VALUE, media_type: mediaType }) } });
-    const answer = await s.gw.callTool('execute', { action: ACTION });
+    const answer = await s.gw.callTool('execute_write', { action: ACTION });
     assert.equal(answer.file.bytes, bytes.length); assert.equal(answer.file.media_type, mediaType);
     assert.equal(answer.file.sha256, createHash('sha256').update(bytes).digest('hex'));
     assert.deepEqual(fs.readFileSync(answer.file.path), bytes);
@@ -163,7 +163,7 @@ for (const [query, content] of [['v=1', '1'], ['v=%31', '1'], ['X-Amz-SignedHead
       voice: 'voice 1', duration: '1 second',
       output_file: { media_type: 'audio/wav', data: await ctx.downloadMedia({ url: `https://${HOST}/take.wav?${query}`, media_type: 'audio/wav' }) },
     });
-    const answer = await s.gw.callTool('execute', { action: ACTION });
+    const answer = await s.gw.callTool('execute_write', { action: ACTION });
     assert.ok(answer.file, 'short query values must not refuse a good file');
     assert.deepEqual(fs.readFileSync(answer.file.path), data);
     assert.equal(answer.voice, 'voice 1', 'digit 1 in a result must be published');
@@ -185,7 +185,7 @@ for (const [path, query, marker] of [
   s.connector.impl.modules.media.render = async (_i, ctx) => ({ title: 'n/a',
     output_file: { media_type: 'video/mp4', data: await ctx.downloadMedia({ url: `https://allowed.host${path}?${query}`, media_type: 'video/mp4' }) },
   });
-  const answer = await s.gw.callTool('execute', { action: ACTION });
+  const answer = await s.gw.callTool('execute_write', { action: ACTION });
   assert.ok(answer.file, 'short components must not refuse a 64 MiB file');
   assert.equal(answer.title, 'n/a', 'n/a result must be published');
   assert.equal(answer.file.bytes, bytes.length);
@@ -202,7 +202,7 @@ test('credential region and date publish while a signature stays private', async
       url: `https://${HOST}/take.wav?X-Amz-Credential=${encodeURIComponent(credential)}&sig=${SIGNATURE}`, media_type: 'audio/wav',
     }) },
   });
-  const answer = await s.gw.callTool('execute', { action: ACTION });
+  const answer = await s.gw.callTool('execute_write', { action: ACTION });
   assert.ok(answer.file, 'credential region and date must not refuse publication');
   assert.equal(answer.region, 'us-east-1'); assert.equal(answer.date, '20130524');
   assert.deepEqual(fs.readFileSync(answer.file.path), bytes);
@@ -254,7 +254,7 @@ for (const canary of [URL_VALUE, SIGNATURE, SIGNATURE.slice(4, 22), '?sig=' + SI
       return { extra: { field: canary }, output_file: slot };
     };
     let result;
-    try { result = await s.gw.callTool('execute', { action: ACTION }); } catch (err) { result = { error: sanitizeError(err) }; }
+    try { result = await s.gw.callTool('execute_write', { action: ACTION }); } catch (err) { result = { error: sanitizeError(err) }; }
     assert.equal(fs.existsSync(s.output), false, 'leak was checked after file publication');
     const evidence = JSON.stringify({ jsonrpc: '2.0', id: 1, result }) + fs.readFileSync(s.audit.file, 'utf8');
     for (const secret of [URL_VALUE, SIGNATURE, canary]) assert.equal(evidence.includes(secret), false);
@@ -317,7 +317,7 @@ for (const outcome of ['success', 'returned-status', 'thrown-status', 'error', '
   const stdout = new Writable({ write(chunk, _encoding, cb) { output += chunk; cb(); received(); } });
   const stderr = new Writable({ write(chunk, _encoding, cb) { errors += chunk; cb(); } });
   const reader = runStdio({ gateway: s.gw, version: 'test', stdin, stdout, stderr });
-  stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { action: ACTION } } }) + '\n');
+  stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute_write', arguments: { action: ACTION } } }) + '\n');
   await done; reader.close(); stdin.destroy(); stdout.end(); stderr.end();
   const rpc = JSON.parse(output); const answer = JSON.parse(rpc.result.content[0].text);
   assert.equal(rpc.id, 1); if (outcome === 'success') assert.ok(answer.file); else assert.equal(fs.existsSync(s.output), false);

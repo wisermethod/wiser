@@ -105,7 +105,7 @@ test('hosted-first allows execution on an existing unlisted connection', async (
   const { gw, store, fake, initiate } = await fixture(t, { hostedFirst: true });
   await putActive(store, fake, REPOS);
   const execute = t.mock.method(fake.catalog, 'execute');
-  const result = await gw.callTool('execute', {
+  const result = await gw.callTool('execute_read', {
     action: 'github.repos.get', input: { owner: 'example-org', repo: 'example-repo' },
   });
   assert.equal(result.name, 'example-repo');

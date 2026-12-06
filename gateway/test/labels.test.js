@@ -70,13 +70,13 @@ function noProvider(f) {
 test('labels are optional on exactly five tool schemas and accept the published boundaries', async (t) => {
   const { gw } = await fixture(t);
   for (const tool of gw.listTools()) {
-    if (['execute', 'start_connect', 'connect_status', 'disconnect', 'standing_approvals'].includes(tool.name)) {
+    if (Object.hasOwn(tool.inputSchema.properties, 'label')) {
       const schema = tool.inputSchema.properties.label;
       assert.equal(schema.type, 'string');
       assert.equal(schema.pattern, pattern);
       assert.equal(typeof schema.description, 'string');
       assert.equal(tool.inputSchema.required.includes('label'), false);
-      const args = tool.name === 'execute' ? read : (tool.name === 'standing_approvals' ? { mode: 'list' } : key);
+      const args = tool.name.startsWith('execute_') ? read : tool.name.endsWith('_standing_approval') ? { root: 'Workspace', module: 'twenty.records' } : key;
       for (const label of ['a', '0', 'a-b', 'a--b', 'a'.repeat(32)]) {
         assert.equal(validateArgs(tool.name, { ...args, label }), null);
       }
@@ -90,7 +90,7 @@ test('labels are optional on exactly five tool schemas and accept the published 
 test('invalid labels stop before other validation, audit, store or provider activity', async (t) => {
   const f = await fixture(t);
   noProvider(f);
-  for (const tool of ['execute', 'start_connect', 'connect_status', 'disconnect']) {
+  for (const tool of ['execute_read', 'start_connect', 'connect_status', 'disconnect']) {
     for (const label of ['', null, undefined, 1, false, {}, [], 'Acme', '-acme', 'acme-', 'a_b', 'a b', 'a\n', 'a'.repeat(33)]) {
       assert.deepEqual(await f.gw.callTool(tool, { label }), {
         status: 'invalid_arguments', tool, field: 'label',
@@ -181,7 +181,7 @@ test('labelled activation binds both real Twenty modules with their declared met
   const listed = await f.gw.callTool('list_connections', {});
   assert.equal(listed.connections.filter((row) => row.label === 'acme').length, 2);
   for (const module of ['records', 'metadata']) {
-    const answer = await f.gw.callTool('execute', { action: `twenty.${module}.workspace`, label: 'acme', input: {} });
+    const answer = await f.gw.callTool('execute_read', { action: `twenty.${module}.workspace`, label: 'acme', input: {} });
     assert.equal(answer.subdomain, active.provider_account_id);
     assert.equal(f.calls.at(-1).providerAccountId, active.provider_account_id);
   }
@@ -264,7 +264,7 @@ test('execute selects only the named label or the unlabelled account', async (t)
   const beta = put(f, 'beta');
   f.fake.auth.listAccounts = async () => assert.fail('ACTIVE execute must not hydrate');
   for (const row of [acme, beta, old]) {
-    const result = await f.gw.callTool('execute', { ...read, ...(row.label === undefined ? {} : { label: row.label }) });
+    const result = await f.gw.callTool('execute_read', { ...read, ...(row.label === undefined ? {} : { label: row.label }) });
     assert.equal(result.subdomain, row.provider_account_id);
     assert.equal(f.calls.at(-1).providerAccountId, row.provider_account_id);
   }
@@ -278,7 +278,7 @@ test('execute with a missing or inactive label stops without provider calls or h
   for (const status of [null, 'INITIATED', 'EXPIRED', 'INACTIVE', 'FAILED', 'ABSENT']) {
     if (status) put(f, 'acme', { status });
     const before = f.store.listConnections();
-    assert.deepEqual(await f.gw.callTool('execute', { ...read, label: 'acme' }), {
+    assert.deepEqual(await f.gw.callTool('execute_read', { ...read, label: 'acme' }), {
       status: 'needs_connect', ...key, privilege: 'admin', label: 'acme',
     });
     assert.deepEqual(f.store.listConnections(), before);
@@ -291,8 +291,8 @@ test('execute and disconnect without a default refuse with sorted module labels 
   put(f, 'acme');
   put(f, 'other-module', { module: 'metadata' });
   noProvider(f);
-  for (const tool of ['execute', 'disconnect']) {
-    assert.deepEqual(await f.gw.callTool(tool, tool === 'execute' ? read : key), {
+  for (const tool of ['execute_read', 'disconnect']) {
+    assert.deepEqual(await f.gw.callTool(tool, tool === 'execute_read' ? read : key), {
       status: 'invalid_arguments', tool, field: 'label', labels: ['acme', 'zeta'],
     });
   }
@@ -305,7 +305,7 @@ test('unlabelled execute never adopts onto a toolkit that holds a labelled row',
     if (status) put(f, undefined, { status });
     f.fake.auth.listAccounts = async () => [{ id: 'adoptable-account', toolkit: 'CUSTOM_TWENTY', status: 'ACTIVE' }];
     const before = f.calls.length;
-    const result = await f.gw.callTool('execute', read);
+    const result = await f.gw.callTool('execute_read', read);
     assert.equal(result.status, 'needs_connect');
     assert.equal(f.calls.length, before);
     const row = f.store.getConnection(key);
@@ -318,7 +318,7 @@ test('unlabelled adoption still runs on a toolkit with no labelled row', async (
   const f = await fixture(t);
   f.fake.auth.listAccounts = async () => [{ id: 'adoptable-account', toolkit: 'CUSTOM_TWENTY', status: 'ACTIVE' }];
   f.fake.auth.setStatus('adoptable-account', 'ACTIVE');
-  const result = await f.gw.callTool('execute', read);
+  const result = await f.gw.callTool('execute_read', read);
   assert.equal(result.subdomain, 'adoptable-account');
   const row = f.store.getConnection(key);
   assert.equal(row.status, 'ACTIVE');
@@ -334,7 +334,7 @@ test('an account a label just let go of is never adopted into the unlabelled bin
   await f.gw.callTool('list_connections', {});
   assert.equal(f.store.getConnection(key), null);
   assert.equal(f.store.getConnection({ service: 'twenty', module: 'metadata' }), null);
-  const refused = await f.gw.callTool('execute', read);
+  const refused = await f.gw.callTool('execute_read', read);
   assert.equal(refused.status, 'invalid_arguments');
   assert.deepEqual(refused.labels, ['acme']);
 });
@@ -346,7 +346,7 @@ test('hydration never adopts an account held by any labelled row or refreshes a 
   f.fake.auth.listAccounts = async () => [{ id: held.provider_account_id, toolkit: 'CUSTOM_TWENTY', status: 'ACTIVE' }];
   await f.gw.hydrateFromProvider();
   assert.deepEqual(f.store.listConnections(), [held, stale]);
-  assert.equal((await f.gw.callTool('execute', read)).status, 'needs_connect');
+  assert.equal((await f.gw.callTool('execute_read', read)).status, 'needs_connect');
   assert.deepEqual(f.store.listConnections(), [held, stale]);
   f.store.deleteConnection(key);
   assert.equal((await f.gw.callTool('connect_status', key)).status, 'needs_connect');
@@ -369,22 +369,22 @@ test('execute confirmation binds label even when the account and input are ident
   const acme = put(f, 'acme');
   put(f, 'beta', { provider_account_id: acme.provider_account_id });
   put(f, undefined, { provider_account_id: acme.provider_account_id });
-  const stop = await f.gw.callTool('execute', { ...write, label: 'acme' });
+  const stop = await f.gw.callTool('execute_write', { ...write, label: 'acme' });
   assert.equal(stop.status, 'needs_confirmation');
   assert.equal(stop.label, 'acme');
   assert.equal(f.gw.pendingConfirmations.has(confirmationDigest([
     'execute', write.action, write.input, acme.provider_account_id, 'acme',
   ])), true);
   for (const label of ['beta', undefined]) {
-    const result = await f.gw.callTool('execute', { ...write, confirm: true, ...(label === undefined ? {} : { label }) });
+    const result = await f.gw.callTool('execute_write', { ...write, confirm: true, ...(label === undefined ? {} : { label }) });
     assert.equal(result.status, 'needs_confirmation');
     assert.equal(result.reason, 'unmatched_confirm');
     assert.equal(result.label, label ?? null);
   }
   assert.equal(f.calls.length, 0);
-  assert.deepEqual(await f.gw.callTool('execute', { ...write, label: 'acme', confirm: true }), { id: 'record-1' });
+  assert.deepEqual(await f.gw.callTool('execute_write', { ...write, label: 'acme', confirm: true }), { id: 'record-1' });
   assert.equal(f.calls.length, 1);
-  assert.equal((await f.gw.callTool('execute', { ...write, label: 'acme', confirm: true })).reason, 'unmatched_confirm');
+  assert.equal((await f.gw.callTool('execute_write', { ...write, label: 'acme', confirm: true })).reason, 'unmatched_confirm');
 });
 
 test('once confirmations are scoped to the labelled account', async (t) => {
@@ -395,11 +395,11 @@ test('once confirmations are scoped to the labelled account', async (t) => {
   f.gw.connectors = [{ ...twenty, manifest }];
   put(f, 'acme');
   put(f, 'beta');
-  await f.gw.callTool('execute', { ...write, label: 'acme' });
-  assert.deepEqual(await f.gw.callTool('execute', { ...write, label: 'acme', confirm: true }), { id: 'record-1' });
-  assert.equal((await f.gw.callTool('execute', { ...write, label: 'beta' })).status, 'needs_confirmation');
+  await f.gw.callTool('execute_write', { ...write, label: 'acme' });
+  assert.deepEqual(await f.gw.callTool('execute_write', { ...write, label: 'acme', confirm: true }), { id: 'record-1' });
+  assert.equal((await f.gw.callTool('execute_write', { ...write, label: 'beta' })).status, 'needs_confirmation');
   put(f, 'acme', { provider_account_id: 'new-account' });
-  assert.equal((await f.gw.callTool('execute', { ...write, label: 'acme' })).status, 'needs_confirmation');
+  assert.equal((await f.gw.callTool('execute_write', { ...write, label: 'acme' })).status, 'needs_confirmation');
 });
 
 test('execute auth refusals refresh only the selected label and carry it on needs_connect', async (t) => {
@@ -409,7 +409,7 @@ test('execute auth refusals refresh only the selected label and carry it on need
   const acme = put(f, 'acme');
   f.fake.auth.setStatus(acme.provider_account_id, 'EXPIRED');
   f.fake.auth.proxy = async () => ({ status: 401, error: { code: 'vendor_error', endpoint: '/metadata', method: 'POST' } });
-  const result = await f.gw.callTool('execute', { ...read, label: 'acme' });
+  const result = await f.gw.callTool('execute_read', { ...read, label: 'acme' });
   assert.deepEqual(result, { status: 'needs_connect', ...key, privilege: 'admin', provider_status: 'EXPIRED', reason: 'refused_by_provider', label: 'acme' });
   assert.equal(f.store.getConnection({ ...key, label: 'acme' }).status, 'EXPIRED');
   assert.deepEqual(f.store.getConnection(key), old);
@@ -499,7 +499,7 @@ test('every audited operation records its label or null, including stops', async
   for (const label of ['acme', undefined]) {
     const connection = await connect(f, label);
     const labelled = label === undefined ? {} : { label };
-    await f.gw.callTool('execute', { ...write, ...labelled });
+    await f.gw.callTool('execute_write', { ...write, ...labelled });
     await f.gw.callTool('disconnect', { ...key, ...labelled });
     const lines = readFileSync(f.audit.file, 'utf8').trim().split('\n').map(JSON.parse);
     const recent = lines.slice(-4);
@@ -507,7 +507,7 @@ test('every audited operation records its label or null, including stops', async
     assert.equal(recent.every((row) => Object.hasOwn(row, 'label') && row.label === (label ?? null)), true);
     assert.equal(recent[2].provider_account_id, connection.provider_account_id);
   }
-  await f.gw.callTool('execute', { ...read, label: 'missing' });
+  await f.gw.callTool('execute_read', { ...read, label: 'missing' });
   const last = JSON.parse(readFileSync(f.audit.file, 'utf8').trim().split('\n').at(-1));
   assert.equal(last.label, 'missing');
   assert.equal(last.status, 'needs_connect');
@@ -549,7 +549,7 @@ test('a label on a local-file module is refused on every tool that takes one', a
   const f = await fixture(t);
   noProvider(f);
   for (const [tool, args] of [
-    ['execute', { action: 'usebouncer.verify.credits', input: {} }],
+    ['execute_read', { action: 'usebouncer.verify.credits', input: {} }],
     ['connect_status', { service: 'usebouncer', module: 'verify' }],
     ['disconnect', { service: 'usebouncer', module: 'verify' }],
   ]) {

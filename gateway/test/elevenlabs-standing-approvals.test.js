@@ -44,7 +44,12 @@ async function fixture(t) {
   return f;
 }
 
-const tool = (f, args) => f.gw.callTool('standing_approvals', args);
+const tool = (f, { mode, ...args }) => f.gw.callTool({
+  propose: 'propose_standing_approval',
+  grant: 'grant_standing_approval',
+  list: 'list_standing_approvals',
+  revoke: 'revoke_standing_approval',
+}[mode], args);
 
 test('ElevenLabs speech proposal renders the exact heightened pay warning and seven-day expiry', async (t) => {
   const f = await fixture(t);
@@ -92,7 +97,7 @@ test('a granted ElevenLabs speech approval runs root-scoped scenes without a sto
 
   const scenes = ['A short line.', 'a'.repeat(2252), '𐐀'.repeat(5000)];
   for (const text of scenes) {
-    const result = await f.gw.callTool('execute', {
+    const result = await f.gw.callTool('execute_write', {
       action: ACTION, root: saved.root, input: { text, voice_id: 'voice_fake', model_id: 'eleven_v4' },
     });
     assert.equal(result.status, undefined);
@@ -103,7 +108,7 @@ test('a granted ElevenLabs speech approval runs root-scoped scenes without a sto
     assert.equal(f.gw.confirmedOnce.size, 0);
   }
   assert.equal(f.calls.length, scenes.length);
-  const stop = await f.gw.callTool('execute', {
+  const stop = await f.gw.callTool('execute_write', {
     action: ACTION, input: { text: scenes.at(-1), voice_id: 'voice_fake', model_id: 'eleven_v4' },
   });
   assert.equal(stop.status, 'needs_confirmation');

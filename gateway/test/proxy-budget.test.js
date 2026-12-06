@@ -189,7 +189,7 @@ test('gateway capability refusal is sanitized and preserves policy, grant, input
   assert.equal(measurements, 0); assert.equal(sent, 0);
   assert.deepEqual(await confirmCall(f.gw, { action: 'budget-fixture.items.confirmed' }), UNSUPPORTED);
   assert.equal(measurements, 1); assert.equal(sent, 0);
-  assert.deepEqual(await f.gw.callTool('execute', { action: 'budget-fixture.items.run' }), UNSUPPORTED);
+  assert.deepEqual(await f.gw.callTool('execute_write', { action: 'budget-fixture.items.run' }), UNSUPPORTED);
   f.gw.policy = { decide: () => ({ effect: 'deny', rule: { effect: 'deny' } }) };
   assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run' })).status, 'denied');
   assert.equal(measurements, 2); assert.equal(sent, 0);

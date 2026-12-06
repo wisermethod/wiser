@@ -3,7 +3,7 @@ name: SEO Assets
 type: skill
 category: seo
 description: Produce the ready-to-use artifacts a site's decided search changes need, each built from evidence pulled for it, held to its own standards, and handed over as files with placement and verification instructions.
-version: 0.14.1
+version: 0.14.2
 memory:
   - voice
   - about
@@ -27,7 +27,7 @@ One artifact set for one site: every artifact carrying what its row in The Artif
 
 `<site>` names the site's origin, and its local folder where one is available. Load that folder's `AGENTS.md` after the owning chain when it has one; local Provides bindings overlay the owning root under the constitution's Workspace Model. Missing or unavailable local keys fall back to the owning root, with that fallback named. No local folder is required for a handover.
 
-Which property, and which account reaches it, are inputs too. Access is through the gateway's `google` / `search-console` and `google` / `analytics` grants. These are two grants; one never serves both. Where more than one account could reach the property, ask. Availability is what `execute` returns, never a credential file.
+Which property, and which account reaches it, are inputs too. Access is through the gateway's `google` / `search-console` and `google` / `analytics` grants. These are two grants; one never serves both. Where more than one account could reach the property, ask. Availability is what `execute_read` returns, never a credential file.
 
 Two abstract keys are requested and both are optional, bound per the constitution's Workspace Model. `voice` shapes the copy in any artifact a visitor will read; unbound, or bound to a file the constitution's Workspace Model counts as unavailable, say so and write plainly rather than adopting a voice. `about` supplies the entity facts an `llms.txt` and an organization markup block state: legal or brand name, what the organization does, who it is for, and when it started. Unbound, counted unavailable by that same rule, or where the site is not the owning root's own, those facts come from the site and its own public profiles and carry their source per `standards/conventions.md`.
 
@@ -88,7 +88,7 @@ The constraints under each, where losing one costs something on a live site:
 
 Costs, billed calls and readiness are `experts/Webmaster/seo-readings.md`'s.
 
-All seven account reads use the gateway's `execute` tool and are `confirmation: none`. They return catalog objects, not files; this skill saves them for the tools below. Analytics `date_ranges` entries use `{ startDate, endDate }`; metrics and dimensions use `{ name }`. Keyword research comes from `connectors/dataforseo/` and site crawling from `tools/site-crawl/`; these account reads supply neither and are not the route to them. DataForSEO reads are billed, follow `experts/Webmaster/seo-readings.md` Paid calls, and their cost travels with the artifact's evidence.
+All seven account reads use the gateway's `execute_read` tool and are `confirmation: none`. They return catalog objects, not files; this skill saves them for the tools below. Analytics `date_ranges` entries use `{ startDate, endDate }`; metrics and dimensions use `{ name }`. Keyword research comes from `connectors/dataforseo/` and site crawling from `tools/site-crawl/`; these account reads supply neither and are not the route to them. DataForSEO reads are billed, follow `experts/Webmaster/seo-readings.md` Paid calls, and their cost travels with the artifact's evidence.
 
 What each hand-off needs to be right:
 

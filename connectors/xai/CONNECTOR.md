@@ -16,7 +16,7 @@ Added 2026-10-20. Verified through fake-provider gateway tests, schema agreement
 
 ## Reaching it
 
-Invoke through the gateway's `execute` tool, by action id. Every action rejects undeclared input keys. Every action uses proxy execution, without token unwrapping or a catalog fallback.
+The action's kind chooses `execute_read`, `execute_write` or `execute_destructive`. Both `search_actions` and `describe_action` name the tool. Every action rejects undeclared input keys. Every action uses proxy execution, without token unwrapping or a catalog fallback.
 
 | Action id | Input | Risk | Confirmation |
 |-----------|-------|------|--------------|

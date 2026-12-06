@@ -268,7 +268,7 @@ async function toolAnswer(gateway) {
   const output = new Promise((resolve) => stdout.once('data', (chunk) => resolve(JSON.parse(chunk.toString()))));
   const rl = runStdio({ gateway, version: 'test', stdin, stdout, stderr });
   stdin.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
-    name: 'execute', arguments: { action: 'header-fixture.upload.start' },
+    name: 'execute_read', arguments: { action: 'header-fixture.upload.start' },
   } }) + '\n');
   try { return { answer: await output, stderr: errors }; } finally { rl.close(); }
 }

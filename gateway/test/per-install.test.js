@@ -104,7 +104,7 @@ test('a hosted resolver can supply the address and is read only on start_connect
   assert.equal((await hosted.callTool('start_connect', { service: SERVICE, module: 'records', label: 'alpha' })).install_origin, ORIGIN);
   fake.auth.setStatus(row().provider_account_id, 'ACTIVE');
   assert.equal((await hosted.callTool('connect_status', { service: SERVICE, module: 'records', label: 'alpha' })).status, 'connected');
-  await hosted.callTool('execute', { action: SERVICE + '.records.ping', label: 'alpha', input: {} });
+  await hosted.callTool('execute_read', { action: SERVICE + '.records.ping', label: 'alpha', input: {} });
   await hosted.callTool('list_connections');
   assert.deepEqual(calls, [[SERVICE, 'alpha']]);
 });
@@ -202,7 +202,7 @@ test('ACTIVE status preserves the slug and account, blocks re-pointing and keeps
   assert.equal(initiation.mock.callCount(), 1);
   assert.deepEqual(store.listConnections(), before);
   const proxy = t.mock.method(fake.auth, 'proxy');
-  const result = await gw.callTool('execute', { action: SERVICE + '.records.ping', label: 'alpha', input: {} });
+  const result = await gw.callTool('execute_read', { action: SERVICE + '.records.ping', label: 'alpha', input: {} });
   assert.deepEqual(result, {});
   assert.equal(proxy.mock.calls[0].arguments[0].providerAccountId, active.provider_account_id);
 });
@@ -339,7 +339,7 @@ test('execute, connect_status and disconnect require labels even with a legacy u
   const proxy = t.mock.method(fake.auth, 'proxy');
   const status = t.mock.method(fake.auth, 'status');
   for (const [tool, input] of [
-    ['execute', { action: SERVICE + '.records.ping', input: {} }],
+    ['execute_read', { action: SERVICE + '.records.ping', input: {} }],
     ['connect_status', { service: SERVICE, module: 'records' }],
     ['disconnect', { service: SERVICE, module: 'records' }],
   ]) {

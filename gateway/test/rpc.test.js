@@ -45,7 +45,7 @@ test('pickProtocolVersion echoes a known version and defaults otherwise', () => 
   assert.equal(pickProtocolVersion('nope'), '2025-06-18');
 });
 
-test('rpc round trip initialize -> tools/list -> tools/call execute', async () => {
+test('rpc round trip initialize -> tools/list -> tools/call execute_read', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'github', module: 'repos', privilege: 'write' });
   const handle = createRpcHandler({ gateway: gw, version: '0.1.0' });
@@ -73,31 +73,37 @@ test('rpc round trip initialize -> tools/list -> tools/call execute', async () =
     method: 'tools/list',
   }));
   const names = listed.result.tools.map((t) => t.name);
-  // Eight since 2026-10-22, when `standing_approvals` joined; `disconnect` is the first tool that removes anything.
   assert.deepEqual(names, [
-    'execute',
-    'start_connect',
-    'connect_status',
-    'disconnect',
-    'standing_approvals',
-    'list_connections',
-    'search_actions',
-    'describe_action',
+    'execute_read', 'execute_write', 'execute_destructive', 'search_actions', 'describe_action',
+    'start_connect', 'connect_status', 'disconnect', 'list_connections',
+    'propose_standing_approval', 'grant_standing_approval', 'list_standing_approvals', 'revoke_standing_approval',
   ]);
-  const disconnectTool = listed.result.tools.find((t) => t.name === 'disconnect');
-  assert.equal(disconnectTool.annotations.destructiveHint, true);
-  assert.equal(disconnectTool.annotations.readOnlyHint, false);
-  const execTool = listed.result.tools.find((t) => t.name === 'execute');
-  assert.equal(execTool.annotations.destructiveHint, true);
-  const listTool = listed.result.tools.find((t) => t.name === 'list_connections');
-  assert.equal(listTool.annotations.readOnlyHint, true);
+  assert.ok(listed.result.tools.every((tool) => typeof tool.title === 'string' && tool.title.length > 0));
+  const hints = Object.fromEntries(listed.result.tools.map(({ name, annotations }) => [
+    name, [annotations.readOnlyHint, annotations.openWorldHint, annotations.destructiveHint],
+  ]));
+  assert.deepEqual(hints, {
+    execute_read: [true, true, false],
+    execute_write: [false, true, false],
+    execute_destructive: [false, true, true],
+    search_actions: [true, false, false],
+    describe_action: [true, false, false],
+    start_connect: [false, true, true],
+    connect_status: [false, true, true],
+    disconnect: [false, true, true],
+    list_connections: [false, true, true],
+    propose_standing_approval: [false, false, false],
+    grant_standing_approval: [false, false, false],
+    list_standing_approvals: [true, false, false],
+    revoke_standing_approval: [false, false, true],
+  });
 
   const called = await handle(JSON.stringify({
     jsonrpc: '2.0',
     id: 3,
     method: 'tools/call',
     params: {
-      name: 'execute',
+      name: 'execute_read',
       arguments: { action: 'github.repos.get', input: { owner: 'example-org', repo: 'example-repo' } },
     },
   }));
@@ -129,9 +135,9 @@ test('rpc serializes an undefined tool result as the string null', async () => {
     async callTool(...args) { calls.push(args); return undefined; },
   }, version: '0.1.0' });
   const reply = await handle(JSON.stringify({
-    jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'execute', arguments: {} },
+    jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'execute_read', arguments: {} },
   }));
-  assert.deepEqual(calls, [['execute', {}]]);
+  assert.deepEqual(calls, [['execute_read', {}]]);
   assert.deepEqual(reply.result, { content: [{ type: 'text', text: 'null' }], isError: false });
   assert.equal(typeof reply.result.content[0].text, 'string');
   assert.equal(JSON.parse(JSON.stringify(reply)).result.content[0].text, 'null');
