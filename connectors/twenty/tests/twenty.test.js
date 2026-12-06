@@ -135,7 +135,7 @@ test('records.list sends GET /rest/people?limit=20 and returns the invented page
     totalCount: 1,
   };
   fixture.reply(page);
-  const result = await fixture.gw.execute({ action: 'twenty.records.list', input: { object: 'people' } });
+  const result = await fixture.gw.execute({ action: 'twenty.records.list', input: { object: 'people' } }, 'execute_read');
   assert.deepEqual(result, page);
   noLeak(result);
   assert.equal(fixture.calls.length, 1);
@@ -150,7 +150,7 @@ test('records.list encodes starting_after and keeps a supplied limit', async () 
   const result = await fixture.gw.execute({
     action: 'twenty.records.list',
     input: { object: 'people', limit: 15, cursor: 'ab+c/d=e_f' },
-  });
+  }, 'execute_read');
   assert.equal(result.pageInfo.hasNextPage, true);
   noLeak(result);
   assert.equal(fixture.calls[0].endpoint, '/rest/people?limit=15&starting_after=ab%2Bc%2Fd%3De_f');
@@ -167,7 +167,7 @@ test('records.list and records.count resolve the seven CRM singulars and accept 
     for (const object of [singular, plural]) {
       for (const [action, limit] of [['list', 20], ['count', 1]]) {
         fixture.calls.length = 0;
-        const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object } });
+        const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object } }, 'execute_read');
         assert.deepEqual(result, { totalCount: 0 }, `${action} ${object}`);
         noLeak(result);
         assert.equal(fixture.calls.length, 1, `${action} ${object}`);
@@ -193,7 +193,7 @@ test('records.list and records.count resolve a custom singular or plural by one 
         }
         return { status: 200, data: { totalCount: 3 }, headers: PLANTED };
       };
-      const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object } });
+      const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object } }, 'execute_read');
       assert.deepEqual(result, { totalCount: 3 });
       noLeak(result);
       assert.equal(fixture.calls.length, 2);
@@ -225,7 +225,7 @@ test('custom name resolution refuses unknown, incomplete, unsafe and malformed a
     ]) {
       fixture.calls.length = 0;
       fixture.reply({ data: { objects } });
-      const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object: 'invention' } });
+      const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object: 'invention' } }, 'execute_read');
       assert.deepEqual(result, expected);
       noLeak(result);
       assert.equal(fixture.calls.length, 1);
@@ -239,7 +239,7 @@ test('custom name resolution returns a GraphQL failure as it is', async () => {
   fixture.reply({ errors: [{ message: 'Metadata is unavailable', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] });
   for (const action of ['list', 'count']) {
     fixture.calls.length = 0;
-    const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object: 'invention' } });
+    const result = await fixture.gw.execute({ action: `twenty.records.${action}`, input: { object: 'invention' } }, 'execute_read');
     assert.deepEqual(result, {
       status: 'vendor_error', http_status: 200, endpoint: '/metadata', method: 'POST',
       code: 'INTERNAL_SERVER_ERROR', message: 'Metadata is unavailable',
@@ -261,7 +261,7 @@ test('records.list validates custom name inputs before any metadata read', async
     [{ object: 'bad/name' }, 'object'],
     [{ object: 'invention', undeclared: true }, 'undeclared'],
   ]) {
-    const result = await fixture.gw.execute({ action: 'twenty.records.list', input });
+    const result = await fixture.gw.execute({ action: 'twenty.records.list', input }, 'execute_read');
     assert.deepEqual(result, { status: 'invalid_arguments', field });
     assert.deepEqual(await modules.records.list(input, ctx), { status: 'invalid_arguments', field });
     assert.equal(fixture.calls.length, 0);
@@ -278,7 +278,7 @@ test('records.list refuses a limit outside 1 to 60 and a bad cursor', async () =
     { object: 'people', limit: 61 },
     { object: 'people', cursor: 'has space' },
   ]) {
-    const result = await fixture.gw.execute({ action: 'twenty.records.list', input });
+    const result = await fixture.gw.execute({ action: 'twenty.records.list', input }, 'execute_read');
     assert.equal(result.status, 'invalid_arguments', JSON.stringify(input));
   }
 });
@@ -291,7 +291,7 @@ test('records.create stops for confirmation and then sends createPerson variable
     return { status: 200, data: { data: { createPerson: { id: 'rec-new' } } }, headers: PLANTED };
   };
   const input = { object: 'person', data: { name: 'Invented Name' } };
-  const stopped = await fixture.gw.execute({ action: 'twenty.records.create', input });
+  const stopped = await fixture.gw.execute({ action: 'twenty.records.create', input }, 'execute_write');
   assert.equal(stopped.status, 'needs_confirmation');
   assert.equal(stopped.confirmation, 'always');
   assert.equal(calls, 0);
@@ -322,7 +322,7 @@ test('records.update stops for confirmation and then sends updateOpportunity var
     data: { stage: 'RESEARCH_CALL_BOOKED', pointOfContactId: '33333333-3333-4333-8333-333333333333', companyId: '22222222-2222-4222-8222-222222222222' },
   };
   fixture.reply({ data: { updateOpportunity: { id: OBJECT_ID, other: 'planted' } } });
-  const stopped = await fixture.gw.execute({ action: 'twenty.records.update', input });
+  const stopped = await fixture.gw.execute({ action: 'twenty.records.update', input }, 'execute_destructive');
   assert.equal(stopped.status, 'needs_confirmation');
   assert.equal(stopped.confirmation, 'always');
   assert.equal(fixture.calls.length, 0);
@@ -338,7 +338,7 @@ test('records.update stops for confirmation and then sends updateOpportunity var
   for (const value of [input.id, ...Object.values(input.data)]) assert.equal(query.includes(value), false);
   assert.deepEqual(variables, { id: input.id, data: input.data });
 
-  const again = await fixture.gw.execute({ action: 'twenty.records.update', input });
+  const again = await fixture.gw.execute({ action: 'twenty.records.update', input }, 'execute_destructive');
   assert.equal(again.status, 'needs_confirmation');
   assert.equal(fixture.calls.length, 1);
 });
@@ -415,7 +415,7 @@ test('records.create refuses each system object at the gateway and in the module
     },
   };
   for (const object of SYSTEM_OBJECTS) {
-    const refused = await fixture.gw.execute({ action: 'twenty.records.create', input: { object, data: {} } });
+    const refused = await fixture.gw.execute({ action: 'twenty.records.create', input: { object, data: {} } }, 'execute_write');
     assert.equal(refused.status, 'invalid_arguments', object);
     assert.deepEqual(await modules.records.create({ object, data: {} }, ctx), { status: 'invalid_arguments', field: 'object' }, object);
   }
@@ -431,7 +431,7 @@ test('records.update refuses each system object at the gateway and in the module
   const ctx = { proxy: async () => { throw new Error('a system object reached the module transport'); } };
   for (const object of SYSTEM_OBJECTS) {
     const input = { object, id: OBJECT_ID, data: {} };
-    const refused = await fixture.gw.execute({ action: 'twenty.records.update', input });
+    const refused = await fixture.gw.execute({ action: 'twenty.records.update', input }, 'execute_destructive');
     assert.deepEqual(refused, { status: 'invalid_arguments', field: 'object' }, object);
     assert.deepEqual(await modules.records.update(input, ctx), { status: 'invalid_arguments', field: 'object' }, object);
     assert.equal(fixture.calls.length, 0);
@@ -521,7 +521,7 @@ test('GraphQL messages omit credentials, empty text and non-strings', async () =
     `${'a'.repeat(310)} Bearer planted`, '', ' \u0000\t\n\u001f\u007f ', null, 123, {},
   ]) {
     fixture.reply({ errors: [{ message, extensions: { code: 'FORBIDDEN' } }] });
-    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} });
+    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} }, 'execute_read');
     assert.deepEqual(result, {
       status: 'vendor_error', http_status: 200, endpoint: '/metadata', method: 'POST', code: 'FORBIDDEN',
     });
@@ -538,7 +538,7 @@ test('GraphQL messages replace every control character, trim and cap at 300 code
     [` \tCannot${controls}query\nfield\r `, `Cannot${' '.repeat(33)}query field`],
   ]) {
     fixture.reply({ errors: [{ message, extensions: { code: 'GRAPHQL_VALIDATION_FAILED' } }] });
-    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} });
+    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} }, 'execute_read');
     assert.deepEqual(result, {
       status: 'vendor_error', http_status: 200, endpoint: '/metadata', method: 'POST',
       code: 'GRAPHQL_VALIDATION_FAILED', message: expected,
@@ -559,7 +559,7 @@ test('a REST failure keeps the gateway status and drops the body', async () => {
       data: { message: 'leak-rest-body' },
     },
   });
-  const result = await fixture.gw.execute({ action: 'twenty.records.list', input: { object: 'people' } });
+  const result = await fixture.gw.execute({ action: 'twenty.records.list', input: { object: 'people' } }, 'execute_read');
   assert.deepEqual(result, {
     status: 'vendor_error',
     http_status: 404,
@@ -605,7 +605,7 @@ test('list_objects returns the invented objects', async () => {
       },
     },
   });
-  const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} });
+  const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} }, 'execute_read');
   assert.deepEqual(result, {
     objects: [
       {
@@ -906,19 +906,19 @@ test('published schema refusals happen at the gateway boundary', async () => {
     { object: 12345 },
     {},
   ]) {
-    const refused = await fixture.gw.execute({ action: 'twenty.records.list', input });
+    const refused = await fixture.gw.execute({ action: 'twenty.records.list', input }, 'execute_read');
     assert.equal(refused.status, 'invalid_arguments', JSON.stringify(input));
   }
   for (const input of [null, [], 'example', 1]) {
     assert.deepEqual(
-      await fixture.gw.execute({ action: 'twenty.records.list', input }),
+      await fixture.gw.execute({ action: 'twenty.records.list', input }, 'execute_read'),
       { status: 'invalid_arguments', field: 'input' },
     );
   }
   const write = await fixture.gw.execute({
     action: 'twenty.records.create',
     input: { object: 'person', data: { name: 'Invented Name' }, undeclared: 'example' },
-  });
+  }, 'execute_write');
   assert.equal(write.status, 'invalid_arguments');
   assert.notEqual(write.status, 'needs_confirmation');
 });
@@ -958,7 +958,7 @@ test('records.count asks for one record and returns totalCount alone', async () 
     pageInfo: { hasNextPage: true, endCursor: 'cur-1' },
     totalCount: 42,
   });
-  const result = await fixture.gw.execute({ action: 'twenty.records.count', input: { object: 'people' } });
+  const result = await fixture.gw.execute({ action: 'twenty.records.count', input: { object: 'people' } }, 'execute_read');
   assert.deepEqual(result, { totalCount: 42 });
   assert.equal(JSON.stringify(result).includes('Invented Person'), false);
   assert.equal(fixture.calls.length, 1);
@@ -969,7 +969,7 @@ test('records.count asks for one record and returns totalCount alone', async () 
 test('records.count fails when the answer carries no whole totalCount', async () => {
   const fixture = await connected(allowTwenty);
   fixture.reply({ data: { people: [] }, totalCount: 'many' });
-  const result = await fixture.gw.execute({ action: 'twenty.records.count', input: { object: 'people' } });
+  const result = await fixture.gw.execute({ action: 'twenty.records.count', input: { object: 'people' } }, 'execute_read');
   assert.equal(result.status, 'vendor_error');
   assert.equal(JSON.stringify(result).includes('many'), false);
 });
@@ -978,7 +978,7 @@ test('workspace is read on each module and names the key\'s workspace', async ()
   for (const action of ['twenty.records.workspace', 'twenty.metadata.workspace']) {
     const fixture = await connected(allowTwenty);
     fixture.reply({ data: { currentWorkspace: { id: '22222222-2222-4222-8222-222222222222', subdomain: 'acme', displayName: 'Acme', inviteHash: 'not-returned' } } });
-    const result = await fixture.gw.execute({ action, input: {} });
+    const result = await fixture.gw.execute({ action, input: {} }, 'execute_read');
     assert.deepEqual(result, { id: '22222222-2222-4222-8222-222222222222', subdomain: 'acme', displayName: 'Acme' });
     assert.equal(fixture.calls[0].method, 'POST');
     assert.equal(fixture.calls[0].endpoint, '/metadata');
@@ -989,7 +989,7 @@ test('workspace is read on each module and names the key\'s workspace', async ()
 test('workspace fails on an answer with no usable id', async () => {
   const fixture = await connected(allowTwenty);
   fixture.reply({ data: { currentWorkspace: { id: 'not an id!', subdomain: 'acme' } } });
-  const result = await fixture.gw.execute({ action: 'twenty.metadata.workspace', input: {} });
+  const result = await fixture.gw.execute({ action: 'twenty.metadata.workspace', input: {} }, 'execute_read');
   assert.equal(result.status, 'vendor_error');
 });
 
@@ -1033,7 +1033,7 @@ test('list_objects refuses a partial inventory as RESULT_INCOMPLETE', async () =
         fields: { pageInfo: { hasNextPage: fieldsMore }, edges: [{ node: { id: 'fld-1', name: 'name', label: 'Name', type: 'FULL_NAME', isSystem: false, isActive: true, options: null } }] },
       } }],
     } } });
-    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} });
+    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} }, 'execute_read');
     assert.equal(result.status, 'vendor_error');
     assert.equal(result.code, 'RESULT_INCOMPLETE');
     assert.match(fixture.calls[0].body.query, /pageInfo \{ hasNextPage \}/);
@@ -1107,7 +1107,7 @@ test('GraphQL messages omit a credential word split by a control character, and 
     'password planted', 'passwd planted', 'credential planted',
   ]) {
     fixture.reply({ errors: [{ message, extensions: { code: 'BAD_USER_INPUT' } }] });
-    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} });
+    const result = await fixture.gw.execute({ action: 'twenty.metadata.list_objects', input: {} }, 'execute_read');
     assert.deepEqual(result, {
       status: 'vendor_error', http_status: 200, endpoint: '/metadata', method: 'POST', code: 'BAD_USER_INPUT',
     }, JSON.stringify(message));

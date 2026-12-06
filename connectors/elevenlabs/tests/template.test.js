@@ -100,8 +100,8 @@ test('published schemas are applied at the gateway boundary for all five actions
     }
     if (Object.hasOwn(base, 'voice_id')) for (const id of ['', 'a/b', '../x', 'a'.repeat(129), 'not a voice']) cases.push({ ...base, voice_id: id });
     if (module === 'speech') for (const model of ['unknown', 'eleven_dialogue', '']) cases.push({ ...base, model_id: model });
-    for (const input of cases) assert.equal((await f.gw.execute({ action: action(module, name), input })).status, 'invalid_arguments');
-    for (const input of [null, [], 'example', 1]) assert.deepEqual(await f.gw.execute({ action: action(module, name), input }), { status: 'invalid_arguments', field: 'input' });
+    for (const input of cases) assert.equal((await f.gw.execute({ action: action(module, name), input }, f.gw.describeAction(action(module, name)).tool)).status, 'invalid_arguments');
+    for (const input of [null, [], 'example', 1]) assert.deepEqual(await f.gw.execute({ action: action(module, name), input }, f.gw.describeAction(action(module, name)).tool), { status: 'invalid_arguments', field: 'input' });
   }
   assert.equal(f.calls.length, 0);
 });
@@ -154,12 +154,12 @@ test('missing grants stop every action; file-output host refusal precedes grant/
   const f = await setup(t);
   const unbound = await createTestGateway({ home: join(f.home, 'unbound'), outputsDir: join(f.home, 'unbound', 'outputs') });
   for (const [module, name, input] of [['speech', 'synthesize', speech()], ['voices', 'list', {}], ['voices', 'add', { name: 'Clone', path: f.file }], ['voices', 'delete', { voice_id: 'x' }], ['models', 'list', {}]]) {
-    assert.equal((await unbound.gw.execute({ action: action(module, name), input })).status, 'needs_connect');
+    assert.equal((await unbound.gw.execute({ action: action(module, name), input }, unbound.gw.describeAction(action(module, name)).tool)).status, 'needs_connect');
   }
   const hosted = await createTestGateway({ home: join(f.home, 'shared'), outputsDir: undefined });
   hosted.store.getConnection = () => assert.fail('hosted speech read connection');
   hosted.fake.auth.proxy = () => assert.fail('hosted speech reached provider');
-  assert.equal((await hosted.gw.execute({ action: action('speech', 'synthesize'), input: speech() })).status, 'local_only');
+  assert.equal((await hosted.gw.execute({ action: action('speech', 'synthesize'), input: speech() }, 'execute_write')).status, 'local_only');
 });
 
 test('every write requires matched single-use approval, and lists run without one', async (t) => {
@@ -170,30 +170,31 @@ test('every write requires matched single-use approval, and lists run without on
     ['voices', 'delete', { voice_id: 'fake_voice' }, [{ voice_id: 'other' }]],
   ]) {
     const call = { action: action(module, name), input };
+    const tool = f.gw.describeAction(call.action).tool;
     let before = f.calls.length;
-    assert.equal((await f.gw.execute({ ...call, confirm: true })).status, 'needs_confirmation');
+    assert.equal((await f.gw.execute({ ...call, confirm: true }, tool)).status, 'needs_confirmation');
     assert.equal(f.calls.length, before);
-    assert.equal((await f.gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await f.gw.execute(call, tool)).status, 'needs_confirmation');
     for (const mutation of mutations) {
-      assert.equal((await f.gw.execute({ ...call, input: { ...input, ...mutation }, confirm: true })).status, 'needs_confirmation');
+      assert.equal((await f.gw.execute({ ...call, input: { ...input, ...mutation }, confirm: true }, tool)).status, 'needs_confirmation');
       assert.equal(f.calls.length, before);
     }
-    await f.gw.execute(call);
-    const got = await f.gw.execute({ ...call, confirm: true });
+    await f.gw.execute(call, tool);
+    const got = await f.gw.execute({ ...call, confirm: true }, tool);
     assert.notEqual(got.status, 'needs_confirmation');
     assert.equal(f.calls.length, before + 1);
-    assert.equal((await f.gw.execute({ ...call, confirm: true })).status, 'needs_confirmation');
+    assert.equal((await f.gw.execute({ ...call, confirm: true }, tool)).status, 'needs_confirmation');
     assert.equal(f.calls.length, before + 1);
-    await f.gw.execute(call);
+    await f.gw.execute(call, tool);
     const row = await f.store.getConnection({ service: 'elevenlabs', module });
     const rebound = `fake-rebound-${module}-${name}`;
     await f.store.putConnection({ ...row, provider_account_id: rebound });
     f.fake.auth.setStatus(rebound, 'ACTIVE');
-    assert.equal((await f.gw.execute({ ...call, confirm: true })).status, 'needs_confirmation');
+    assert.equal((await f.gw.execute({ ...call, confirm: true }, tool)).status, 'needs_confirmation');
     assert.equal(f.calls.length, before + 1);
   }
-  assert.deepEqual(await f.gw.execute({ action: action('voices', 'list'), input: {} }), { voices: [] });
-  assert.deepEqual(await f.gw.execute({ action: action('models', 'list'), input: {} }), { models: [] });
+  assert.deepEqual(await f.gw.execute({ action: action('voices', 'list'), input: {} }, 'execute_read'), { voices: [] });
+  assert.deepEqual(await f.gw.execute({ action: action('models', 'list'), input: {} }, 'execute_read'), { models: [] });
 });
 
 test('speech rejects malformed envelopes and projects normalized alignment without vendor extras', async (t) => {

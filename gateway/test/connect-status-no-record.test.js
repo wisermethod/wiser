@@ -44,6 +44,7 @@ function catalogConnector(service, module, toolkit, ran) {
           auth: { provider: 'catalog', toolkit, privilege: 'write' },
           actions: {
             ping: {
+              kind: 'read',
               risk: 'low',
               confirmation: 'none',
               input: { type: 'object', properties: {}, additionalProperties: false },
@@ -217,7 +218,7 @@ test('connect_status with no catalog record, or a record with no account id, ans
   assert.equal(emptyCalls().length, 0);
   assert.equal(store.getConnection({ service: 'bing', module: 'webmaster' }).provider_account_id, '');
 
-  const executed = await gw.execute({ action: 'dataforseo.research.ping', input: {} });
+  const executed = await gw.execute({ action: 'dataforseo.research.ping', input: {} }, 'execute_read');
   assert.equal(executed.status, 'needs_connect');
   assert.equal(ran.count, 0);
   assert.equal(emptyCalls().length, 0);
@@ -503,7 +504,7 @@ test('execute still answers needs_connect when the account listing fails', async
     }
     return null;
   });
-  const executed = await gw.execute({ action: 'dataforseo.research.ping', input: {} });
+  const executed = await gw.execute({ action: 'dataforseo.research.ping', input: {} }, 'execute_read');
   assert.equal(executed.status, 'needs_connect');
   assert.equal(executed.service, 'dataforseo');
   assert.equal(executed.module, 'research');

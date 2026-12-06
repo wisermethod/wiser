@@ -80,13 +80,13 @@ test('template loads through the gateway after substituting placeholders in memo
   await putActive(store, fake, { service, module, privilege });
   fake.catalog.setSlug(`${service}.${module}.get`, 'FAKE_ITEM_GET');
 
-  const got = await gw.execute({ action: `${service}.${module}.get`, input: { id: 'item-1' } });
+  const got = await gw.execute({ action: `${service}.${module}.get`, input: { id: 'item-1' } }, 'execute_read');
   assert.equal(got.id, 'item-1');
 
   const needs = await gw.execute({
     action: `${service}.${module}.update`,
     input: { id: 'item-1', name: 'renamed' },
-  });
+  }, 'execute_destructive');
   assert.equal(needs.status, 'needs_confirmation');
 
   const ran = await confirmCall(gw, {
@@ -107,12 +107,12 @@ test('template loads through the gateway after substituting placeholders in memo
     { id: 12345 },
     {},
   ]) {
-    const refused = await gw.execute({ action: `${service}.${module}.get`, input });
+    const refused = await gw.execute({ action: `${service}.${module}.get`, input }, 'execute_read');
     assert.equal(refused.status, 'invalid_arguments', JSON.stringify(input));
   }
   for (const input of [null, [], 'example', 1]) {
     assert.deepEqual(
-      await gw.execute({ action: `${service}.${module}.get`, input }),
+      await gw.execute({ action: `${service}.${module}.get`, input }, 'execute_read'),
       { status: 'invalid_arguments', field: 'input' });
   }
 });

@@ -15,9 +15,9 @@ test('no local grant stops and bulk verification needs confirmation before HTTP'
   try {
     const { gw, store, fake } = await createTestGateway({ localFileProvider });
     const call = { action: 'usebouncer.verify.single', input: { email: 'example@example.com' } };
-    assert.equal((await gw.execute(call)).status, 'needs_connect');
+    assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_connect');
     await putActive(store, fake, { service: 'usebouncer', module: 'verify', provider: 'local-file' });
-    assert.equal((await gw.execute({ action: 'usebouncer.verify.bulk', input: { emails: [{ email: 'example@example.com' }] } })).status, 'needs_confirmation');
+    assert.equal((await gw.execute({ action: 'usebouncer.verify.bulk', input: { emails: [{ email: 'example@example.com' }] } }, 'execute_write')).status, 'needs_confirmation');
     assert.equal(calls, 0);
   } finally { globalThis.fetch = previous; }
 });
@@ -45,15 +45,15 @@ test('credits, single, bulk, status and download use safe HTTP and preserve vend
   try {
     const { gw, store, fake } = await createTestGateway({ localFileProvider });
     await putActive(store, fake, { service: 'usebouncer', module: 'verify', provider: 'local-file' });
-    assert.equal((await gw.execute({ action: 'usebouncer.verify.credits', input: {} })).credits, 10);
-    const single = await gw.execute({ action: 'usebouncer.verify.single', input: { email: 'example+tag@example.com' } });
+    assert.equal((await gw.execute({ action: 'usebouncer.verify.credits', input: {} }, 'execute_read')).credits, 10);
+    const single = await gw.execute({ action: 'usebouncer.verify.single', input: { email: 'example+tag@example.com' } }, 'execute_write');
     assert.notEqual(single.status, 'needs_confirmation');
     assert.deepEqual(single, vendor);
     assert.equal(seen[1].parsed.searchParams.get('email'), 'example+tag@example.com');
     const bulk = await confirmCall(gw, { action: 'usebouncer.verify.bulk', input: { emails: [{ email: 'example@example.com' }] }, confirm: true });
     assert.equal(bulk.batchId, 'batch-example');
-    assert.equal((await gw.execute({ action: 'usebouncer.verify.status', input: { id: bulk.batchId } })).status, 'completed');
-    assert.deepEqual(await gw.execute({ action: 'usebouncer.verify.download', input: { id: bulk.batchId } }), [vendor]);
+    assert.equal((await gw.execute({ action: 'usebouncer.verify.status', input: { id: bulk.batchId } }, 'execute_read')).status, 'completed');
+    assert.deepEqual(await gw.execute({ action: 'usebouncer.verify.download', input: { id: bulk.batchId } }, 'execute_read'), [vendor]);
     assert.equal(seen[4].parsed.searchParams.get('download'), 'all');
     assert.equal(seen.length, 5);
   } finally { globalThis.fetch = previous; }

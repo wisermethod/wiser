@@ -137,8 +137,8 @@ async function overlappingKeys(order) {
       home: homeB,
     });
 
-    const pA = gwA.execute({ action: 'wiser.route.ask', input: ASK });
-    const pB = gwB.execute({ action: 'wiser.route.ask', input: ASK });
+    const pA = gwA.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
+    const pB = gwB.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     await waitUntil(() => started === 2);
     if (order === 'A-first') {
       holdA.release();
@@ -171,7 +171,7 @@ test('STATUS includes needs_subscription and nothing existing was renamed', () =
 
 test('no classifier loaded: execute of a wiser id answers needs_subscription, not needs_connector', async () => {
   const { gw } = await createTestGateway({ connectors: [] });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'needs_subscription');
   assert.notEqual(result.status, 'needs_connector');
   assert.equal(typeof result.setup, 'string');
@@ -219,7 +219,7 @@ test('a first-party call runs with no manifest row and a thrown adapter is retur
   let threw = null;
   let result;
   try {
-    result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   } catch (err) {
     threw = err;
   }
@@ -242,7 +242,7 @@ test('a first-party call runs with no manifest row and a thrown adapter is retur
   let throwErr = null;
   let throwResult;
   try {
-    throwResult = await gwThrow.execute({ action: 'wiser.route.ask', input: ASK });
+    throwResult = await gwThrow.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   } catch (err) {
     throwErr = err;
   }
@@ -266,8 +266,8 @@ test('removing the named wiser rule still allows a first-party call via the trai
     connectors: [],
   });
 
-  const withNamed = await withNamedGw.execute({ action: 'wiser.route.ask', input: ASK });
-  const without = await withoutNamedGw.execute({ action: 'wiser.route.ask', input: ASK });
+  const withNamed = await withNamedGw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
+  const without = await withoutNamedGw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(withNamed.ok, true);
   assert.equal(without.ok, true);
   assert.notEqual(withNamed.status, 'denied');
@@ -289,7 +289,7 @@ test('keeping the named wiser rule allows a first-party execute when the trailin
     policy: wildcardDenied,
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.ok, true);
   assert.notEqual(result.status, 'denied');
 });
@@ -305,7 +305,7 @@ test('a policy rule demanding confirmation for a classifier call produces needs_
     ],
   };
   const { gw } = await createTestGateway({ classifier, policy, connectors: [] });
-  const stopped = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const stopped = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(stopped.status, 'needs_confirmation');
   assert.match(stopped.summary, /wiser\.route\.ask/);
   assert.match(stopped.summary, /risk low/);
@@ -331,7 +331,7 @@ test('empty classifier key line answers needs_subscription', async () => {
       },
     });
     const { gw } = await createTestGateway({ classifier, envPath, connectors: [], home });
-    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(result.status, 'needs_subscription');
     assert.ok(isStatusObject(result));
     assert.equal(classifier.calls.length, 0);
@@ -352,7 +352,7 @@ test('a populated classifier key line is handed to the adapter at call time, not
       },
     });
     const { gw } = await createTestGateway({ classifier, envPath, connectors: [], home });
-    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(result.ok, true);
     assert.equal(seen, 'from-file');
     assert.equal(process.env['WISER_CLASSIFIER_KEY'], sentinel);
@@ -374,7 +374,7 @@ test('an adapter that throws answers unavailable with a fixed reason and does no
   let threw = null;
   let result;
   try {
-    result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   } catch (err) {
     threw = err;
   }
@@ -394,7 +394,7 @@ test('an adapter throw never discloses a credential, a vendor name, or an operat
       classifier: createFakeClassifier({ throw: new Error(message) }),
       connectors: [],
     });
-    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(result.status, 'unavailable');
     assert.equal(result.reason, 'adapter_error');
     const dumped = JSON.stringify(result);
@@ -408,7 +408,7 @@ test('an adapter throw never discloses a credential, a vendor name, or an operat
 test('an adapter that answers malformed yields unavailable, never a coerced value', async () => {
   const classifier = createFakeClassifier({ result: 'not-an-object' });
   const { gw } = await createTestGateway({ classifier, connectors: [] });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   assert.equal(result.reason, 'malformed answer');
 });
@@ -418,7 +418,7 @@ test('adapter needs_subscription is passed through as a status object', async ()
     result: { status: 'needs_subscription', setup: 'paste the key' },
   });
   const { gw } = await createTestGateway({ classifier, connectors: [] });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'needs_subscription');
   assert.ok(isStatusObject(result));
   assert.equal(result.setup, 'paste the key');
@@ -429,7 +429,7 @@ test('audit line for a first-party call carries action and status and never stat
     classifier: createFakeClassifier(),
     connectors: [],
   });
-  await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   const { line } = lastAuditLine(audit);
   assert.equal(line.op, 'execute');
   assert.equal(line.action, 'wiser.route.ask');
@@ -449,7 +449,7 @@ test('classifier unavailable, below_threshold and roster_unknown are audited as 
       classifier: createFakeClassifier({ result: { status } }),
       connectors: [],
     });
-    await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     const { line } = lastAuditLine(audit);
     assert.equal(line.status, status, status);
     assert.notEqual(line.status, 'ok', status);
@@ -461,7 +461,7 @@ test('a thrown adapter is audited as unavailable, not ok', async () => {
     classifier: createFakeClassifier({ throw: new Error('boom') }),
     connectors: [],
   });
-  await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   const { line } = lastAuditLine(audit);
   assert.equal(line.status, 'unavailable');
 });
@@ -472,7 +472,7 @@ test('an unrecognised adapter status is audited as classifier_other, not the str
     classifier: createFakeClassifier({ result: { status: mystery } }),
     connectors: [],
   });
-  await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   const { raw, line } = lastAuditLine(audit);
   assert.equal(line.status, 'classifier_other');
   assert.equal(raw.includes(mystery), false);
@@ -481,7 +481,7 @@ test('an unrecognised adapter status is audited as classifier_other, not the str
 test('invalid first-party input is refused before the adapter is called', async () => {
   const classifier = createFakeClassifier();
   const { gw } = await createTestGateway({ classifier, connectors: [] });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: { ask: 'only' } });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: { ask: 'only' } }, 'execute_write');
   assert.equal(result.status, 'invalid_arguments');
   assert.equal(result.field, 'roster_sha256');
   assert.equal(classifier.calls.length, 0);
@@ -491,7 +491,7 @@ test('an adapter advertising an undeclared wiser id is refused and is not invent
   const extra = 'wiser.secret.write';
   const classifier = createFakeClassifier({ ids: [...FIVE, extra] });
   const { gw } = await createTestGateway({ classifier, connectors: [], role: 'readonly' });
-  const result = await gw.execute({ action: extra, input: {} });
+  const result = await gw.execute({ action: extra, input: {} }, 'execute_write');
   assert.equal(result.status, 'needs_connector');
   assert.equal(result.reason, 'undeclared');
   assert.equal(classifier.calls.length, 0);
@@ -778,13 +778,13 @@ function gateBody(model) {
 
 test('a first-party call that never reaches the adapter writes both version keys as null', async () => {
   const { gw, audit } = await createTestGateway({ connectors: [] });
-  const missing = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const missing = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(missing.status, 'needs_subscription');
   assertVersionsNull(lastAuditLine(audit).line);
 
   const classifier = createFakeClassifier();
   const { gw: gwInput, audit: auditInput } = await createTestGateway({ classifier, connectors: [] });
-  const invalid = await gwInput.execute({ action: 'wiser.route.ask', input: { ask: 'only' } });
+  const invalid = await gwInput.execute({ action: 'wiser.route.ask', input: { ask: 'only' } }, 'execute_write');
   assert.equal(invalid.status, 'invalid_arguments');
   assert.equal(classifier.calls.length, 0);
   assertVersionsNull(lastAuditLine(auditInput).line);
@@ -802,7 +802,7 @@ test('a first-party call that never reaches the adapter writes both version keys
       ],
     },
   });
-  const stopped = await gwStop.execute({ action: 'wiser.route.ask', input: ASK });
+  const stopped = await gwStop.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(stopped.status, 'needs_confirmation');
   assert.equal(confirming.calls.length, 0);
   assertVersionsNull(lastAuditLine(auditStop).line);
@@ -816,7 +816,7 @@ test('a first-party call that never reaches the adapter writes both version keys
       rules: [{ role: '*', service: 'wiser', effect: 'deny' }],
     },
   });
-  const denied = await gwDeny.execute({ action: 'wiser.route.ask', input: ASK });
+  const denied = await gwDeny.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(denied.status, 'denied');
   assertVersionsNull(lastAuditLine(auditDeny).line);
 
@@ -826,7 +826,7 @@ test('a first-party call that never reaches the adapter writes both version keys
     classifier: undeclared,
     connectors: [],
   });
-  const refused = await gwExtra.execute({ action: extra, input: {} });
+  const refused = await gwExtra.execute({ action: extra, input: {} }, 'execute_write');
   assert.equal(refused.status, 'needs_connector');
   assert.equal(refused.reason, 'undeclared');
   assert.equal(undeclared.calls.length, 0);
@@ -847,7 +847,7 @@ test('a missing confidence is unavailable and is not filled in', async () => {
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   assert.equal(result.reason, 'malformed answer');
   assert.equal('confidence' in result, false);
@@ -866,7 +866,7 @@ test('a missing confidence is unavailable and is not filled in', async () => {
     }),
     connectors: [],
   });
-  const abstained = await gwNull.execute({ action: 'wiser.route.ask', input: ASK });
+  const abstained = await gwNull.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(abstained.confidence, null);
   assert.equal(abstained.pass, false);
   assert.equal(abstained.status, undefined);
@@ -877,7 +877,7 @@ test('a missing confidence is unavailable and is not filled in', async () => {
     }),
     connectors: [],
   });
-  const kept = await gwKept.execute({ action: 'wiser.route.ask', input: ASK });
+  const kept = await gwKept.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(kept.confidence, 0.42);
   assert.equal(kept.status, undefined);
 });
@@ -890,7 +890,7 @@ test('a choice outside the roster sent with the call is unavailable and is not r
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.decide.choice', input });
+  const result = await gw.execute({ action: 'wiser.decide.choice', input }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   assert.equal(result.reason, 'malformed answer');
   assert.equal(result.choice, undefined);
@@ -903,7 +903,7 @@ test('a choice outside the roster sent with the call is unavailable and is not r
     }),
     connectors: [],
   });
-  const kept = await gwOk.execute({ action: 'wiser.decide.choice', input });
+  const kept = await gwOk.execute({ action: 'wiser.decide.choice', input }, 'execute_write');
   assert.equal(kept.choice, 'keep');
   assert.equal(kept.confidence, 0.8);
   assert.equal(kept.status, undefined);
@@ -915,7 +915,7 @@ test('a choice outside the roster sent with the call is unavailable and is not r
     }),
     connectors: [],
   });
-  const ranked = await gwRank.execute({ action: 'wiser.recall.rank', input: rankInput });
+  const ranked = await gwRank.execute({ action: 'wiser.recall.rank', input: rankInput }, 'execute_write');
   assert.equal(ranked.status, 'unavailable');
   assert.equal(ranked.reason, 'malformed answer');
   assert.equal(ranked.ranked, undefined);
@@ -927,7 +927,7 @@ test('a choice outside the roster sent with the call is unavailable and is not r
     }),
     connectors: [],
   });
-  const judged = await gwGate.execute({ action: 'wiser.gate.check', input: gateInput });
+  const judged = await gwGate.execute({ action: 'wiser.gate.check', input: gateInput }, 'execute_write');
   assert.equal(judged.status, 'unavailable');
   assert.equal(judged.reason, 'malformed answer');
   assert.equal(judged.judgments, undefined);
@@ -941,7 +941,7 @@ test('a non-numeric probability is unavailable and is not coerced', async () => 
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.decide.choice', input });
+  const result = await gw.execute({ action: 'wiser.decide.choice', input }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   assert.equal(result.reason, 'malformed answer');
   assert.equal(result.confidence, undefined);
@@ -953,7 +953,7 @@ test('a non-numeric probability is unavailable and is not coerced', async () => 
     }),
     connectors: [],
   });
-  const wide = await gwWide.execute({ action: 'wiser.decide.choice', input });
+  const wide = await gwWide.execute({ action: 'wiser.decide.choice', input }, 'execute_write');
   assert.equal(wide.status, 'unavailable');
   assert.equal(wide.reason, 'malformed answer');
   assert.notEqual(wide.confidence, 1);
@@ -964,7 +964,7 @@ test('a non-numeric probability is unavailable and is not coerced', async () => 
     }),
     connectors: [],
   });
-  const below = await gwBelow.execute({ action: 'wiser.route.ask', input: ASK });
+  const below = await gwBelow.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(below.status, 'unavailable');
   assert.equal(below.reason, 'malformed answer');
   assert.notEqual(below.p, 0.4);
@@ -975,7 +975,7 @@ test('a non-numeric probability is unavailable and is not coerced', async () => 
     }),
     connectors: [],
   });
-  const unit = await gwUnit.execute({ action: 'wiser.route.ask', input: ASK });
+  const unit = await gwUnit.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(unit.status, 'below_threshold');
   assert.equal(unit.p, 0.4);
 
@@ -988,7 +988,7 @@ test('a non-numeric probability is unavailable and is not coerced', async () => 
   const judged = await gwGate.execute({
     action: 'wiser.gate.check',
     input: { kind: 'expert', criteria: ['a line'], deliverable: 'd' },
-  });
+  }, 'execute_write');
   assert.equal(judged.status, 'unavailable');
   assert.equal(judged.reason, 'malformed answer');
   assert.equal(judged.judgments, undefined);
@@ -998,7 +998,7 @@ test('an unexpected model version is a mismatch and not a scored judgment', asyn
   const { gw, audit } = await contractGateway();
   const result = await withFetch(
     async () => okJson(gateBody('jev-9.99.9')),
-    () => gw.execute({ action: 'wiser.gate.check', input: GATE }),
+    () => gw.execute({ action: 'wiser.gate.check', input: GATE }, 'execute_write'),
   );
   assert.equal(result.status, 'unavailable');
   assert.equal(result.reason, 'model_version_mismatch');
@@ -1024,7 +1024,7 @@ test('the expected model version passes and is scored against the bar', async ()
   const { gw, audit } = await contractGateway();
   const result = await withFetch(
     async () => okJson(gateBody('jev-1.13.0')),
-    () => gw.execute({ action: 'wiser.gate.check', input: GATE }),
+    () => gw.execute({ action: 'wiser.gate.check', input: GATE }, 'execute_write'),
   );
   assert.equal(result.status, undefined);
   assert.equal(result.reason, undefined);
@@ -1044,7 +1044,7 @@ test('an envelope with no model version is a mismatch and not a pass', async () 
   const { gw, audit } = await contractGateway();
   const absent = await withFetch(
     async () => okJson(gateBody()),
-    () => gw.execute({ action: 'wiser.gate.check', input: GATE }),
+    () => gw.execute({ action: 'wiser.gate.check', input: GATE }, 'execute_write'),
   );
   assert.equal(absent.status, 'unavailable');
   assert.equal(absent.reason, 'model_version_mismatch');
@@ -1061,7 +1061,7 @@ test('an envelope with no model version is a mismatch and not a pass', async () 
   const { gw: gwEmpty, audit: auditEmpty } = await contractGateway();
   const empty = await withFetch(
     async () => okJson(gateBody('')),
-    () => gwEmpty.execute({ action: 'wiser.gate.check', input: GATE }),
+    () => gwEmpty.execute({ action: 'wiser.gate.check', input: GATE }, 'execute_write'),
   );
   assert.equal(empty.status, 'unavailable');
   assert.equal(empty.reason, 'model_version_mismatch');
@@ -1084,7 +1084,7 @@ test('an alias compares a bar without posting, and a bad envelope is read withou
         body: 'Housekeeping keeps a root current.\n',
       }],
     },
-  });
+  }, 'execute_write');
   assert.equal(typeof held.roster_sha256, 'string');
   assert.deepEqual(Object.keys(held.meta).sort(), ['bar', 'calibrated_model_version', 'model']);
   assert.equal(held.meta.model, null);
@@ -1099,7 +1099,7 @@ test('an alias compares a bar without posting, and a bad envelope is read withou
   }, () => gw.execute({
     action: 'wiser.route.ask',
     input: { ask: 'update root', roster_sha256: held.roster_sha256 },
-  }));
+  }, 'execute_write'));
   assert.equal(fetched, 0);
   assert.equal(aliased.family, 'skill');
   assert.equal(aliased.target, 'Housekeeping');
@@ -1114,7 +1114,7 @@ test('an alias compares a bar without posting, and a bad envelope is read withou
     () => gw.execute({
       action: 'wiser.route.ask',
       input: { ask: 'not an alias phrase', roster_sha256: held.roster_sha256 },
-    }),
+    }, 'execute_write'),
   );
   assert.equal(malformed.status, 'unavailable');
   assert.equal(malformed.reason, 'malformed answer');
@@ -1136,7 +1136,7 @@ test('routing names the later envelope it read', async () => {
         body: 'Housekeeping keeps a root current.\n',
       }],
     },
-  });
+  }, 'execute_write');
   const choice = { choice: 'none', confidence: 0.9 };
   const bodies = [
     {
@@ -1159,7 +1159,7 @@ test('routing names the later envelope it read', async () => {
   const result = await withFetch(async () => okJson(bodies[n++]), () => gw.execute({
     action: 'wiser.route.ask',
     input: { ask: 'not an alias phrase', roster_sha256: held.roster_sha256 },
-  }));
+  }, 'execute_write'));
   assert.equal(n, 2);
   assert.equal(result.family, 'none');
   assert.equal(result.target, null);
@@ -1185,7 +1185,7 @@ test('a nested or overlong meta member reaches neither the caller nor the audit 
       }),
       connectors: [],
     });
-    const malformed = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    const malformed = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(malformed.status, 'unavailable');
     assert.equal(malformed.reason, 'malformed answer');
     assert.equal(malformed.meta.model, null);
@@ -1203,7 +1203,7 @@ test('a nested or overlong meta member reaches neither the caller nor the audit 
       }),
       connectors: [],
     });
-    const ok = await gwOk.execute({ action: 'wiser.route.ask', input: ASK });
+    const ok = await gwOk.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(ok.status, undefined);
     assert.equal(ok.family, 'skill');
     assert.equal(ok.meta.model, null);
@@ -1218,7 +1218,7 @@ test('a nested or overlong meta member reaches neither the caller nor the audit 
       }),
       connectors: [],
     });
-    const status = await gwStatus.execute({ action: 'wiser.route.ask', input: ASK });
+    const status = await gwStatus.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
     assert.equal(status.status, 'unavailable');
     assert.equal(status.meta.model, null);
     assert.equal(status.meta.bar, null);
@@ -1239,7 +1239,7 @@ test('a thrown StatusSignal is adapter_error and its marker reaches neither the 
   let threw = null;
   let result;
   try {
-    result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+    result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   } catch (err) {
     threw = err;
   }
@@ -1264,7 +1264,7 @@ test('a vendor_error conversion keeps the model the adapter supplied on the audi
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'vendor_error');
   assert.equal(result.http_status, 502);
   assert.equal(result.endpoint, '/classify');
@@ -1294,7 +1294,7 @@ test('an adapter toJSON does not choose what the caller is sent', async () => {
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(JSON.stringify(result).includes(MARKER), false);
   assert.equal(typeof result.toJSON, 'undefined');
   assert.equal(result.meta.model, null);
@@ -1314,7 +1314,7 @@ test('an inherited meta is projected, not returned whole', async () => {
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(JSON.stringify(result).includes(MARKER), false);
   assert.equal(result.meta.model, null);
   const { raw } = lastAuditLine(audit);
@@ -1328,7 +1328,7 @@ test('a projected result cannot set a prototype through __proto__', async () => 
     }),
     connectors: [],
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   assert.equal({}.polluted, undefined);
   assert.equal(Object.hasOwn(result, '__proto__'), false);
@@ -1351,7 +1351,7 @@ test('the classifier key is never logged as a version fact, whatever the adapter
     home,
     authConfigured: false,
   });
-  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK });
+  const result = await gw.execute({ action: 'wiser.route.ask', input: ASK }, 'execute_write');
   assert.equal(result.status, 'unavailable');
   const { raw, line } = lastAuditLine(audit);
   assert.equal(raw.includes(KEY), false);

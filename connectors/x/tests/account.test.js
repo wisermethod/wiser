@@ -38,7 +38,7 @@ async function fixture(t, respond = () => ({ status: 200, data: ME }), connected
 }
 
 function execute(gw, action, input) {
-  return gw.execute({ action: `x.account.${action}`, input });
+  return gw.execute({ action: `x.account.${action}`, input }, gw.describeAction(`x.account.${action}`).tool);
 }
 
 function run(gw, action, input) {
@@ -185,28 +185,28 @@ for (const id of ['nope', '1/2']) {
 test('delete_post stops before transport and makes one DELETE after a matching confirmation', async (t) => {
   const { gw, calls } = await fixture(t, () => ({ status: 200, data: DELETED }));
   const args = { action: 'x.account.delete_post', input: POST_INPUT };
-  const stop = await gw.execute(args);
+  const stop = await gw.execute(args, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation');
   assert.equal(stop.risk, 'high');
   assert.equal(stop.confirmation, 'always');
   assert.match(stop.summary, new RegExp(POST_ID));
   assert.equal(calls.length, 0);
-  assert.deepEqual(await gw.execute({ ...args, confirm: true }), DELETED.data);
+  assert.deepEqual(await gw.execute({ ...args, confirm: true }, 'execute_destructive'), DELETED.data);
   assert.equal(calls.length, 1);
   requestIs(calls[0], 'DELETE', `/tweets/${POST_ID}`);
-  assert.equal((await gw.execute(args)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(args, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls.length, 1, 'always requires a new confirmation');
 });
 
 test('delete_post with an unmatched confirmation makes no request', async (t) => {
   const { gw, calls } = await fixture(t, () => ({ status: 200, data: DELETED }));
   const args = { action: 'x.account.delete_post', input: POST_INPUT };
-  assert.equal((await gw.execute(args)).status, 'needs_confirmation');
-  const different = await gw.execute({ ...args, input: { post_id: '2' }, confirm: true });
+  assert.equal((await gw.execute(args, 'execute_destructive')).status, 'needs_confirmation');
+  const different = await gw.execute({ ...args, input: { post_id: '2' }, confirm: true }, 'execute_destructive');
   assert.equal(different.status, 'needs_confirmation');
   assert.equal(different.reason, 'unmatched_confirm');
   assert.equal(calls.length, 0);
-  assert.deepEqual(await gw.execute({ ...args, confirm: true }), DELETED.data);
+  assert.deepEqual(await gw.execute({ ...args, confirm: true }, 'execute_destructive'), DELETED.data);
   assert.equal(calls.length, 1);
 });
 
@@ -286,13 +286,13 @@ test('module returns gateway stops untouched on either request', async () => {
 async function publish(gw, calls, input) {
   const args = { action: 'x.account.create_post', input };
   const before = calls.length;
-  const stop = await gw.execute(args);
+  const stop = await gw.execute(args, 'execute_write');
   assert.equal(stop.status, 'needs_confirmation', 'module cases must first pass disclosure');
   assert.equal(stop.risk, 'high');
   assert.equal(stop.confirmation, 'always');
   assert.deepEqual(stop.withheld_fields, []);
   assert.equal(calls.length, before, 'nothing is sent before matching the stop');
-  return gw.execute({ ...args, confirm: true });
+  return gw.execute({ ...args, confirm: true }, 'execute_write');
 }
 
 test('create_post plain text control sends exactly one POST with exactly text', async (t) => {
@@ -390,14 +390,14 @@ test('create_post reply_to sends exactly text and the nested reply id in one req
 test('create_post confirmation must match the same text, reply target and URL permission', async (t) => {
   const { gw, calls } = await fixture(t, () => ({ status: 201, data: POST }));
   const args = { action: 'x.account.create_post', input: { text: 'Example.', reply_to: POST_ID, allow_url: true } };
-  assert.equal((await gw.execute(args)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(args, 'execute_write')).status, 'needs_confirmation');
   for (const change of [{ text: 'Another example.' }, { reply_to: '2' }, { allow_url: false }]) {
-    const result = await gw.execute({ ...args, input: { ...args.input, ...change }, confirm: true });
+    const result = await gw.execute({ ...args, input: { ...args.input, ...change }, confirm: true }, 'execute_write');
     assert.equal(result.status, 'needs_confirmation');
     assert.equal(result.reason, 'unmatched_confirm');
     assert.equal(calls.length, 0);
   }
-  assert.deepEqual(await gw.execute({ ...args, confirm: true }), POST.data);
+  assert.deepEqual(await gw.execute({ ...args, confirm: true }, 'execute_write'), POST.data);
   assert.equal(calls.length, 1);
 });
 

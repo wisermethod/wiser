@@ -17,7 +17,7 @@ const inputs = {
 test('every action needs_connect until the caselaw read grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   for (const [action, input] of Object.entries(inputs)) {
-    const result = await gw.execute({ action: `courtlistener.caselaw.${action}`, input });
+    const result = await gw.execute({ action: `courtlistener.caselaw.${action}`, input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, 'caselaw');
   }
@@ -33,7 +33,7 @@ for (const [action, input] of Object.entries(inputs)) {
     const proxy = fake.auth.proxy;
     fake.auth.proxy = async (request) => { calls.push(request); return proxy(request); };
     fake.catalog.execute = async () => assert.fail('proxy action used catalog execute');
-    const result = await gw.execute({ action: `courtlistener.caselaw.${action}`, input });
+    const result = await gw.execute({ action: `courtlistener.caselaw.${action}`, input }, 'execute_read');
     if (action === 'get_docket' || action === 'get_cluster') assert.equal(result.id, 1);
     else { assert.equal(result.count, 1); assert.equal(result.results.length, 1); }
     assert.equal(Object.hasOwn(result, 'data'), false);
@@ -57,7 +57,7 @@ test('search encodes query text and accepts each supported type', async () => {
     return proxy(request);
   };
   for (const type of ['o', 'r', 'oa', 'p']) {
-    assert.equal((await gw.execute({ action: 'courtlistener.caselaw.search', input: { q: 'example & type=p', type } })).count, 1);
+    assert.equal((await gw.execute({ action: 'courtlistener.caselaw.search', input: { q: 'example & type=p', type } }, 'execute_read')).count, 1);
   }
 });
 
@@ -67,11 +67,11 @@ test('invalid ids and search arguments are refused before the proxy', async () =
   fake.auth.proxy = async () => assert.fail('invalid arguments reached the proxy');
   for (const action of ['get_docket', 'get_cluster']) {
     for (const input of [{}, { id: 'example' }, { id: '../1' }, { id: '1?example' }, { id: 1 }, { id: '' }]) {
-      assert.equal((await gw.execute({ action: `courtlistener.caselaw.${action}`, input })).status, 'invalid_arguments');
+      assert.equal((await gw.execute({ action: `courtlistener.caselaw.${action}`, input }, 'execute_read')).status, 'invalid_arguments');
     }
   }
   for (const input of [{}, { q: '' }, { q: ' ' }, { q: 1 }, { q: 'example', type: 'example' }]) {
-    assert.equal((await gw.execute({ action: 'courtlistener.caselaw.search', input })).status, 'invalid_arguments');
+    assert.equal((await gw.execute({ action: 'courtlistener.caselaw.search', input }, 'execute_read')).status, 'invalid_arguments');
   }
 });
 
@@ -79,7 +79,7 @@ async function setupLookup() {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'courtlistener', module: 'caselaw', privilege: 'read' });
   fake.catalog.execute = async () => assert.fail('lookup used catalog execute');
-  return { lookup: (input) => gw.execute({ action: lookupAction, input }), fake };
+  return { lookup: (input) => gw.execute({ action: lookupAction, input }, 'execute_read'), fake };
 }
 
 function citationEntry(citation, fields) {

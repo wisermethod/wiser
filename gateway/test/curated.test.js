@@ -142,7 +142,7 @@ test('Calendar quick-add discloses the actual event and notifications without th
   const { gw, store, fake, calls } = await fixture();
   await putActive(store, fake, { service: 'google', module: 'calendar', privilege: 'write' });
   const input = { calendar_id: 'primary', send_updates: 'all', text: 'Project review Tuesday at 10am' };
-  const stop = await gw.execute({ action: 'google.calendar.quick_add', input });
+  const stop = await gw.execute({ action: 'google.calendar.quick_add', input }, 'execute_write');
   assert.equal(stop.status, 'needs_confirmation');
   assert.doesNotMatch(JSON.stringify(stop), /Lunch with Sam/);
   assert.ok(stop.summary.startsWith('Add an event to your calendar from one line of text. '
@@ -167,7 +167,7 @@ test('Calendar patch keeps notifications and attendees visible when every free-f
   }
   // Put notification behavior last in input order, behind the oversized values.
   input.send_updates = 'all';
-  const stop = await gw.execute({ action: row.id, input });
+  const stop = await gw.execute({ action: row.id, input }, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation');
   for (const name of longFields) assert.equal(stop.input_values.find((field) => field.name === name).truncated, true, name);
   const attendees = stop.input_values.find((field) => field.name === 'attendees');
@@ -181,7 +181,8 @@ for (const row of [CHANGE, fixtureRow('send'), fixtureRow('delete')]) {
     const { gw, calls, audit } = await fixture([row]);
     const input = row.policy_kind === 'change' ? { label_name: 'Work/Projects' } : { target: 'item-1' };
     const call = { action: row.id, input };
-    const stopped = await gw.callTool(row.kind === 'destructive' ? 'execute_destructive' : 'execute_write', call);
+    const tool = `execute_${row.kind}`;
+    const stopped = await gw.callTool(tool, call);
     assert.equal(stopped.status, 'needs_confirmation');
     assert.equal(stopped.confirmation, 'always');
     assert.equal(stopped.description, row.summary);
@@ -190,14 +191,14 @@ for (const row of [CHANGE, fixtureRow('send'), fixtureRow('delete')]) {
     assert.deepEqual(stopped.withheld_fields, []);
     assert.ok(stopped.summary.includes(Object.values(input)[0]));
     assert.equal(calls.length, 0);
-    const wrong = await gw.execute({ action: row.id, input: { ...input, [Object.keys(input)[0]]: 'a-different-target' }, confirm: true });
+    const wrong = await gw.execute({ action: row.id, input: { ...input, [Object.keys(input)[0]]: 'a-different-target' }, confirm: true }, tool);
     assert.equal(wrong.status, 'needs_confirmation');
     assert.equal(wrong.reason, 'unmatched_confirm');
     assert.equal(calls.length, 0);
-    assert.deepEqual(await gw.execute({ ...call, confirm: true }), { ok: true, arguments: input });
+    assert.deepEqual(await gw.execute({ ...call, confirm: true }, tool), { ok: true, arguments: input });
     assert.equal(calls.length, 1);
     assert.equal(calls[0].slug, row.tool);
-    const replay = await gw.execute({ ...call, confirm: true });
+    const replay = await gw.execute({ ...call, confirm: true }, tool);
     assert.equal(replay.status, 'needs_confirmation');
     assert.equal(replay.reason, 'unmatched_confirm');
     assert.equal(calls.length, 1);
@@ -210,11 +211,11 @@ test('stale curated confirmation and a changed connection cannot run', async () 
   let now = 1_000_000;
   const { gw, calls, store, record } = await fixture(CURATED, { now: () => now });
   const call = { action: CHANGE.id, input: { label_name: 'Old stop' } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   now += PENDING_CONFIRMATION_TTL_MS + 1;
-  assert.equal((await gw.execute({ ...call, confirm: true })).reason, 'unmatched_confirm');
+  assert.equal((await gw.execute({ ...call, confirm: true }, 'execute_write')).reason, 'unmatched_confirm');
   store.putConnection({ ...record, provider_account_id: 'fake-new-account' });
-  assert.equal((await gw.execute({ ...call, confirm: true })).reason, 'unmatched_confirm');
+  assert.equal((await gw.execute({ ...call, confirm: true }, 'execute_write')).reason, 'unmatched_confirm');
   assert.equal(calls.length, 0);
 });
 
@@ -228,7 +229,7 @@ for (const [name, action, input, field] of [
   ['narrowed change account selector', CHANGE.id, { label_name: 'Work', user_id: 'me' }, 'user_id'],
 ]) test(`curated input refuses ${name} before the provider`, async () => {
   const { gw, calls } = await fixture();
-  assert.deepEqual(await gw.execute({ action, input }), { status: 'invalid_arguments', field });
+  assert.deepEqual(await gw.execute({ action, input }, action === READ.id ? 'execute_read' : 'execute_write'), { status: 'invalid_arguments', field });
   assert.equal(calls.length, 0);
   assert.equal(gw.pendingConfirmations.size, 0);
 });
@@ -273,13 +274,13 @@ test('invalid curated input cannot reach provider hydration with a missing conne
   const { gw, fake, calls } = await fixture();
   gw.store = new JsonFileStore(makeHome());
   fake.auth.listAccounts = () => assert.fail('invalid input reached provider hydration');
-  assert.deepEqual(await gw.execute({ action: CHANGE.id, input: {} }), { status: 'invalid_arguments', field: 'label_name' });
+  assert.deepEqual(await gw.execute({ action: CHANGE.id, input: {} }, 'execute_write'), { status: 'invalid_arguments', field: 'label_name' });
   assert.equal(calls.length, 0);
 });
 
 test('curated policy denial runs no provider and is audited on the catalog path', async () => {
   const { gw, calls, audit } = await fixture(CURATED, { role: 'readonly' });
-  assert.equal((await gw.execute({ action: CHANGE.id, input: { label_name: 'Denied' }, confirm: true })).status, 'denied');
+  assert.equal((await gw.execute({ action: CHANGE.id, input: { label_name: 'Denied' }, confirm: true }, 'execute_write')).status, 'denied');
   assert.equal(calls.length, 0);
   assert.equal(gw.pendingConfirmations.size, 0);
   assert.equal(auditLines(audit)[0].path, 'catalog');
@@ -311,7 +312,7 @@ test('curated changes and sends run under a matching grant; an injected grant ca
     const scope = { actions: [row.id], root: 'Test', playbook: 'Test writes', days: null };
     const input = row.policy_kind === 'change' ? { label_name: 'Work' } : { target: 'item-1' };
     const call = { action: row.id, input, root: scope.root, playbook: scope.playbook };
-    assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await gw.execute(call, `execute_${row.kind}`)).status, 'needs_confirmation');
     assert.equal(calls.length, 0);
     if (row.policy_kind === 'delete') {
       gw.standingApprovals = { list: () => [{
@@ -320,7 +321,7 @@ test('curated changes and sends run under a matching grant; an injected grant ca
         provider_account_id: record.provider_account_id, created_at: new Date(gw.now()).toISOString(),
         expires_at: new Date(gw.now() + 86_400_000).toISOString(), revoked_at: null,
       }] };
-      const stopped = await gw.execute(call);
+      const stopped = await gw.execute(call, 'execute_destructive');
       assert.equal(stopped.status, 'needs_confirmation');
       assert.equal(stopped.risk, 'destructive');
       assert.equal(stopped.standing_approval, undefined);
@@ -330,7 +331,7 @@ test('curated changes and sends run under a matching grant; an injected grant ca
       assert.equal((await gw.callTool('propose_standing_approval', { ...scope })).status, 'standing_approval_proposed');
       const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
       assert.equal(granted.status, 'ok');
-      const ran = await gw.execute(call);
+      const ran = await gw.execute(call, 'execute_write');
       assert.equal(ran.ok, true);
       assert.deepEqual(ran.standing_approval, { id: granted.standing_approval.id, expires_at: null });
       assert.equal(calls.length, 1);
@@ -352,7 +353,7 @@ test('a broken optional curated method reports a diagnostic without breaking con
     const provider = { ...opts.catalogProvider, curated };
     assert.equal(loadCuratedActions(provider, CONNECTORS).errors.length, 1);
     const gw = new ConnectionGateway({ ...opts, catalogProvider: provider });
-    assert.equal((await gw.execute({ action: READ.id })).status, 'needs_connector');
+    assert.equal((await gw.execute({ action: READ.id }, 'execute_read')).status, 'needs_connector');
   }
 });
 
@@ -364,7 +365,7 @@ test('a curated row without an action kind is refused', async () => {
   });
   const { gw, calls } = await fixture([row]);
   assert.deepEqual(gw.searchActions({ query: row.id }).actions, []);
-  assert.equal((await gw.execute({ action: row.id })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: row.id }, 'execute_read')).status, 'needs_connector');
   assert.equal(calls.length, 0);
 });
 
@@ -388,10 +389,10 @@ for (const [name, patch, reason] of INVALID) test(`invalid curated row is skippe
   const { gw, calls } = await fixture([row]);
   if (reason === 'manifest_action') {
     assert.equal(gw.describeAction(row.id).curated, undefined);
-    await gw.execute({ action: row.id, input: { query: 'hello' } });
+    await gw.execute({ action: row.id, input: { query: 'hello' } }, 'execute_read');
     assert.equal(calls.length, 1, 'the hand-written action still runs');
   } else {
-    assert.equal((await gw.execute({ action: row.id })).status, 'needs_connector');
+    assert.equal((await gw.execute({ action: row.id }, 'execute_read')).status, 'needs_connector');
     if (['two id parts', 'empty id part'].includes(name)) {
       assert.deepEqual(gw.describeAction(row.id), { status: 'needs_connector', action: row.id });
     } else {
@@ -411,7 +412,7 @@ for (const kind of ['change', 'send', 'delete']) test(`a read-privilege module r
   assert.deepEqual(loadCuratedActions(providerForRows([row]), connectors).errors,
     [{ id: row.id, reason: 'insufficient_privilege' }]);
   const { gw, calls } = await fixture([row], { connectors });
-  assert.equal((await gw.execute({ action: row.id, input: { target: 'item-1' } })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: row.id, input: { target: 'item-1' } }, `execute_${row.kind}`)).status, 'needs_connector');
   assert.equal(calls.length, 0);
 });
 
@@ -421,7 +422,7 @@ test('a module with non-catalog auth rejects a curated row', async () => {
   assert.deepEqual(loadCuratedActions(providerForRows([READ]), connectors).errors,
     [{ id: READ.id, reason: 'module_auth_mismatch' }]);
   const { gw, calls } = await fixture([READ], { connectors });
-  assert.equal((await gw.execute({ action: READ.id })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: READ.id }, 'execute_read')).status, 'needs_connector');
   assert.equal(calls.length, 0);
 });
 
@@ -436,7 +437,7 @@ for (const [name, property, value] of [
   const { gw, calls } = await fixture([row]);
   assert.deepEqual(gw.describeAction(row.id).input, schema);
   const input = { value };
-  assert.deepEqual(await gw.execute({ action: row.id, input }), { ok: true, arguments: input });
+  assert.deepEqual(await gw.execute({ action: row.id, input }, 'execute_read'), { ok: true, arguments: input });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].slug, row.tool);
   assert.deepEqual(calls[0].arguments, input);
@@ -463,7 +464,7 @@ for (const [name, schema] of [
   assert.deepEqual(loadCuratedActions(providerForRows([row]), CONNECTORS).errors,
     [{ id: row.id, reason: 'unsupported_input_schema' }]);
   const { gw, calls } = await fixture([row]);
-  assert.equal((await gw.execute({ action: row.id, input: {} })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: row.id, input: {} }, 'execute_read')).status, 'needs_connector');
   assert.deepEqual(gw.describeAction(row.id), {
     action: row.id, service: 'google', module: 'gmail', source: 'catalog', input: null,
   });
@@ -475,8 +476,8 @@ test('invalid rows do not hide valid siblings, and loaded data is a snapshot', a
   const { gw, calls, reads } = await fixture(rows);
   rows[1].policy_kind = 'read';
   rows[1].input_schema.required = [];
-  assert.equal((await gw.execute({ action: CHANGE.id, input: {} })).status, 'invalid_arguments');
-  assert.equal((await gw.execute({ action: CHANGE.id, input: { label_name: 'Work' } })).status, 'needs_confirmation');
+  assert.equal((await gw.execute({ action: CHANGE.id, input: {} }, 'execute_write')).status, 'invalid_arguments');
+  assert.equal((await gw.execute({ action: CHANGE.id, input: { label_name: 'Work' } }, 'execute_write')).status, 'needs_confirmation');
   assert.equal(calls.length, 0);
   assert.equal(reads(), 1);
   const checked = loadCuratedActions(providerForRows([READ, { ...CHANGE, kind: 'unknown' }]), CONNECTORS);
@@ -492,14 +493,14 @@ test('hosted construction with bound proxies preserves rows and hydrated pending
   assert.equal(Object.hasOwn(opts, 'authConfigured'), false);
   assert.equal(gw.pendingConfirmations, pendingConfirmations);
   assert.equal(gw.listActions().filter((row) => row.curated).length, 46);
-  assert.equal((await gw.execute({ action: READ.id, input: {} })).ok, true);
+  assert.equal((await gw.execute({ action: READ.id, input: {} }, 'execute_read')).ok, true);
   const call = { action: CHANGE.id, input: { label_name: 'Across requests' } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(pendingConfirmations.size, 1);
   const nextRequest = new ConnectionGateway(opts);
   assert.equal(nextRequest.pendingConfirmations, pendingConfirmations);
   assert.equal(nextRequest.listActions().filter((row) => row.curated).length, 46);
-  assert.equal((await nextRequest.execute({ ...call, confirm: true })).ok, true);
+  assert.equal((await nextRequest.execute({ ...call, confirm: true }, 'execute_write')).ok, true);
   assert.equal(calls.length, 2);
   assert.equal(pendingConfirmations.size, 0);
   assert.equal(reads(), 2, 'one static read per request construction, through both proxies');

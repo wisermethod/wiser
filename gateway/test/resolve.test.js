@@ -69,14 +69,14 @@ test('resolution falls from connector to catalog to needs_connector', async () =
   const catalogRun = await gw.execute({
     action: 'fake.echo.run',
     input: { ping: true },
-  });
+  }, 'execute_read');
   assert.equal(catalogRun.status, 'needs_connector');
   assert.equal(catalogRun.reason, 'undeclared');
 
   await putActive(store, fake, { service: 'fake', module: 'echo', privilege: 'read' });
-  const stillRefused = await gw.execute({ action: 'fake.echo.run', input: { ping: true } });
+  const stillRefused = await gw.execute({ action: 'fake.echo.run', input: { ping: true } }, 'execute_read');
   assert.equal(stillRefused.status, 'needs_connector');
 
-  const missing = await gw.execute({ action: 'nope.gone.missing' });
+  const missing = await gw.execute({ action: 'nope.gone.missing' }, 'execute_read');
   assert.equal(missing.status, 'needs_connector');
 });

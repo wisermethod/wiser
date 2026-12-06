@@ -62,7 +62,7 @@ for (const [detail, envelope] of [
       assert.notEqual(path, state.outputsDir, 'invalid slot touched the output directory');
       return lstat(path, ...args);
     });
-    assert.deepEqual(await state.gw.execute({ action: ACTION }), refusal(detail));
+    assert.deepEqual(await state.gw.execute({ action: ACTION }, 'execute_write'), refusal(detail));
     assert.equal(fs.existsSync(state.outputsDir), false);
     assert.deepEqual(fs.readdirSync(state.home).sort(), ['audit.jsonl', 'connections.json']);
   });
@@ -91,7 +91,7 @@ test('decoded proxy envelope reaches disk exactly, with metadata and the audit c
     return close(fd);
   });
   patchFs(t, 'renameSync', (from, to) => { events.push('rename'); return rename(from, to); });
-  const result = await state.gw.execute({ action: ACTION });
+  const result = await state.gw.execute({ action: ACTION }, 'execute_write');
   const rawAudit = fs.readFileSync(state.audit.file, 'utf8');
   const line = JSON.parse(rawAudit.trim());
   const expected = Buffer.from(AUDIO.toString('base64'), 'base64');
@@ -121,7 +121,7 @@ test('decoded proxy envelope reaches disk exactly, with metadata and the audit c
   for (const forbidden of [AUDIO.toString('base64'), AUDIO.toString('hex'), JSON.stringify([...AUDIO]), 'output_file']) {
     assert.equal(serialized.includes(forbidden), false, forbidden);
   }
-  const second = await state.gw.execute({ action: ACTION });
+  const second = await state.gw.execute({ action: ACTION }, 'execute_write');
   assert.notEqual(second.file.path, result.file.path);
   assert.deepEqual(fs.readFileSync(result.file.path), expected);
   assert.deepEqual(fs.readdirSync(state.outputsDir).sort(), [basename(result.file.path), basename(second.file.path)].sort());
@@ -132,7 +132,7 @@ test('Uint8Array view writes only its own bytes and tightens an existing directo
   const state = await setup(t, { envelope: { uint8: true } });
   fs.mkdirSync(state.outputsDir, { mode: 0o755 });
   fs.chmodSync(state.outputsDir, 0o755);
-  const result = await state.gw.execute({ action: ACTION });
+  const result = await state.gw.execute({ action: ACTION }, 'execute_write');
   assert.deepEqual(fs.readFileSync(result.file.path), AUDIO);
   assert.equal(fs.statSync(state.outputsDir).mode & 0o777, 0o700);
 });
@@ -141,7 +141,7 @@ test('a restrictive umask still yields directory 0700 and file 0600', async (t) 
   const state = await setup(t);
   const previous = process.umask(0o777);
   let result;
-  try { result = await state.gw.execute({ action: ACTION }); } finally { process.umask(previous); }
+  try { result = await state.gw.execute({ action: ACTION }, 'execute_write'); } finally { process.umask(previous); }
   assert.equal(fs.statSync(state.outputsDir).mode & 0o777, 0o700);
   assert.equal(fs.statSync(result.file.path).mode & 0o777, 0o600);
 });
@@ -149,7 +149,7 @@ test('a restrictive umask still yields directory 0700 and file 0600', async (t) 
 test('a slot exactly at its declared cap is accepted', async (t) => {
   const data = Buffer.alloc(64, 39);
   const state = await setup(t, { envelope: { audio: data.toString('base64') } });
-  const result = await state.gw.execute({ action: ACTION });
+  const result = await state.gw.execute({ action: ACTION }, 'execute_write');
   assert.equal(result.file.bytes, 64);
   assert.deepEqual(fs.readFileSync(result.file.path), data);
 });
@@ -157,7 +157,7 @@ test('a slot exactly at its declared cap is accepted', async (t) => {
 for (const envelope of [{ omit_slot: true }, { status: 'needs_connect' }]) {
   test(`file output ${envelope.status || 'without a slot'} passes through without a directory`, async (t) => {
     const state = await setup(t, { envelope });
-    const result = await state.gw.execute({ action: ACTION });
+    const result = await state.gw.execute({ action: ACTION }, 'execute_write');
     assert.deepEqual(result, envelope.status ? { status: 'needs_connect', action: ACTION } : { timings: [{ start: 0, end: 1 }] });
     assert.equal(fs.existsSync(state.outputsDir), false);
   });
@@ -184,7 +184,7 @@ for (const kind of ['directory-link', 'directory-file', 'entry-link', 'entry-har
       if (kind === 'entry-hardlink') fs.linkSync(target, obstruction);
       if (kind === 'entry-directory') fs.mkdirSync(obstruction);
     }
-    assert.deepEqual(await state.gw.execute({ action: ACTION }), refusal('outputs_not_clean', { entry }));
+    assert.deepEqual(await state.gw.execute({ action: ACTION }, 'execute_write'), refusal('outputs_not_clean', { entry }));
     assert.equal(fs.readFileSync(target, 'utf8'), 'invented sentinel');
     assert.deepEqual(fs.readdirSync(outside), ['keep']);
     if (kind.startsWith('entry')) assert.deepEqual(fs.readdirSync(state.outputsDir), [entry]);
@@ -244,7 +244,7 @@ test('cleanup before a write removes old files but preserves every outside senti
   const partial = oldFile(state.outputsDir, `${randomUUID()}.mp3.partial`);
   const keep = oldFile(state.home, 'keep');
   const storeBefore = fs.readFileSync(join(state.home, 'connections.json'));
-  const result = await state.gw.execute({ action: ACTION });
+  const result = await state.gw.execute({ action: ACTION }, 'execute_write');
   assert.ok(result.file);
   assert.equal(fs.existsSync(old), false);
   assert.equal(fs.existsSync(partial), false);
@@ -259,7 +259,7 @@ test('a cleanup unlink failure leaves that file and does not stop a write', asyn
   const other = oldFile(state.outputsDir, `${randomUUID()}.mp3.partial`);
   const unlink = fs.unlinkSync;
   patchFs(t, 'unlinkSync', (path) => { if (path === old) throw new Error('invented unlink failure'); return unlink(path); });
-  assert.ok((await state.gw.execute({ action: ACTION })).file);
+  assert.ok((await state.gw.execute({ action: ACTION }, 'execute_write')).file);
   assert.ok(fs.existsSync(old));
   assert.equal(fs.existsSync(other), false);
 });
@@ -288,7 +288,7 @@ test('hosted constructor options with a home but no outputsDir withhold before s
     authConfigured: true, connectors: state.connectors,
     confirmedOnce: new Set(), pendingConfirmations: new Map(),
   });
-  assert.deepEqual(await gw.execute({ action: ACTION, input: { invalid: true }, confirm: true }), {
+  assert.deepEqual(await gw.execute({ action: ACTION, input: { invalid: true }, confirm: true }, 'execute_write'), {
     status: 'local_only', action: ACTION,
     reason: 'This action writes a file on your own computer, which only the local gateway can do.',
   });
@@ -301,7 +301,7 @@ test('hosted constructor options with a home but no outputsDir withhold before s
 
 test('an unarmed file output action still respects the policy deny first', async (t) => {
   const state = await setup(t, { armed: false, active: false, gateway: { role: 'readonly' } });
-  assert.equal((await state.gw.execute({ action: ACTION })).status, 'denied');
+  assert.equal((await state.gw.execute({ action: ACTION }, 'execute_write')).status, 'denied');
   assert.deepEqual(state.calls, { proxy: 0, execute: 0, listAccounts: 0 });
 });
 
@@ -336,7 +336,7 @@ for (const stage of ['write', 'fsync', 'close', 'rename']) {
       }
       return original(...args);
     });
-    assert.deepEqual(await state.gw.execute({ action: ACTION }), refusal('write_failed'));
+    assert.deepEqual(await state.gw.execute({ action: ACTION }, 'execute_write'), refusal('write_failed'));
     assert.equal(injected, true);
     assert.deepEqual(fs.readdirSync(state.outputsDir), []);
     assert.equal(fs.readFileSync(state.audit.file, 'utf8').includes('output_file'), false);
@@ -351,7 +351,7 @@ test('short writes are completed before fsync and rename', async (t) => {
     writes += 1;
     return write(fd, data, offset, Math.min(length, 3));
   });
-  const result = await state.gw.execute({ action: ACTION });
+  const result = await state.gw.execute({ action: ACTION }, 'execute_write');
   assert.ok(writes > 1);
   assert.deepEqual(fs.readFileSync(result.file.path), AUDIO);
 });
@@ -365,7 +365,7 @@ for (const suffix of ['', '.partial']) {
     state.gw.withAudit = (op, fields, fn) => originalAudit(op, { ...fields, cid }, fn);
     const existing = join(state.outputsDir, `${cid}.mp3${suffix}`);
     fs.writeFileSync(existing, 'invented previous output');
-    assert.deepEqual(await state.gw.execute({ action: ACTION }), refusal('write_failed'));
+    assert.deepEqual(await state.gw.execute({ action: ACTION }, 'execute_write'), refusal('write_failed'));
     assert.equal(fs.readFileSync(existing, 'utf8'), 'invented previous output');
     assert.deepEqual(fs.readdirSync(state.outputsDir), [basename(existing)]);
   });

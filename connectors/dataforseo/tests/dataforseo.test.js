@@ -59,7 +59,7 @@ function wrapProxy(fake) {
 test('every research action needs_connect until the research grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   for (const [action, input] of Object.entries({ ...RESEARCH_BILLED, locations: {} })) {
-    const result = await gw.execute({ action: `dataforseo.research.${action}`, input });
+    const result = await gw.execute({ action: `dataforseo.research.${action}`, input }, gw.describeAction(`dataforseo.research.${action}`).tool);
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, 'research');
   }
@@ -69,7 +69,7 @@ test('every research action needs_connect until the research grant is active', a
 test('every backlinks action needs_connect until the backlinks grant is active', async () => {
   const { gw } = await createTestGateway();
   for (const [action, input] of Object.entries(BACKLINKS)) {
-    const result = await gw.execute({ action: `dataforseo.backlinks.${action}`, input });
+    const result = await gw.execute({ action: `dataforseo.backlinks.${action}`, input }, 'execute_write');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, 'backlinks');
   }
@@ -93,7 +93,7 @@ test('every billed research action except search_volume proceeds without confirm
   await putActive(store, fake, { service: 'dataforseo', module: 'research', privilege: 'write' });
   for (const [action, input] of Object.entries(RESEARCH_BILLED)) {
     if (action === 'search_volume') continue;
-    const result = await gw.execute({ action: `dataforseo.research.${action}`, input });
+    const result = await gw.execute({ action: `dataforseo.research.${action}`, input }, 'execute_write');
     assert.notEqual(result.status, 'needs_confirmation', action);
     assert.equal(Object.hasOwn(result, 'cost'), true, action);
     assert.equal(Object.hasOwn(result, 'tasks'), true, action);
@@ -104,9 +104,9 @@ test('search_volume requires confirmation on every call', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'dataforseo', module: 'research', privilege: 'write' });
   const call = { action: 'dataforseo.research.search_volume', input: RESEARCH_BILLED.search_volume };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(Object.hasOwn(await confirmCall(gw, { ...call, confirm: true }), 'cost'), true);
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
 });
 
 test('every billed backlinks action except summary proceeds without confirmation after the grant', async () => {
@@ -114,7 +114,7 @@ test('every billed backlinks action except summary proceeds without confirmation
   await putActive(store, fake, { service: 'dataforseo', module: 'backlinks', privilege: 'write' });
   for (const [action, input] of Object.entries(BACKLINKS)) {
     if (action === 'summary') continue;
-    const result = await gw.execute({ action: `dataforseo.backlinks.${action}`, input });
+    const result = await gw.execute({ action: `dataforseo.backlinks.${action}`, input }, 'execute_write');
     assert.notEqual(result.status, 'needs_confirmation', action);
     assert.equal(Object.hasOwn(result, 'cost'), true, action);
     assert.equal(Object.hasOwn(result, 'tasks'), true, action);
@@ -125,9 +125,9 @@ test('backlinks.summary requires confirmation on every call', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'dataforseo', module: 'backlinks', privilege: 'write' });
   const call = { action: 'dataforseo.backlinks.summary', input: BACKLINKS.summary };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(Object.hasOwn(await confirmCall(gw, { ...call, confirm: true }), 'cost'), true);
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
 });
 
 for (const [action, input] of Object.entries(RESEARCH_BILLED)) {
@@ -169,7 +169,7 @@ test('locations calls GET with no body, no confirmation, and filters by country'
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'dataforseo', module: 'research', privilege: 'write' });
   const calls = wrapProxy(fake);
-  const all = await gw.execute({ action: 'dataforseo.research.locations', input: {} });
+  const all = await gw.execute({ action: 'dataforseo.research.locations', input: {} }, 'execute_read');
   assert.notEqual(all.status, 'needs_confirmation');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].method, 'GET');
@@ -177,7 +177,7 @@ test('locations calls GET with no body, no confirmation, and filters by country'
   assert.equal(calls[0].body, undefined);
   assert.equal(all.tasks[0].result.length, 2);
 
-  const filtered = await gw.execute({ action: 'dataforseo.research.locations', input: { country: 'us' } });
+  const filtered = await gw.execute({ action: 'dataforseo.research.locations', input: { country: 'us' } }, 'execute_read');
   assert.equal(filtered.tasks[0].result.length, 1);
   assert.equal(filtered.tasks[0].result[0].country_iso_code, 'US');
   assert.equal(Object.hasOwn(filtered, 'cost'), true);
@@ -438,7 +438,7 @@ test('valid operands per operator proceed without confirmation', async () => {
     ['keyword_info.search_volume', 'regex', 'ex.*'],
     ['keyword_info.search_volume', '>', 0],
   ]) {
-    const result = await gw2.execute({ action: 'dataforseo.research.keyword_ideas', input: { ...base, filters } });
+    const result = await gw2.execute({ action: 'dataforseo.research.keyword_ideas', input: { ...base, filters } }, 'execute_write');
     assert.notEqual(result.status, 'needs_confirmation');
     assert.equal(Object.hasOwn(result, 'cost'), true);
     assert.equal(Object.hasOwn(result, 'tasks'), true);

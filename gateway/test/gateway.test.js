@@ -11,7 +11,7 @@ test('execute with no record returns needs_connect and starts nothing', async ()
   const result = await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.service, 'github');
   assert.equal(result.module, 'repos');
@@ -55,7 +55,7 @@ test('needs_confirmation carries the manifest description, or null when none is 
   const { gw, store, fake } = await createTestGateway({ connectorDirs: [root] });
   await putActive(store, fake, { service: 'example', module: 'items', privilege: 'write' });
 
-  const priced = await gw.execute({ action: 'example.items.priced', input: { id: 'item-1' } });
+  const priced = await gw.execute({ action: 'example.items.priced', input: { id: 'item-1' } }, 'execute_write');
   assert.equal(priced.status, 'needs_confirmation');
   assert.equal(priced.description, 'Example billed call at $0.01 per call');
   // The summary names the value and not only the field. Before the disclosure policy
@@ -68,7 +68,7 @@ test('needs_confirmation carries the manifest description, or null when none is 
   assert.deepEqual(priced.input_values, [{ name: 'id', value: '"item-1"', truncated: false }]);
   assert.deepEqual(priced.withheld_fields, []);
 
-  const silent = await gw.execute({ action: 'example.items.silent', input: { id: 'item-1' } });
+  const silent = await gw.execute({ action: 'example.items.silent', input: { id: 'item-1' } }, 'execute_write');
   assert.equal(silent.status, 'needs_confirmation');
   assert.equal(silent.description, null);
   assert.equal(silent.summary, 'example.items.silent on example/items with id="item-1"; risk medium');
@@ -81,7 +81,7 @@ test('execute with confirmation always without confirm returns needs_confirmatio
   const denied = await gw.execute({
     action: 'cloudflare.dns.batch',
     input: { zone_id: 'zone-example', deletes: [], posts: [] },
-  });
+  }, 'execute_destructive');
   assert.equal(denied.status, 'needs_confirmation');
   assert.equal(denied.action, 'cloudflare.dns.batch');
 
@@ -101,7 +101,7 @@ test('policy readonly plus write is denied', async () => {
   const result = await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.status, 'denied');
   assert.equal(result.rule.effect, 'deny');
 });
@@ -112,7 +112,7 @@ test('audit line contains no input key', async () => {
   await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo', token: 'should-not-be-logged' },
-  });
+  }, 'execute_read');
   const raw = readFileSync(audit.file, 'utf8').trim();
   assert.ok(raw.length > 0);
   const line = JSON.parse(raw.split('\n').pop());
@@ -129,7 +129,7 @@ test('execute without provider credential returns needs_provider', async () => {
   const result = await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.status, 'needs_provider');
   assert.equal(typeof result.setup, 'string');
 });
@@ -138,7 +138,7 @@ test('an action with a mapping row but no manifest row never runs', async () => 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'github', module: 'repos', privilege: 'write' });
   fake.catalog.setSlug('github.repos.delete', 'FAKE_REPOS_DELETE'); fake.catalog.setResult('FAKE_REPOS_DELETE', { deleted: true });
-  const result = await gw.execute({ action: 'github.repos.delete', input: { owner: 'example-org', repo: 'example-repo' } });
+  const result = await gw.execute({ action: 'github.repos.delete', input: { owner: 'example-org', repo: 'example-repo' } }, 'execute_destructive');
   assert.equal(result.status, 'needs_connector');
 });
 
@@ -225,3 +225,25 @@ for (const kind of actionKinds) {
     });
   }
 }
+
+test('in-process execute requires an execution tool and preserves pending confirmations on refusal', async (t) => {
+  const { gw, home, store, fake } = await createTestGateway();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  await putActive(store, fake, { service: 'cloudflare', module: 'dns' });
+  const proxy = t.mock.method(fake.auth, 'proxy', async () => ({ status: 200, data: { success: true } }));
+  const action = 'cloudflare.dns.batch';
+  const call = { action, input: { zone_id: 'zone-example', deletes: [], posts: [] } };
+  const tool = 'execute_destructive';
+  assert.equal((await gw.execute(call, tool)).status, 'needs_confirmation');
+  const confirmed = { ...call, confirm: true };
+
+  assert.deepEqual(await gw.execute(confirmed), { status: 'wrong_tool', action });
+  assert.deepEqual(await gw.execute(confirmed, 'search_actions'), { status: 'wrong_tool', action });
+  assert.equal((await gw.execute({ action: 'wiser.decide.choice' }, 'search_actions')).status, 'wrong_tool');
+  assert.equal(gw.pendingConfirmations.size, 1);
+  assert.equal(proxy.mock.callCount(), 0);
+
+  assert.equal((await gw.execute(confirmed, tool)).success, true);
+  assert.equal(gw.pendingConfirmations.size, 0);
+  assert.equal(proxy.mock.callCount(), 1);
+});

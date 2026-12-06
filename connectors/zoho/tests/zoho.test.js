@@ -16,7 +16,7 @@ test('every action needs_connect before the module grant and starts nothing', as
   const { gw, fake } = await createTestGateway();
   fake.catalog.execute = async () => assert.fail('unconnected action reached catalog');
   for (const [action, fixture] of Object.entries(cases)) {
-    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input });
+    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input }, gw.describeAction(`${service}.${module}.${action}`).tool);
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, module);
   }
@@ -85,12 +85,12 @@ test('create requires confirmation once and readonly cannot use the write grant'
   const execute = fake.catalog.execute;
   fake.catalog.execute = async (request) => { calls.push(request); return execute(request); };
   const request = { action: 'zoho.crm.create', input: { last_name: 'Example' } };
-  const needs = await gw.execute(request);
+  const needs = await gw.execute(request, 'execute_write');
   assert.equal(needs.status, 'needs_confirmation');
   assert.equal(needs.action, request.action);
   assert.equal(calls.length, 0);
   assert.deepEqual(await confirmCall(gw, { ...request, confirm: true }), cases.create.result);
-  assert.deepEqual(await gw.execute(request), cases.create.result);
+  assert.deepEqual(await gw.execute(request, 'execute_write'), cases.create.result);
   const readonly = await createTestGateway({ role: 'readonly' });
   await putActive(readonly.store, readonly.fake, { service, module, privilege });
   readonly.fake.catalog.execute = async () => assert.fail('readonly reached catalog');
@@ -135,14 +135,14 @@ for (const [id, fixture] of Object.entries(familyCases)) {
     const calls = [];
     const execute = fake.catalog.execute;
     fake.catalog.execute = async (request) => { calls.push(request); return execute(request); };
-    const stopped = await gw.execute({ action: id, input: fixture.input });
+    const stopped = await gw.execute({ action: id, input: fixture.input }, 'execute_read');
     assert.equal(stopped.status, 'needs_connect');
     assert.equal(stopped.module, module);
     assert.equal(calls.length, 0);
     assert.equal(fake.accounts.size, 0);
     await putActive(store, fake, { service, module, privilege: 'read' });
     const input = structuredClone(fixture.input);
-    assert.deepEqual(await gw.execute({ action: id, input }), fixture.result);
+    assert.deepEqual(await gw.execute({ action: id, input }, 'execute_read'), fixture.result);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].actionId, id);
     assert.deepEqual(calls[0].arguments, fixture.expected);
@@ -156,7 +156,7 @@ for (const [id, fixture] of Object.entries(familyCases)) {
     const calls = [];
     const execute = fake.catalog.execute;
     fake.catalog.execute = async (request) => { calls.push(request); return execute(request); };
-    assert.deepEqual(await gw.execute({ action: id, input }), fixture.result);
+    assert.deepEqual(await gw.execute({ action: id, input }, 'execute_read'), fixture.result);
     assert.equal(calls.length, 1);
     assert.deepEqual(calls[0].arguments, module === 'bigin' ? { ...input, module_api_name: 'Contacts' } : input);
     for (const status of ['vendor_error', 'needs_connect', 'needs_provider']) {
@@ -192,7 +192,7 @@ for (const [id, fixture] of Object.entries(familyCases)) {
     }
     for (const field of Object.keys(fixture.enums)) invalid.push({ input: { ...fixture.input, [field]: 'not-an-approved-value' }, field });
     for (const { input, field } of invalid) {
-      assert.deepEqual(await gw.execute({ action: id, input }), { status: 'invalid_arguments', field });
+      assert.deepEqual(await gw.execute({ action: id, input }, 'execute_read'), { status: 'invalid_arguments', field });
     }
     // Asserted at the gateway boundary. This connector carried a copy of the schema
     // validator until 2026-09-20, so a malformed input was refused by the module itself;
@@ -204,7 +204,7 @@ for (const [id, fixture] of Object.entries(familyCases)) {
     // it as `{}`: an action with a required field refuses it by that field's name, and an
     // action with none accepts it. The missing-required case is covered above.
     for (const input of [null, [], 'example', 1]) {
-      assert.deepEqual(await gw.execute({ action: id, input }), { status: 'invalid_arguments', field: 'input' });
+      assert.deepEqual(await gw.execute({ action: id, input }, 'execute_read'), { status: 'invalid_arguments', field: 'input' });
     }
   });
 
@@ -217,7 +217,7 @@ for (const [id, fixture] of Object.entries(familyCases)) {
           assert.equal(args[field], value);
           return fixture.result;
         });
-        assert.deepEqual(await gw.execute({ action: id, input: { ...fixture.input, [field]: value } }), fixture.result);
+        assert.deepEqual(await gw.execute({ action: id, input: { ...fixture.input, [field]: value } }, 'execute_read'), fixture.result);
       }
     });
   }

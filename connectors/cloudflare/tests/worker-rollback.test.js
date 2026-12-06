@@ -79,9 +79,10 @@ async function setup(t, options = {}) {
   };
   const execute = async (action, input = inputs()[action]) => {
     const args = { action: 'cloudflare.workers.' + action, input };
-    const first = await env.gw.execute(args);
+    const tool = env.gw.describeAction(args.action).tool;
+    const first = await env.gw.execute(args, tool);
     safe(first, input?.database_id === OTHER_DB ? BOOKMARK : OTHER_BOOKMARK);
-    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }) : first;
+    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }, tool) : first;
   };
   return { ...env, calls, execute };
 }
@@ -141,7 +142,7 @@ for (const value of [undefined, null, TOKEN, 'bad-bookmark', { bookmark: BOOKMAR
 
 test('d1_restore: confirmation names bookmark time and says every later change is lost', async (t) => {
   const env = await setup(t), input = restore();
-  const stop = await env.gw.execute({ action: 'cloudflare.workers.d1_restore', input });
+  const stop = await env.gw.execute({ action: 'cloudflare.workers.d1_restore', input }, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation'); assert.equal(stop.confirmation, 'always');
   assert.ok(stop.summary.includes(input.bookmark_time));
   assert.match(stop.summary, /Every change after that time is lost/);
@@ -214,7 +215,7 @@ test('rollback: required version_id absent is refused by gateway schema, before 
 });
 test('rollback: confirmation always shows the recorded version before transport', async (t) => {
   const env = await setup(t), input = inputs().rollback;
-  const stop = await env.gw.execute({ action: 'cloudflare.workers.rollback', input });
+  const stop = await env.gw.execute({ action: 'cloudflare.workers.rollback', input }, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation'); assert.equal(stop.confirmation, 'always');
   assert.ok(stop.summary.includes(VERSION)); safe(stop); assert.deepEqual(env.calls, []);
 });

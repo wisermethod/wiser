@@ -40,13 +40,13 @@ function run(gw, input, extra = {}) {
 }
 
 function list(gw, input = {}, extra = {}) {
-  return gw.execute({ action: LIST_VOICES, input, ...extra });
+  return gw.execute({ action: LIST_VOICES, input, ...extra }, 'execute_read');
 }
 
 test('synthesize needs_connect until the voice read grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: SYNTHESIZE, input: VALID });
+  const result = await gw.execute({ action: SYNTHESIZE, input: VALID }, 'execute_write');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'voice');
   assert.equal(result.privilege, 'read');
@@ -56,7 +56,7 @@ test('synthesize needs_connect until the voice read grant is active', async () =
 test('list_voices needs_connect until the voice read grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: LIST_VOICES, input: {} });
+  const result = await gw.execute({ action: LIST_VOICES, input: {} }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'voice');
   assert.equal(result.privilege, 'read');
@@ -65,9 +65,9 @@ test('list_voices needs_connect until the voice read grant is active', async () 
 test('synthesize requires confirmation on every call and returns audioContent', async () => {
   const { gw, calls } = await activeGateway();
   const call = { action: SYNTHESIZE, input: VALID };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal((await confirmCall(gw, { ...call, confirm: true })).audioContent, AUDIO.audioContent);
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(calls.length, 1);
 });
 
@@ -106,7 +106,7 @@ test('a later synthesize also stops without confirm', async () => {
   const first = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(first.status, undefined);
   assert.equal(first.audioContent, AUDIO.audioContent);
-  const second = await gw.execute(call);
+  const second = await gw.execute(call, 'execute_write');
   assert.equal(second.status, 'needs_confirmation');
   assert.equal(calls.length, 1);
 });

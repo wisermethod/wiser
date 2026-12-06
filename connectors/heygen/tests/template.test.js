@@ -51,7 +51,7 @@ test('manifest/export parity, exact thirteen actions and template schema-enforce
       }
       const acceptedCalls = f.calls.length;
       for (const input of bads) assert.equal((await run(f, id, input)).status, 'invalid_arguments', `${id}: ${JSON.stringify(input).slice(0,100)}`);
-      for (const input of [null, [], 'example', 1]) assert.deepEqual(await f.gw.execute({ action: `heygen.${id}`, input }), { status: 'invalid_arguments', field: 'input' });
+      for (const input of [null, [], 'example', 1]) assert.deepEqual(await f.gw.execute({ action: `heygen.${id}`, input }, f.gw.describeAction(`heygen.${id}`).tool), { status: 'invalid_arguments', field: 'input' });
       assert.equal(f.calls.length, acceptedCalls, `${id}: schema violation sent`);
     }
   }
@@ -269,26 +269,26 @@ test('all missing grants stop; hosted speech and denied policy access neither co
   const f=await setup(t,{unbound:true});
   for(const[id,input]of Object.entries(bases(f)))assert.equal((await run(f,id,input)).status,'needs_connect');assert.equal(f.calls.length,0);
   const hosted=await createTestGateway({home:join(f.home,'hosted')});hosted.store.getConnection=()=>assert.fail('hosted speech read connection');hosted.fake.auth.listAccounts=()=>assert.fail('hosted speech touched provider');
-  assert.equal((await hosted.gw.execute({action:'heygen.speech.synthesize',input:scene()})).status,'local_only');
+  assert.equal((await hosted.gw.execute({action:'heygen.speech.synthesize',input:scene()}, 'execute_write')).status,'local_only');
   // The default readonly policy supplies the supported policy shape.
   const readonly=await createTestGateway({home:join(f.home,'readonly'),role:'readonly'});
-  assert.equal((await readonly.gw.execute({action:'heygen.voices.add',input:clone(f)})).status,'denied');
+  assert.equal((await readonly.gw.execute({action:'heygen.voices.add',input:clone(f)}, 'execute_write')).status,'denied');
 });
 
 test('always-confirmed writes require single-use matching input, id, key, account and label',async(t)=>{
   const f=await setup(t);const original=clone(f);const call={action:'heygen.voices.add',input:original};
-  assert.equal((await f.gw.execute({...call,confirm:true})).reason,'unmatched_confirm');assert.equal(f.calls.length,0);
+  assert.equal((await f.gw.execute({...call,confirm:true}, 'execute_write')).reason,'unmatched_confirm');assert.equal(f.calls.length,0);
   for(const changed of [{name:'Changed'}, {path:join(f.home,'different.mp3')},{idempotency_key:'different-key-123'}]){
-    assert.equal((await f.gw.execute(call)).status,'needs_confirmation');const got=await f.gw.execute({...call,input:{...original,...changed},confirm:true});assert.equal(got.status,'needs_confirmation');assert.equal(got.reason,'unmatched_confirm');
+    assert.equal((await f.gw.execute(call, 'execute_write')).status,'needs_confirmation');const got=await f.gw.execute({...call,input:{...original,...changed},confirm:true}, 'execute_write');assert.equal(got.status,'needs_confirmation');assert.equal(got.reason,'unmatched_confirm');
   }
-  await f.gw.execute(call);assert.equal((await f.gw.execute({...call,confirm:true})).accepted,true);const before=f.calls.length;
-  assert.equal((await f.gw.execute({...call,confirm:true})).status,'needs_confirmation');assert.equal(f.calls.length,before);
-  const del={action:'heygen.voices.delete',input:{voice_id:'voice_fake-1'}};await f.gw.execute(del);
-  assert.equal((await f.gw.execute({...del,input:{voice_id:'other'},confirm:true})).reason,'unmatched_confirm');
-  await f.gw.execute(call);const row=f.store.getConnection({service:'heygen',module:'voices'});f.store.putConnection({...row,provider_account_id:'other-account'});f.fake.auth.setStatus('other-account','ACTIVE');
-  assert.equal((await f.gw.execute({...call,confirm:true})).reason,'unmatched_confirm');
+  await f.gw.execute(call, 'execute_write');assert.equal((await f.gw.execute({...call,confirm:true}, 'execute_write')).accepted,true);const before=f.calls.length;
+  assert.equal((await f.gw.execute({...call,confirm:true}, 'execute_write')).status,'needs_confirmation');assert.equal(f.calls.length,before);
+  const del={action:'heygen.voices.delete',input:{voice_id:'voice_fake-1'}};await f.gw.execute(del, 'execute_destructive');
+  assert.equal((await f.gw.execute({...del,input:{voice_id:'other'},confirm:true}, 'execute_destructive')).reason,'unmatched_confirm');
+  await f.gw.execute(call, 'execute_write');const row=f.store.getConnection({service:'heygen',module:'voices'});f.store.putConnection({...row,provider_account_id:'other-account'});f.fake.auth.setStatus('other-account','ACTIVE');
+  assert.equal((await f.gw.execute({...call,confirm:true}, 'execute_write')).reason,'unmatched_confirm');
   f.store.putConnection({...row,label:'other-label'});
-  assert.equal((await f.gw.execute({...call,label:'other-label',confirm:true})).reason,'unmatched_confirm');
+  assert.equal((await f.gw.execute({...call,label:'other-label',confirm:true}, 'execute_write')).reason,'unmatched_confirm');
   for(const v of f.gw.pendingConfirmations.values())noPrivate(v);
 });
 
@@ -298,7 +298,7 @@ test('sole custom-toolkit account adoption, ambiguity, labelled connect and shar
   assert.equal((await run(f,'account.wallet')).wallet.currency,'usd');assert.equal(f.store.getConnection({service:'heygen',module:'account'}).provider_account_id,account);
   f.fake.auth.listAccounts=async()=>[{id:account,toolkit:'HEYGEN',status:'ACTIVE'},{id:'ambiguous-account',toolkit:'HEYGEN',status:'ACTIVE'}];
   const ambiguous=await createTestGateway({home:join(f.home,'ambiguous'),fake:f.fake});
-  assert.equal((await ambiguous.gw.execute({action:'heygen.voices.list',input:{}})).status,'needs_connect');
+  assert.equal((await ambiguous.gw.execute({action:'heygen.voices.list',input:{}}, 'execute_read')).status,'needs_connect');
   const started=await f.gw.startConnect({service:'heygen',module:'voices',label:'workspace'});
   const labelled=f.store.getConnection({service:'heygen',module:'voices',label:'workspace'});assert.ok(labelled);f.fake.auth.setStatus(labelled.provider_account_id,'ACTIVE');
   await f.gw.connectStatus({service:'heygen',module:'voices',label:'workspace'});
@@ -364,7 +364,7 @@ test('tool answers, evidence serialization, pending confirmations, audit and pro
   try { got=await f.gw.callTool('execute_write',{action:'heygen.speech.synthesize',input:scene()}); }
   finally { stdout.mock.restore();stderr.mock.restore(); }
   noPrivate(got);noPrivate(JSON.stringify({result:got}));noPrivate(writes);assert.equal(writes.length,0);
-  const pending=await f.gw.execute({action:'heygen.voices.add',input:clone(f)});noPrivate(pending);
+  const pending=await f.gw.execute({action:'heygen.voices.add',input:clone(f)}, 'execute_write');noPrivate(pending);
   for(const value of f.gw.pendingConfirmations.values())noPrivate(value);
   noPrivate(fs.readFileSync(join(f.home,'audit.jsonl'),'utf8'));
 });

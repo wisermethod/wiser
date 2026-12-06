@@ -94,7 +94,7 @@ test('entry path one, confirmation always: the stop names its target', async () 
   const r = await gw.execute({
     action: 'google-cloud.services.enable',
     input: { project: 'wiser-method-prod', service: 'translate.googleapis.com' },
-  });
+  }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.equal(r.confirmation, 'always');
   assert.equal(
@@ -109,7 +109,7 @@ test('entry path two, confirmation once: the first call stops with values, the c
   await putActive(store, fake, { service: 'cloudflare', module: 'dns', privilege: 'write' });
   const calls = recordProxyCalls(fake);
   const input = { zone_id: 'zone-abc', type: 'A', name: 'www.example.com', content: '203.0.113.7' };
-  const first = await gw.execute({ action: 'cloudflare.dns.create_record', input });
+  const first = await gw.execute({ action: 'cloudflare.dns.create_record', input }, 'execute_write');
   assert.equal(first.status, 'needs_confirmation');
   assert.equal(first.confirmation, 'once');
   assert.match(first.summary, /zone_id="zone-abc", type="A", name="www\.example\.com", content="203\.0\.113\.7"/);
@@ -127,7 +127,7 @@ test('entry path two, confirmation once: the first call stops with values, the c
   assert.deepEqual(calls[0].body, { type: 'A', name: 'www.example.com', content: '203.0.113.7' });
 
   // `once` means once: a later call without `confirm` must run rather than stop again.
-  const again = await gw.execute({ action: 'cloudflare.dns.create_record', input });
+  const again = await gw.execute({ action: 'cloudflare.dns.create_record', input }, 'execute_write');
   assert.equal(again.status, undefined, `the confirmation was not remembered: ${JSON.stringify(again)}`);
   assert.equal(calls.length, 2, 'the remembered call did not reach the vendor');
 
@@ -137,7 +137,7 @@ test('entry path two, confirmation once: the first call stops with values, the c
   const other = await gw.execute({
     action: 'cloudflare.dns.update_record',
     input: { zone_id: 'zone-abc', record_id: 'rec-1' },
-  });
+  }, 'execute_destructive');
   assert.equal(other.status, 'needs_confirmation', 'one confirmation covered a different action');
 });
 
@@ -154,7 +154,7 @@ test('entry path three, policy-driven: a destructive action that declares no con
     execution: { prefer: 'proxy' },
     input: { type: 'object', properties: { target: { type: 'string' } }, required: ['target'] },
   });
-  const r = await gw.execute({ action: 'probe.thing.act', input: { target: 'the-thing-to-destroy' } });
+  const r = await gw.execute({ action: 'probe.thing.act', input: { target: 'the-thing-to-destroy' } }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   // The metadata field and the behaviour disagree, and that is the point: a person
   // reading `confirmation` alone would conclude no stop happens here.
@@ -169,7 +169,7 @@ test('an action on both paths at once renders the same way', async () => {
   const r = await gw.execute({
     action: 'cloudflare.dns.delete_record',
     input: { zone_id: 'zone-abc', record_id: 'rec-xyz' },
-  });
+  }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.equal(r.confirmation, 'always');
   assert.equal(r.risk, 'destructive');
@@ -196,7 +196,7 @@ test('an undeclared key is refused before the stop, and its value reaches neithe
   const r = await gw.execute({
     action: 'google-cloud.services.enable',
     input: { project: 'wiser-method-prod', service: 'translate.googleapis.com', [KEY]: CANARY },
-  });
+  }, 'execute_destructive');
   assert.deepEqual(r, { status: 'invalid_arguments', field: KEY });
   assert.equal(JSON.stringify(r).includes(CANARY), false, 'the canary value reached the caller');
 
@@ -230,7 +230,7 @@ test('a structured field is rendered through the whole stack, and a stop carries
       key_id: 'key-abc-123',
       restrictions: { apiTargets: [{ service: 'translate.googleapis.com' }] },
     },
-  });
+  }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.equal(Object.hasOwn(r, 'reason'), false);
   assert.deepEqual(r.withheld_fields, []);
@@ -245,7 +245,7 @@ test('a control character in a pattern-valid value is escaped before it reaches 
   const r = await gw.execute({
     action: 'google-cloud.services.enable',
     input: { project: 'wiser-method-prod', service: 'trans\u001b[31mlate⁠.googleapis.com' },
-  });
+  }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.equal(rawUnsafeAnywhere(r), null, 'a raw unsafe code point reached the caller');
   assert.match(r.summary, /\\x1b/);
@@ -267,7 +267,7 @@ test('a declared field failing its own pattern is refused before the stop, and i
   const r = await gw.execute({
     action: 'google-cloud.services.enable',
     input: { project: 'Not A Valid Project', service: 'translate.googleapis.com' },
-  });
+  }, 'execute_destructive');
   assert.deepEqual(r, { status: 'invalid_arguments', field: 'project' });
   assert.equal(JSON.stringify(r).includes('Not A Valid Project'), false);
 });
@@ -284,7 +284,7 @@ test('a value rendered into a summary does not reach the audit file', async () =
   const r = await gw.execute({
     action: 'google-cloud.services.enable',
     input: { project: 'wiser-method-prod', service: `${MARKER}.googleapis.com` },
-  });
+  }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.ok(r.summary.includes(MARKER), 'the marker must be in the summary or this proves nothing');
 
@@ -307,7 +307,7 @@ test('input_fields and undeclared_fields keep their meaning, and values arrive b
   const r = await gw.execute({
     action: 'google-cloud.keys.patch',
     input: { project: 'p-abcdef', key_id: 'k1', restrictions: {} },
-  });
+  }, 'execute_destructive');
   // Unchanged: every declared key supplied, nested included, and a count of the rest.
   // The count is now structurally 0 at any stop, because an undeclared key is refused
   // before the stop is reached. The field keeps its meaning and keeps being asserted.
@@ -346,7 +346,7 @@ test('keys.create omitting the optional key_id: the stop shows what was supplied
       display_name: 'Translate key',
       restrictions: { apiTargets: [{ service: 'translate.googleapis.com' }] },
     },
-  });
+  }, 'execute_write');
   assert.equal(r.status, 'needs_confirmation');
   // key_id was not supplied, so it is absent entirely: not shown, and not named.
   assert.deepEqual(r.input_values.map((f) => f.name), ['project', 'display_name', 'restrictions']);
@@ -369,7 +369,7 @@ async function curatedConfirmationFixture(row, input) {
   const made = await createTestGateway({ fake, session: false });
   const [service, module] = row.id.split('.');
   const record = await putActive(made.store, fake, { service, module });
-  const stop = await made.gw.execute({ action: row.id, input });
+  const stop = await made.gw.execute({ action: row.id, input }, `execute_${row.kind}`);
   return { ...made, stop, record, calls };
 }
 
@@ -432,7 +432,7 @@ test('Gmail send prioritizes every recipient group, subject and the body opening
     body_html: '<p>Lunch Friday?</p>', body, subject: 'Lunch Friday',
     bcc: ['lee@example.com'], cc: ['jo@example.com'], to: ['sam@example.com'],
   };
-  const stop = await gw.execute({ action: 'google.gmail.send_message', input });
+  const stop = await gw.execute({ action: 'google.gmail.send_message', input }, 'execute_write');
   assert.equal(stop.status, 'needs_confirmation');
   const { renderValue } = await import('../src/disclosure.js');
   const bodyDisplay = renderValue(body);
@@ -452,7 +452,7 @@ test('Calendar create prioritizes title, start, end and attendees', async () => 
     calendar_id: 'primary', description: 'Meet for lunch.', notify_guests: true,
     attendees: ['sam@example.com'], end: '2026-11-13T13:00:00-07:00',
     start: '2026-11-13T12:00:00-07:00', summary: 'Lunch Friday',
-  } });
+  } }, 'execute_write');
   assert.equal(stop.status, 'needs_confirmation');
   assert.ok(stop.summary.startsWith('google.calendar.create_event on google/calendar with summary="Lunch Friday", '
     + 'start="2026-11-13T12:00:00-07:00", end="2026-11-13T13:00:00-07:00", attendees=["sam@example.com"], '
@@ -466,7 +466,7 @@ test('a hand-written action without key_fields preserves the entire existing sto
   await putActive(store, fake, { service: 'google-cloud', module: 'services', privilege: 'write' });
   const stop = await gw.execute({ action: 'google-cloud.services.enable', input: {
     service: 'translate.googleapis.com', project: 'wiser-method-prod',
-  } });
+  } }, 'execute_destructive');
   const before = {
     status: 'needs_confirmation', action: 'google-cloud.services.enable', service: 'google-cloud', module: 'services',
     risk: 'high', confirmation: 'always', label: null,
@@ -504,6 +504,6 @@ test('manifest load accepts an empty key_fields array and preserves the stop', a
     description: 'Change the test item', risk: 'medium', kind: 'destructive', confirmation: 'always', execution: { prefer: 'proxy' }, key_fields: [],
     input: { type: 'object', properties: { target: { type: 'string' } } },
   });
-  const stop = await gw.execute({ action: 'probe.thing.act', input: { target: 'test-item' } });
+  const stop = await gw.execute({ action: 'probe.thing.act', input: { target: 'test-item' } }, 'execute_destructive');
   assert.equal(stop.summary, 'probe.thing.act on probe/thing with target="test-item"; risk medium; Change the test item');
 });

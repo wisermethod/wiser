@@ -93,7 +93,7 @@ Call `list_standing_approvals`. Every active grant whose `playbook` is this Play
 
 ## Success
 
-- A grant was made only by `mode: "grant"` with `confirmed: true`, called on the person's own yes in the turn after the exact warning for that identical scope; nothing was granted on any other basis.
+- A grant was made only by `grant_standing_approval` with `confirmed: true`, called on the person's own yes in the turn after the exact warning for that identical scope; nothing was granted on any other basis.
 - The scope was the narrowest that covered the work, with the root this session resolved as owning, and its reference line was written where the work is recorded or its absence was said.
 - A list showed only what the gateway returned; a revoke named the grant ended only on an `ok` answer.
 - Every call under a grant declared its scope, every call that ran without asking was reported, and the Irreversibles' reading and naming still ran before each update. No grant covered a delete.

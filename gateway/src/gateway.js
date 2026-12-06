@@ -1,5 +1,5 @@
 // Gateway composes the parts behind ConnectionGateway's public methods and ordered execute flow.
-import { isStatusObject, projectProviderCodes, sanitizeError } from './errors.js';
+import { STATUS, isStatusObject, projectProviderCodes, sanitizeError, statusObject } from './errors.js';
 import { standingApprovalResult } from './standing-approvals.js';
 import { confirmationDigest, inputValueEntries } from './safety.js';
 import * as safety from './safety.js';
@@ -181,7 +181,12 @@ export class ConnectionGateway {
   async execute({ action, input, confirm, label, root, playbook } = {}, tool = null) {
     const labelled = label === undefined ? {} : { label };
     const request = { action, input, confirm, label, root, playbook, labelled, tool, standingGrant: null };
-    const result = await this.withAudit('execute', { action: action ?? null, label, tool }, async (line) => {
+    const internalSearch = catalog.isSearchRankCall(action, tool);
+    const auditTool = internalSearch ? 'search_actions' : typeof tool === 'string' ? tool : null;
+    const result = await this.withAudit('execute', { action: action ?? null, label, tool: auditTool }, async (line) => {
+      if (!internalSearch && !Object.values(tools.EXECUTION_TOOLS).includes(tool)) {
+        return statusObject(STATUS.WRONG_TOOL, { action: action ?? null });
+      }
       const prepared = safety.prepareExecute(this, request, line);
       if (isStatusObject(prepared)) return prepared;
       if (prepared.firstParty) return this.executeFirstParty(prepared.firstParty);

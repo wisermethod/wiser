@@ -135,7 +135,7 @@ async function run(fixture, row, extra = {}) {
     confirm: extra.confirm ?? (row.confirm ? true : undefined),
   };
   if (args.confirm === true) return confirmCall(fixture.gw, args);
-  return fixture.gw.execute(args);
+  return fixture.gw.execute(args, 'execute_read');
 }
 
 test('every action posts its fixed relative endpoint and body', async () => {
@@ -177,11 +177,11 @@ test('list_hosts sends an empty body and returns identifiers with the self flag'
     hosts: [{ id: 'web-1', self: true }, { id: 'web-2', self: false }],
   };
   fixture.reply(data);
-  const result = await fixture.gw.execute({ action: 'vm.inventory.list_hosts', input: {} });
+  const result = await fixture.gw.execute({ action: 'vm.inventory.list_hosts', input: {} }, 'execute_read');
   assert.deepEqual(result, data);
   assert.equal(JSON.stringify(result).includes('100.64.'), false);
   assert.deepEqual(fixture.calls[0].body, {});
-  assert.deepEqual(await fixture.gw.execute({ action: 'vm.inventory.list_hosts' }), data);
+  assert.deepEqual(await fixture.gw.execute({ action: 'vm.inventory.list_hosts' }, 'execute_read'), data);
 });
 
 test('units build systemctl argv and never forward a caller vector', async () => {
@@ -189,7 +189,7 @@ test('units build systemctl argv and never forward a caller vector', async () =>
   for (const suffix of ['service', 'timer', 'socket', 'target', 'path', 'mount']) {
     const unit = `app.${suffix}`;
     fixture.calls.length = 0;
-    await fixture.gw.execute({ action: 'vm.units.status', input: { machine: MACHINE, unit } });
+    await fixture.gw.execute({ action: 'vm.units.status', input: { machine: MACHINE, unit } }, 'execute_read');
     assert.deepEqual(fixture.calls[0].body, {
       machine: MACHINE,
       argv: ['systemctl', 'status', '--no-pager', '--', unit],
@@ -200,7 +200,7 @@ test('units build systemctl argv and never forward a caller vector', async () =>
     const refused = await fixture.gw.execute({
       action: 'vm.units.service',
       input: { machine: MACHINE, verb, unit: UNIT, argv: ['rm', '-rf', '/'] },
-    });
+    }, 'execute_destructive');
     assert.equal(refused.status, 'invalid_arguments');
     assert.equal(fixture.calls.length, 0, verb);
     fixture.calls.length = 0;
@@ -234,7 +234,7 @@ test('each router outcome is returned intact and an outer failure stays vendor_e
   for (const [name, data] of Object.entries(OUTCOMES)) {
     fixture.calls.length = 0;
     fixture.reply(data);
-    const result = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } });
+    const result = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } }, 'execute_read');
     assert.deepEqual(result, data, name);
     assert.equal(result.status, undefined, name);
     assert.equal(JSON.stringify(result).includes('planted'), false, name);
@@ -243,7 +243,7 @@ test('each router outcome is returned intact and an outer failure stays vendor_e
     status: 502,
     error: { code: 'vendor_error', endpoint, method },
   });
-  const outer = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } });
+  const outer = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } }, 'execute_read');
   assert.equal(outer.status, 'vendor_error');
   assert.equal(outer.http_status, 502);
   assert.equal(outer.endpoint, '/health');
@@ -281,7 +281,7 @@ test('destructive actions stop for confirmation and do not call the router', asy
     return { status: 200, data: { outcome: 'ok', request_id: 'req-1' } };
   };
   for (const row of CASES.filter((item) => item.confirm)) {
-    const stopped = await fixture.gw.execute({ action: row.id, input: row.input });
+    const stopped = await fixture.gw.execute({ action: row.id, input: row.input }, 'execute_destructive');
     assert.equal(stopped.status, 'needs_confirmation', row.id);
     assert.equal(stopped.confirmation, 'always', row.id);
     assert.equal(calls, 0, row.id);
@@ -313,7 +313,7 @@ test('each module needs its own admin grant before transport', async () => {
   }
   await putActive(store, fake, { service: 'vm', module: 'inventory', privilege: 'admin' });
   fake.auth.proxy = async () => ({ status: 200, data: { outcome: 'ok', request_id: 'req-1' }, headers: {} });
-  const health = await gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } });
+  const health = await gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } }, 'execute_read');
   assert.equal(health.outcome, 'ok');
   const command = await confirmCall(gw, {
     action: 'vm.command.run',
@@ -432,7 +432,7 @@ test('bounds the gateway does not enforce are accepted at the published limit', 
 test('a success body with no outcome stays vendor_error', async () => {
   const fixture = await connected(allowVm);
   fixture.fake.auth.proxy = async () => ({ status: 200, data: { request_id: 'req-x' }, headers: {} });
-  const result = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } });
+  const result = await fixture.gw.execute({ action: 'vm.inventory.health', input: { machine: MACHINE } }, 'execute_read');
   assert.equal(result.status, 'vendor_error');
   assert.equal(result.endpoint, '/health');
   assert.equal(Object.hasOwn(result, 'request_id'), false);

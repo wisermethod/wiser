@@ -8,6 +8,13 @@ import { FIRST_PARTY_ACTIONS, firstPartyDef, parseActionId, resolveAction } from
 /** The lowest classifier confidence at which a search pick is accepted. */
 export const SEARCH_PICK_BAND = 0.51;
 
+const SEARCH_RANK_ACTION = 'wiser.decide.choice';
+const SEARCH_RANK_TOOL = Symbol('search_actions');
+
+export function isSearchRankCall(action, tool) {
+  return action === SEARCH_RANK_ACTION && tool === SEARCH_RANK_TOOL;
+}
+
 /** Reviewed policy: reads run, changes/sends stop, deletes always stop and never match a grant. */
 export const CURATED_KINDS = Object.freeze({
   read: Object.freeze({ privilege: 'read', risk: 'low', confirmation: 'none' }),
@@ -307,9 +314,9 @@ export async function rankSearch(gateway, actions, args) {
     .filter((row) => !String(row.action).startsWith('wiser.'));
   const options = universe.map((row) => ({ id: row.action, label: row.description || '' }));
   const answer = await gateway.execute({
-    action: 'wiser.decide.choice',
+    action: SEARCH_RANK_ACTION,
     input: { decision: args.query, options, allow_uncalibrated: true },
-  }, 'search_actions');
+  }, SEARCH_RANK_TOOL);
   const choice = answer && typeof answer.choice === 'string' ? answer.choice : null;
   const confidence = answer && Object.hasOwn(answer, 'confidence') ? answer.confidence : null;
   const accepted = choice !== null

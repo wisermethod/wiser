@@ -35,7 +35,7 @@ test('needs_confirmation carries the values of DECLARED fields, which is the 202
   // which record. The guarantee that survives is about UNDECLARED keys, below.
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'cloudflare', module: 'dns', privilege: 'write' });
-  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'rec-abc-123' } });
+  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'rec-abc-123' } }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.deepEqual(r.input_fields, ['zone_id', 'record_id']);
   assert.match(r.summary, /zone_id="z", record_id="rec-abc-123"/);
@@ -102,7 +102,7 @@ test('an undeclared key is refused before the confirmation stop, and never reach
   await putActive(store, fake, { service: 'cloudflare', module: 'dns', privilege: 'write' });
   // Every declared field supplied, so the refusal is about the undeclared one and not
   // about a missing required field the validator would have reached first.
-  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'r', 'leaked-secret-name': 'x' } });
+  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'r', 'leaked-secret-name': 'x' } }, 'execute_destructive');
   assert.deepEqual(r, { status: 'invalid_arguments', field: 'leaked-secret-name' });
 
   const raw = readFileSync(audit.file, 'utf8').trim();
@@ -122,12 +122,12 @@ test('an input whose first bad key is the empty string is refused, not waved thr
   // `zones.list` requires nothing, so the empty key is the first and only fault and the
   // required loop cannot mask it. That is the shape of the bypass.
   assert.deepEqual(
-    await gw.execute({ action: 'cloudflare.zones.list', input: { '': 0 } }),
+    await gw.execute({ action: 'cloudflare.zones.list', input: { '': 0 } }, 'execute_read'),
     { status: 'invalid_arguments', field: '' });
   // And it must not stop the rest of the input being read: the mistyped `page` behind it
   // is what a truthiness test would have let through to transport.
   assert.equal(
-    (await gw.execute({ action: 'cloudflare.zones.list', input: { '': 0, page: 'not-an-integer' } })).status,
+    (await gw.execute({ action: 'cloudflare.zones.list', input: { '': 0, page: 'not-an-integer' } }, 'execute_read')).status,
     'invalid_arguments');
 });
 
@@ -150,10 +150,10 @@ test('an integer enum is applied by the gateway, not only by the module', async 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google-cloud', module: 'projects', privilege: 'read' });
   assert.deepEqual(
-    await gw.execute({ action: 'google-cloud.projects.get_iam_policy', input: { project: 'wiser-method-prod', requested_policy_version: 2 } }),
+    await gw.execute({ action: 'google-cloud.projects.get_iam_policy', input: { project: 'wiser-method-prod', requested_policy_version: 2 } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'requested_policy_version' });
   for (const requested_policy_version of [0, 1, 3]) {
-    const ok = await gw.execute({ action: 'google-cloud.projects.get_iam_policy', input: { project: 'wiser-method-prod', requested_policy_version } });
+    const ok = await gw.execute({ action: 'google-cloud.projects.get_iam_policy', input: { project: 'wiser-method-prod', requested_policy_version } }, 'execute_read');
     assert.notEqual(ok.status, 'invalid_arguments', String(requested_policy_version));
   }
 });
@@ -164,7 +164,7 @@ test('confirmation echoes only declared field names and counts the rest', async 
   // reader of the status object still has to know what it means.
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'cloudflare', module: 'dns', privilege: 'write' });
-  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'r' } });
+  const r = await gw.execute({ action: 'cloudflare.dns.delete_record', input: { zone_id: 'z', record_id: 'r' } }, 'execute_destructive');
   assert.equal(r.status, 'needs_confirmation');
   assert.deepEqual(r.input_fields, ['zone_id', 'record_id']);
   assert.equal(r.undeclared_fields, 0);

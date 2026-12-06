@@ -49,7 +49,7 @@ function noAudio(result, state) {
 for (const [action, input] of Object.entries(INPUTS)) {
   test(`${action} needs the speech write grant before any transport`, async (t) => {
     const state = await setup(t, { active: false });
-    const result = await state.gw.execute({ action: `xai.speech.${action}`, input });
+    const result = await state.gw.execute({ action: `xai.speech.${action}`, input }, state.gw.describeAction(`xai.speech.${action}`).tool);
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.service, 'xai');
     assert.equal(result.module, 'speech');
@@ -64,7 +64,7 @@ test('list_builtin_voices projects built-in fields and preserves a pagination to
     voices: [{ voice_id: 'builtin123', name: 'Example built-in', language: 'en', preview_url: 'https://example.invalid/audio' }],
     pagination_token: 'fake-next', ignored: 'invented body field',
   } });
-  const result = await state.gw.execute({ action: 'xai.speech.list_builtin_voices', input: {} });
+  const result = await state.gw.execute({ action: 'xai.speech.list_builtin_voices', input: {} }, 'execute_read');
   assert.deepEqual(result, { voices: [{ voice_id: 'builtin123', name: 'Example built-in' }], pagination_token: 'fake-next' });
   assert.equal(state.calls.length, 1);
   assert.equal(state.calls[0].endpoint, '/v1/tts/voices');
@@ -81,7 +81,7 @@ test('list_voice_clones projects string language/creation fields and sends query
     pagination_token: 'next-example', total_count: 1, cap: 10,
   } });
   const pagination_token = 'fake+cursor & limit=9/?';
-  const result = await state.gw.execute({ action: 'xai.speech.list_voice_clones', input: { limit: 2, pagination_token } });
+  const result = await state.gw.execute({ action: 'xai.speech.list_voice_clones', input: { limit: 2, pagination_token } }, 'execute_read');
   assert.deepEqual(result, { voices: [{ voice_id: 'custom123abc', name: 'Example custom', language: 'en', language_code: 'en-US',
     created_at: '2026-10-20T00:00:00Z', createdAt: '2026-10-20T00:00:00Z', creation_time: 'invented-time' }], pagination_token: 'next-example' });
   assert.equal(state.calls[0].endpoint, '/v1/custom-voices');
@@ -99,7 +99,7 @@ test('list_voice_clones projects string language/creation fields and sends query
 test('custom list has no implicit query defaults and accepts both limit boundaries', async (t) => {
   const state = await setup(t, { answer: { voices: [] } });
   for (const input of [{}, { limit: 1 }, { limit: 1000 }]) {
-    assert.deepEqual(await state.gw.execute({ action: 'xai.speech.list_voice_clones', input }), { voices: [] });
+    assert.deepEqual(await state.gw.execute({ action: 'xai.speech.list_voice_clones', input }, 'execute_read'), { voices: [] });
   }
   assert.deepEqual(state.calls.map(({ parameters }) => parameters), [[],
     [{ name: 'limit', value: '1', type: 'query' }], [{ name: 'limit', value: '1000', type: 'query' }],
@@ -108,7 +108,7 @@ test('custom list has no implicit query defaults and accepts both limit boundari
 
 test('synthesize writes an independent decode, applies defaults and drops tags from word timings', async (t) => {
   const state = await setup(t);
-  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE });
+  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE }, 'execute_write');
   assert.equal(state.calls.length, 1);
   const request = state.calls[0];
   assert.equal(request.endpoint, '/v1/tts');
@@ -136,7 +136,7 @@ test('synthesize writes an independent decode, applies defaults and drops tags f
 for (const timings of ['words', 'characters', 'none']) {
   test(`synthesize timings ${timings} has exactly the declared projection`, async (t) => {
     const state = await setup(t);
-    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, timings } });
+    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, timings } }, 'execute_write');
     if (timings === 'words') assert.deepEqual(result.timings, WORDS);
     if (timings === 'characters') assert.deepEqual(result.timings, ENVELOPE.audio_timestamps);
     if (timings === 'none') assert.equal(Object.hasOwn(result, 'timings'), false);
@@ -153,7 +153,7 @@ test('word timings preserve punctuation, whitespace boundaries and a tag inside 
   const times = chars.map((_, i) => [i, i + 1]);
   const answer = { ...ENVELOPE, audio_timestamps: { graph_chars: chars, graph_times: times } };
   const state = await setup(t, { answer });
-  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text } });
+  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text } }, 'execute_write');
   assert.deepEqual(result.timings, [
     { text: 'Hithere,', start: 1, end: text.indexOf(',') + 1 },
     { text: 'world!', start: text.indexOf('world'), end: text.indexOf('!') + 1 },
@@ -166,7 +166,7 @@ test('explicit options are forwarded, including false normalization and speed bo
     for (const sample_rate of [22050, 24000, 44100, 48000]) {
       for (const bit_rate of [64000, 96000, 128000, 192000]) {
         const input = { ...BASE, speed, sample_rate, bit_rate, text_normalization: false, timings: 'none' };
-        const result = await state.gw.execute({ action: 'xai.speech.synthesize', input });
+        const result = await state.gw.execute({ action: 'xai.speech.synthesize', input }, 'execute_write');
         assert.ok(result.file);
         assert.deepEqual(state.calls.at(-1).body, {
           text: BASE.text, voice_id: BASE.voice_id, language: BASE.language, speed, text_normalization: false,
@@ -175,7 +175,7 @@ test('explicit options are forwarded, including false normalization and speed bo
       }
     }
   }
-  await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text_normalization: true } });
+  await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text_normalization: true } }, 'execute_write');
   assert.equal(state.calls.at(-1).body.text_normalization, true);
 });
 
@@ -183,7 +183,7 @@ test('5000 non-BMP code points are accepted without a UTF-16-unit limit', async 
   const state = await setup(t);
   const text = '🌟'.repeat(5000);
   assert.equal(text.length, 10000);
-  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text } });
+  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text } }, 'execute_write');
   assert.equal(result.characters, 5000);
   assert.ok(result.file);
   assert.equal(state.calls[0].body.text, text);
@@ -206,7 +206,7 @@ for (const [name, extra, field] of [
 ]) {
   test(`synthesize refuses ${name} before transport`, async (t) => {
     const state = await setup(t);
-    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, ...extra } });
+    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, ...extra } }, 'execute_write');
     assert.equal(result.status, 'invalid_arguments');
     assert.equal(result.field, field);
     assert.equal(state.calls.length, 0);
@@ -217,14 +217,14 @@ for (const [name, extra, field] of [
 test('synthesize refuses a missing language before transport', async (t) => {
   const state = await setup(t);
   const { language: _language, ...input } = BASE;
-  assert.deepEqual(await state.gw.execute({ action: 'xai.speech.synthesize', input }), { status: 'invalid_arguments', field: 'language' });
+  assert.deepEqual(await state.gw.execute({ action: 'xai.speech.synthesize', input }, 'execute_write'), { status: 'invalid_arguments', field: 'language' });
   assert.equal(state.calls.length, 0);
 });
 
 for (const input of [{ limit: 0 }, { limit: 1001 }, { limit: 1.5 }, { limit: '2' }, { pagination_token: '' }, { other: 'invented' }]) {
   test(`custom list refuses ${JSON.stringify(input)} before transport`, async (t) => {
     const state = await setup(t);
-    assert.equal((await state.gw.execute({ action: 'xai.speech.list_voice_clones', input })).status, 'invalid_arguments');
+    assert.equal((await state.gw.execute({ action: 'xai.speech.list_voice_clones', input }, 'execute_read')).status, 'invalid_arguments');
     assert.equal(state.calls.length, 0);
   });
 }
@@ -258,7 +258,7 @@ for (const [name, answer] of [
 ]) {
   test(`synthesize rejects ${name} with no file or vendor body`, async (t) => {
     const state = await setup(t, { answer });
-    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE });
+    const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE }, 'execute_write');
     assert.deepEqual(result, { status: 'vendor_error', endpoint: '/v1/tts', method: 'POST', reason: 'unexpected answer' });
     assert.equal(state.calls.length, 1);
     assert.equal(existsSync(state.outputsDir), false);
@@ -270,7 +270,7 @@ for (const [action, endpoint] of [['list_builtin_voices', '/v1/tts/voices'], ['l
   test(`${action} refuses malformed answers without vendor data`, async (t) => {
     for (const answer of ['invented response', null, [], {}, { voices: [null] }, { voices: [{ voice_id: 1, name: 'invented' }] }]) {
       const state = await setup(t, { answer });
-      assert.deepEqual(await state.gw.execute({ action: `xai.speech.${action}`, input: {} }), {
+      assert.deepEqual(await state.gw.execute({ action: `xai.speech.${action}`, input: {} }, 'execute_read'), {
         status: 'vendor_error', endpoint, method: 'GET', reason: 'unexpected answer',
       });
       assert.equal(existsSync(state.outputsDir), false);
@@ -291,12 +291,12 @@ test('template schema-enforcement block is kept at the gateway boundary', async 
     { ...BASE, voice_id: 12345 },
     {},
   ]) {
-    const refused = await gw.execute({ action: 'xai.speech.synthesize', input });
+    const refused = await gw.execute({ action: 'xai.speech.synthesize', input }, 'execute_write');
     assert.equal(refused.status, 'invalid_arguments', JSON.stringify(input));
   }
   for (const input of [null, [], 'example', 1]) {
     assert.deepEqual(
-      await gw.execute({ action: 'xai.speech.synthesize', input }),
+      await gw.execute({ action: 'xai.speech.synthesize', input }, 'execute_write'),
       { status: 'invalid_arguments', field: 'input' });
   }
   assert.equal(calls.length, 0);
@@ -304,10 +304,10 @@ test('template schema-enforcement block is kept at the gateway boundary', async 
 
 test('hosted synthesis is local_only before transport while lists still work', async (t) => {
   const state = await setup(t, { outputs: false, answer: { voices: [] } });
-  assert.equal((await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE })).status, 'local_only');
+  assert.equal((await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE }, 'execute_write')).status, 'local_only');
   assert.equal(state.calls.length, 0);
   for (const action of ['list_builtin_voices', 'list_voice_clones']) {
-    assert.deepEqual(await state.gw.execute({ action: `xai.speech.${action}`, input: {} }), { voices: [] });
+    assert.deepEqual(await state.gw.execute({ action: `xai.speech.${action}`, input: {} }, 'execute_read'), { voices: [] });
   }
   assert.equal(existsSync(state.outputsDir), false);
 });
@@ -316,9 +316,9 @@ test('gateway preserves proxy capability and vendor failure stops for each actio
   const state = await setup(t);
   for (const [action, input] of Object.entries(INPUTS)) {
     state.fake.auth.proxy = async () => ({ supported: false });
-    assert.equal((await state.gw.execute({ action: `xai.speech.${action}`, input })).status, 'needs_provider_capability');
+    assert.equal((await state.gw.execute({ action: `xai.speech.${action}`, input }, state.gw.describeAction(`xai.speech.${action}`).tool)).status, 'needs_provider_capability');
     state.fake.auth.proxy = async ({ endpoint, method }) => ({ status: 429, error: { code: 'vendor_error', endpoint, method } });
-    const result = await state.gw.execute({ action: `xai.speech.${action}`, input });
+    const result = await state.gw.execute({ action: `xai.speech.${action}`, input }, state.gw.describeAction(`xai.speech.${action}`).tool);
     assert.equal(result.status, 'vendor_error');
     assert.equal(result.http_status, 429);
     assert.equal(Object.hasOwn(result, 'output_file'), false);
@@ -329,7 +329,7 @@ test('gateway preserves proxy capability and vendor failure stops for each actio
 test('a multi-megabyte envelope is decoded without recursive-regex overflow and never returned', async (t) => {
   const audio = Buffer.alloc(7200000, 39).toString('base64');
   const state = await setup(t, { answer: { ...ENVELOPE, audio } });
-  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text: '🌟'.repeat(5000), timings: 'none' } });
+  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: { ...BASE, text: '🌟'.repeat(5000), timings: 'none' } }, 'execute_write');
   assert.equal(result.characters, 5000);
   assert.deepEqual(readFileSync(result.file.path), Buffer.from(audio, 'base64'));
   assert.equal(JSON.stringify(result).includes(audio), false);
@@ -338,7 +338,7 @@ test('a multi-megabyte envelope is decoded without recursive-regex overflow and 
 test('gateway enforces this connector\'s declared 16 MiB output cap', async (t) => {
   const audio = Buffer.alloc(16777217, 39).toString('base64');
   const state = await setup(t, { answer: { ...ENVELOPE, audio } });
-  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE });
+  const result = await state.gw.execute({ action: 'xai.speech.synthesize', input: BASE }, 'execute_write');
   assert.deepEqual(result, { status: 'vendor_error', reason: 'output_refused', detail: 'over_cap' });
   assert.equal(existsSync(state.outputsDir), false);
   assert.equal(JSON.stringify(result).includes(audio), false);

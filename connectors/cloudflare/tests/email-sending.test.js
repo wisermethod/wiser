@@ -28,7 +28,7 @@ async function setup(t, respond) {
   const calls = [];
   env.fake.auth.proxy = async (req) => { calls.push(req); return respond(req, calls.length); };
   const request = (name) => ({ action: 'cloudflare.zones.' + name, input });
-  return { ...env, calls, request, read: () => env.gw.execute(request('get_email_sending_domain')) };
+  return { ...env, calls, request, read: () => env.gw.execute(request('get_email_sending_domain'), 'execute_read') };
 }
 
 test('Email Sending read resolves the zone domain and its DNS guidance', async (t) => {
@@ -72,7 +72,7 @@ test('Email Sending onboarding confirmation shows the five DNS records and exist
     return envelope(subdomain);
   });
   const request = env.request('onboard_email_sending_domain');
-  const stop = await env.gw.execute(request);
+  const stop = await env.gw.execute(request, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
   const disclosure = JSON.stringify(stop);
   assert.equal(disclosure.includes('<domain>'), false);
@@ -80,9 +80,9 @@ test('Email Sending onboarding confirmation shows the five DNS records and exist
     /route2\.mx\.cloudflare\.net.*5/, /route3\.mx\.cloudflare\.net.*100/, /v=spf1 include:_spf\.mx\.cloudflare\.net ~all/,
     /host cf-bounce\._domainkey under the named domain/, /existing MX, SPF, DKIM and DMARC records are not changed/]) assert.match(disclosure, pattern);
   assert.deepEqual(env.calls, []);
-  assert.deepEqual(await env.gw.execute({ ...request, confirm: true }),
+  assert.deepEqual(await env.gw.execute({ ...request, confirm: true }, 'execute_destructive'),
     { success: true, domain: DOMAIN, onboarded: true, enabled: true });
-  assert.equal((await env.gw.execute(request)).status, 'needs_confirmation');
+  assert.equal((await env.gw.execute(request, 'execute_destructive')).status, 'needs_confirmation');
   assert.deepEqual(env.calls.map(({ method }) => method), ['GET', 'POST', 'GET']);
 });
 
@@ -99,14 +99,14 @@ test('Email Sending removal confirms deletion of five records and checks the dom
     return envelope(null);
   });
   const request = env.request('remove_email_sending_domain');
-  const stop = await env.gw.execute(request);
+  const stop = await env.gw.execute(request, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
   for (const pattern of [/deletes the five Email Sending DNS records/, /three MX and one SPF TXT on the host cf-bounce under the named domain/,
     /one DKIM TXT on the host cf-bounce\._domainkey under the named domain/, /example\.com/]) assert.match(JSON.stringify(stop), pattern);
   assert.deepEqual(env.calls, []);
-  assert.deepEqual(await env.gw.execute({ ...request, confirm: true }),
+  assert.deepEqual(await env.gw.execute({ ...request, confirm: true }, 'execute_destructive'),
     { success: true, domain: DOMAIN, removed: true, read_back: 'absent' });
-  assert.equal((await env.gw.execute(request)).status, 'needs_confirmation');
+  assert.equal((await env.gw.execute(request, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(env.calls.length, 3);
 });
 
@@ -125,8 +125,8 @@ for (const [operation, result] of [
     if (operation === 'list' || operation === 'DNS') answer = await env.read();
     else {
       const request = env.request(operation === 'onboard' ? 'onboard_email_sending_domain' : 'remove_email_sending_domain');
-      assert.equal((await env.gw.execute(request)).status, 'needs_confirmation');
-      answer = await env.gw.execute({ ...request, confirm: true });
+      assert.equal((await env.gw.execute(request, 'execute_destructive')).status, 'needs_confirmation');
+      answer = await env.gw.execute({ ...request, confirm: true }, 'execute_destructive');
     }
     assert.equal(answer.status, 'vendor_error', JSON.stringify(answer));
     assert.equal(answer.endpoint, { list: BASE, DNS, onboard: BASE, remove: `${BASE}/${TAG}` }[operation]);
@@ -137,8 +137,8 @@ test('Email Sending refuses onboarding when a listed total proves the domain lis
   const env = await setup(t, (req) => req.method === 'GET'
     ? envelope([], { total_count: 1 }) : envelope(subdomain));
   const request = env.request('onboard_email_sending_domain');
-  assert.equal((await env.gw.execute(request)).status, 'needs_confirmation');
-  assert.equal((await env.gw.execute({ ...request, confirm: true })).status, 'vendor_error');
+  assert.equal((await env.gw.execute(request, 'execute_destructive')).status, 'needs_confirmation');
+  assert.equal((await env.gw.execute({ ...request, confirm: true }, 'execute_destructive')).status, 'vendor_error');
   assert.deepEqual(env.calls.map(({ method }) => method), ['GET']);
 });
 
@@ -169,8 +169,8 @@ test('Email Sending keeps numeric authentication codes and withholds the provide
 // returns is not relied on; the listing read after it is.
 async function confirmed(env, name) {
   const request = env.request(name);
-  assert.equal((await env.gw.execute(request)).status, 'needs_confirmation');
-  return env.gw.execute({ ...request, confirm: true });
+  assert.equal((await env.gw.execute(request, 'execute_destructive')).status, 'needs_confirmation');
+  return env.gw.execute({ ...request, confirm: true }, 'execute_destructive');
 }
 
 for (const [label, created] of [['a body with no tag', { name: DOMAIN, enabled: true }], ['an empty body', null]]) {

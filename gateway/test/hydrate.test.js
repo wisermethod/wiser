@@ -20,7 +20,7 @@ const github = {
           // that sends what its own manifest does not declare is the divergence class
           // gateway/test/agreement.test.js exists to catch, in a test fixture.
           get: {
-            risk: 'low', confirmation: 'none', execution: { prefer: 'catalog' },
+            kind: 'read', risk: 'low', confirmation: 'none', execution: { prefer: 'catalog' },
             input: {
               type: 'object',
               properties: { owner: { type: 'string' }, repo: { type: 'string' } },
@@ -128,7 +128,7 @@ test('execute hydrates on a missing local row then runs', async (t) => {
   const { gw, stats } = gateway(t, {
     accounts: [{ id: 'ca_github', toolkit: 'GITHUB', status: 'ACTIVE' }],
   });
-  const result = await gw.execute({ action: 'github.repos.get', input: { owner: 'example', repo: 'repo' } });
+  const result = await gw.execute({ action: 'github.repos.get', input: { owner: 'example', repo: 'repo' } }, 'execute_read');
   assert.equal(result.status, undefined);
   assert.equal(result.full_name, 'example/repo');
   assert.equal(stats.listCalls, 1);
@@ -143,7 +143,7 @@ test('execute does not hydrate when the local row is already ACTIVE', async (t) 
       provider_account_id: 'ca_existing', status: 'ACTIVE',
     }],
   });
-  const result = await gw.execute({ action: 'github.repos.get', input: { owner: 'example', repo: 'repo' } });
+  const result = await gw.execute({ action: 'github.repos.get', input: { owner: 'example', repo: 'repo' } }, 'execute_read');
   assert.equal(result.full_name, 'example/repo');
   assert.equal(stats.listCalls, 0);
   assert.equal(stats.executes[0].providerAccountId, 'ca_existing');

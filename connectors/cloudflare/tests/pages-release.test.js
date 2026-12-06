@@ -161,11 +161,11 @@ describe('pages.deploy signed release: valid synthetic payloads', { concurrency:
     await withTree({}, async (tree) => {
       const { gw, calls } = await gatewayFor(TRUSTED.connectors);
       const call = { action: 'cloudflare.pages.deploy', input: tree.input() };
-      assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+      assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
       assert.equal(calls.length, 0);
       const done = await confirmCall(gw, { ...call, confirm: true });
       assert.equal(done.deployment.id, 'dep-synthetic');
-      assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+      assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
     });
   });
 });

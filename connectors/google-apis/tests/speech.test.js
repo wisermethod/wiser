@@ -68,7 +68,7 @@ function recognize(input, data) {
 test('recognize needs_connect until the speech read grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: ACTION, input: VALID });
+  const result = await gw.execute({ action: ACTION, input: VALID }, 'execute_write');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'speech');
   assert.equal(result.privilege, 'read');
@@ -78,9 +78,9 @@ test('recognize needs_connect until the speech read grant is active', async () =
 test('recognize requires confirmation on every call and returns a transcription', async () => {
   const { gw, calls } = await activeGateway();
   const call = { action: ACTION, input: VALID };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.deepEqual((await confirmCall(gw, { ...call, confirm: true })).results, TRANSCRIPTION.results);
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(calls.length, 1);
 });
 
@@ -109,7 +109,7 @@ test('a later recognize also stops without confirm', async () => {
   const first = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(first.status, undefined);
   assert.deepEqual(first.results, TRANSCRIPTION.results);
-  const second = await gw.execute(call);
+  const second = await gw.execute(call, 'execute_write');
   assert.equal(second.status, 'needs_confirmation');
   assert.equal(calls.length, 1);
 });

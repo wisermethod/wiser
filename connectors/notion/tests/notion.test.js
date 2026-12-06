@@ -15,7 +15,7 @@ test('every action needs_connect before the module grant and starts nothing', as
   const { gw, fake } = await createTestGateway();
   fake.catalog.execute = async () => assert.fail('unconnected action reached catalog');
   for (const [action, fixture] of Object.entries(cases)) {
-    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input });
+    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, module);
   }
@@ -81,8 +81,8 @@ test('search accepts both filter values and rejects an unsupported enum', async 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service, module, privilege });
   for (const filter_value of ['page', 'database']) {
-    assert.deepEqual(await gw.execute({ action: 'notion.pages.search', input: { filter_value } }), cases.search.result);
+    assert.deepEqual(await gw.execute({ action: 'notion.pages.search', input: { filter_value } }, 'execute_read'), cases.search.result);
   }
   fake.catalog.execute = async () => assert.fail('invalid enum reached catalog');
-  assert.deepEqual(await gw.execute({ action: 'notion.pages.search', input: { filter_value: 'comment' } }), { status: 'invalid_arguments', field: 'filter_value' });
+  assert.deepEqual(await gw.execute({ action: 'notion.pages.search', input: { filter_value: 'comment' } }, 'execute_read'), { status: 'invalid_arguments', field: 'filter_value' });
 });

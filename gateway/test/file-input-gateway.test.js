@@ -52,7 +52,7 @@ async function fixture(t, options = {}) {
   const active = options.active === false ? null : await putActive(f.store, f.fake, { service: 'file-input-fixture', module: 'mail' });
   observations.length = 0;
   return { ...f, root, write, access, calls, active, actions: connector.manifest.modules.mail.actions,
-    tick: (delta) => { now += delta; }, run: (input, extra = {}) => f.gw.execute({ action: ACTION, input, ...extra }) };
+    tick: (delta) => { now += delta; }, run: (input, extra = {}) => f.gw.execute({ action: ACTION, input, ...extra }, 'execute_write') };
 }
 
 function patchFs(t, method, replacement) {
@@ -285,7 +285,7 @@ for (const loss of ['expiry', 'restart', 'eviction', 'consumed']) {
         connectors: f.connectors, session: false, policy: allow, inputFileAccess: f.access, now: () => NOW,
         pendingConfirmations: f.gw.pendingConfirmations });
       // Even a host hydrating the numeric map has no private attachment snapshot.
-      f = { ...f, gw: next.gw, run: (input, extra) => next.gw.execute({ action: ACTION, input, ...extra }) };
+      f = { ...f, gw: next.gw, run: (input, extra) => next.gw.execute({ action: ACTION, input, ...extra }, 'execute_write') };
     }
     if (loss === 'consumed') assert.equal((await f.run(input, { confirm: true })).ok, true);
     const before = f.calls.proxy;

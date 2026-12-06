@@ -15,7 +15,7 @@ test('every action needs_connect before the module grant and starts nothing', as
   const { gw, fake } = await createTestGateway();
   fake.catalog.execute = async () => assert.fail('unconnected action reached catalog');
   for (const [action, fixture] of Object.entries(cases)) {
-    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input });
+    const result = await gw.execute({ action: `${service}.${module}.${action}`, input: fixture.input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, module);
   }

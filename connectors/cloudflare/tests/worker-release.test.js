@@ -118,8 +118,9 @@ async function setup(t, options = {}) {
   };
   async function execute(action = 'deploy_worker_release', input = INPUT) {
     const args = { action: `cloudflare.workers.${action}`, input };
-    const first = await env.gw.execute(args);
-    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }) : first;
+    const tool = env.gw.describeAction(args.action).tool;
+    const first = await env.gw.execute(args, tool);
+    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }, tool) : first;
   }
   return { ...env, ...fixture, fetches, calls, execute };
 }
@@ -362,7 +363,7 @@ for (const [name, change] of [
 test('gateway confirmation displays every deploy input before any fetch and runs only after confirm', async (t) => {
   const env = await setup(t, { noneMissing: true });
   const args = { action: 'cloudflare.workers.deploy_worker_release', input: INPUT };
-  const stop = await env.gw.execute(args);
+  const stop = await env.gw.execute(args, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
   for (const [name, value] of Object.entries(INPUT)) {
     const field = stop.input_values.find((field) => field.name === name);
@@ -370,7 +371,7 @@ test('gateway confirmation displays every deploy input before any fetch and runs
   }
   noTokens(stop, true);
   assert.deepEqual(env.fetches, []); assert.deepEqual(env.calls, []);
-  const result = await env.gw.execute({ ...args, confirm: true }); assert.equal(result.script_name, INPUT.script_name);
+  const result = await env.gw.execute({ ...args, confirm: true }, 'execute_destructive'); assert.equal(result.script_name, INPUT.script_name);
   assert.deepEqual(trace(env.calls), [['POST', `${SCRIPT}/assets-upload-session`], ['PUT', SCRIPT], ['POST', `${SCRIPT}/subdomain`], ['GET', `${ROOT}/subdomain`]]); noTokens(result);
 });
 for (const [name, present, delete404] of [['deleted and absent', false, false], ['still present is a failure', true, false], ['404 on delete is already absent', false, true]]) {

@@ -143,13 +143,13 @@ function clean(text, label, id = UPLOAD_ID, address = LOCATION) {
 
 test('B8: the gateway itself drops headers an action did not declare, and names it did not', async () => {
   const { gw } = await build({ location: LOCATION, 'set-cookie': 'sid=invented', range: 'bytes=0-1', authorization: 'Bearer invented' });
-  assert.deepEqual(await gw.execute({ action: 'tube.up.undeclared', input: {} }), { has_headers_key: false });
-  assert.deepEqual(await gw.execute({ action: 'tube.up.declared', input: {} }), { keys: ['location'], location_type: 'string' });
+  assert.deepEqual(await gw.execute({ action: 'tube.up.undeclared', input: {} }, 'execute_read'), { has_headers_key: false });
+  assert.deepEqual(await gw.execute({ action: 'tube.up.declared', input: {} }, 'execute_read'), { keys: ['location'], location_type: 'string' });
 });
 
 test('B8: a location over the cap from the provider is not delivered', async () => {
   const { gw } = await build({ location: `${LOCATION}&pad=${'x'.repeat(9000)}` });
-  const result = await gw.execute({ action: 'tube.up.declared', input: {} });
+  const result = await gw.execute({ action: 'tube.up.declared', input: {} }, 'execute_read');
   assert.equal(result.location_type, 'undefined');
 });
 
@@ -171,7 +171,7 @@ test('B3: an ordinary failure message is kept while a location was delivered', a
 for (const value of ['', null, 42, { href: LOCATION }]) {
   test(`B3: a location of ${JSON.stringify(value)} is not delivered and makes no needle`, async () => {
     const { gw, rpc } = await build({ location: value });
-    const result = await gw.execute({ action: 'tube.up.legit_null', input: {} });
+    const result = await gw.execute({ action: 'tube.up.legit_null', input: {} }, 'execute_read');
     assert.deepEqual(result, { id: 'video', description: null, count: 0 });
     assert.match(await toolText(rpc, 'tube.up.plain_failure'), /plain failure/);
   });
@@ -179,7 +179,7 @@ for (const value of ['', null, 42, { href: LOCATION }]) {
 
 test('B2: an upload id whose every run JSON escapes is still refused', async () => {
   const { gw, rpc } = await build({ location: QUOTED_LOCATION });
-  const result = await gw.execute({ action: 'tube.up.leak_quoted_id', input: {} });
+  const result = await gw.execute({ action: 'tube.up.leak_quoted_id', input: {} }, 'execute_read');
   assert.equal(result.status, 'vendor_error', JSON.stringify(result).slice(0, 200));
   assert.equal(result.detail, 'response_header');
   const text = await toolText(rpc, 'tube.up.leak_quoted_id');
@@ -189,7 +189,7 @@ test('B2: an upload id whose every run JSON escapes is still refused', async () 
 for (const action of ['leak_buffer', 'leak_bigint', 'leak_circular']) {
   test(`B5 and B6: ${action} is refused, not thrown, and nothing of the address reaches the tool result`, async () => {
     const { gw, home, rpc } = await build();
-    const result = await gw.execute({ action: `tube.up.${action}`, input: {} });
+    const result = await gw.execute({ action: `tube.up.${action}`, input: {} }, 'execute_read');
     assert.equal(result.status, 'vendor_error', JSON.stringify(result, (k, v) => (typeof v === 'bigint' ? String(v) : v)).slice(0, 200));
     assert.equal(result.reason, 'output_refused');
     assert.equal(result.detail, 'response_header');
@@ -203,7 +203,7 @@ for (const action of ['leak_buffer', 'leak_bigint', 'leak_circular']) {
 
 test('B4: a catalog call carrying the address is refused before the catalog runs', async () => {
   const { gw, fake, rpc } = await build();
-  const result = await gw.execute({ action: 'tube.up.catalog_leak', input: {} });
+  const result = await gw.execute({ action: 'tube.up.catalog_leak', input: {} }, 'execute_read');
   assert.notEqual(result.sent, true, 'the module went on as if the call had run');
   assert.equal(fake.calls.catalog.length, 0, 'the catalog received the address');
   clean(await toolText(rpc, 'tube.up.catalog_leak'), 'catalog tool result');

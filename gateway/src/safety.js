@@ -8,7 +8,7 @@ import { assertNoSecrets } from './store.js';
 import { STANDING_APPROVAL_DAY_MS, buildStandingApprovalWarning, canHaveNoEnd, isActiveStandingApproval, isDeleteAction, isHeightened, matchStandingApproval, maxStandingApprovalDays, standingApprovalSummary } from './standing-approvals.js';
 import { FIRST_PARTY_ACTIONS, firstPartyDef, parseActionId, resolveAction } from './resolve.js';
 import { isActive } from './connections.js';
-import { curatedModuleActions, getCuratedAction } from './catalog.js';
+import { curatedModuleActions, getCuratedAction, isSearchRankCall } from './catalog.js';
 import { inputFileAccessFor } from './host.js';
 import { EXECUTION_TOOLS } from './tools.js';
 import { isActionKind } from './manifest.js';
@@ -184,10 +184,19 @@ export function takePendingConfirmationExpiry(gateway, key) {
  */
 export async function standingApprovalsTool(gateway, mode, args, tool) {
   const { label, confirmed, ...scopeArgs } = args;
-  const parsed = args.module ? args.module.split('.') : parseActionId(args.actions?.[0]);
-  const service = Array.isArray(parsed) ? parsed[0] : parsed?.service;
-  const module = Array.isArray(parsed) ? parsed[1] : parsed?.module;
+  const parsed = mode === 'revoke' ? null
+    : (args.module ? args.module.split('.') : parseActionId(args.actions?.[0]));
+  let service = Array.isArray(parsed) ? parsed[0] : parsed?.service;
+  let module = Array.isArray(parsed) ? parsed[1] : parsed?.module;
   return gateway.withAudit(`standing_approvals.${mode}`, { service, module, label, tool }, async (line) => {
+    if (mode === 'revoke') {
+      if (!args.id) return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'required' });
+      const grants = await gateway.standingApprovals.list();
+      const active = grants.find((grant) => grant.id === args.id && isActiveStandingApproval(grant, gateway.now()));
+      if (!active) return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'not_found' });
+      ({ service, module } = active);
+      Object.assign(line, { service, module });
+    }
     if (mode !== 'list') {
       const decision = evaluate(gateway.policy, {
         harness: gateway.harness, role: gateway.role, service, module, op: 'standingApproval',
@@ -201,13 +210,8 @@ export async function standingApprovalsTool(gateway, mode, args, tool) {
       return { status: 'ok', standing_approvals: grants.map((grant) => ({ ...grant, summary: standingApprovalSummary(grant) })) };
     }
     if (mode === 'revoke') {
-      if (!args.id) return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'required' });
-      const grants = await gateway.standingApprovals.list();
-      const active = grants.find((grant) => grant.id === args.id && isActiveStandingApproval(grant, gateway.now()));
-      const revoked = active ? await gateway.standingApprovals.revoke(args.id, new Date(gateway.now()).toISOString()) : null;
+      const revoked = await gateway.standingApprovals.revoke(args.id, new Date(gateway.now()).toISOString());
       if (!revoked) return statusObject(STATUS.INVALID_ARGUMENTS, { field: 'id', reason: 'not_found' });
-      line.service = revoked.service;
-      line.module = revoked.module;
       line.label = revoked.label;
       line.grant_id = revoked.id;
       return { status: 'ok', revoked };
@@ -424,9 +428,12 @@ export function prepareExecute(gateway, request, line) {
   const definition = act ?? firstParty;
   const kind = definition?.kind;
   const actionTool = isActionKind(kind) ? EXECUTION_TOOLS[kind] : null;
-  if (definition && Object.values(EXECUTION_TOOLS).includes(tool)) {
+  if (definition) {
     if (!actionTool) return statusObject(STATUS.NEEDS_CONNECTOR, { action, reason: 'undeclared_kind' });
-    if (tool !== actionTool) return statusObject(STATUS.WRONG_TOOL, { action, kind, tool: actionTool });
+    const internalSearch = isSearchRankCall(action, tool) && !act && !hosted;
+    if (tool !== actionTool && !internalSearch) {
+      return statusObject(STATUS.WRONG_TOOL, { action, kind, tool: actionTool });
+    }
   }
   // Call-local permissions also govern the writer after the module returns.
   const outputDeclaration = act?.output_file ? {

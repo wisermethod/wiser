@@ -626,7 +626,8 @@ export async function createTestGateway(options = {}) {
  */
 export async function confirmCall(gw, args) {
   const useDisconnect = args.action === undefined && args.service !== undefined;
-  const invoke = (call) => (useDisconnect ? gw.disconnect(call) : gw.execute(call));
+  const tool = useDisconnect ? null : gw.describeAction(args.action).tool;
+  const invoke = (call) => (useDisconnect ? gw.disconnect(call) : gw.execute(call, tool));
   const pending = { ...args };
   delete pending.confirm;
   const stop = await invoke(pending);

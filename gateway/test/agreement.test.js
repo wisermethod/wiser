@@ -134,7 +134,7 @@ test('ElevenLabs schema-valid fixtures exercise all five actions at the gateway 
     const got = await confirmCall(f.gw, { action, input });
     assert.equal(calls, before + 1, `${id} reaches the fake transport`);
     assert.notEqual(got.status, 'invalid_arguments');
-    const refused = await f.gw.execute({ action, input: { ...input, undeclared: 'x' } });
+    const refused = await f.gw.execute({ action, input: { ...input, undeclared: 'x' } }, f.gw.describeAction(action).tool);
     assert.equal(refused.status, 'invalid_arguments');
     assert.equal(calls, before + 1);
   }
@@ -147,13 +147,14 @@ test('HeyGen schema-valid physical audio fixture exercises all thirteen actions 
     ['voices.add', { name: 'Invented clone', path: f.file, idempotency_key: 'invented-key-123' }],
     ['voices.delete', { voice_id: 'voice_fake-1' }], ['avatars.list', {}], ['avatars.list_looks', {}], ['assets.upload_audio', { path: f.file, idempotency_key: 'invented-key-123' }], ['videos.create', videoInput()], ['videos.get', { video_id: 'video_fake-1' }], ['videos.download', { video_id: 'video_fake-1' }], ['account.wallet', {}], ['account.permissions', {}] ];
   for (const [id, input] of cases) {
+    const action = `heygen.${id}`;
     const before = f.calls.length;
     const got = await run(f, id, input);
     assert.ok(f.calls.length > before, `${id} reaches fake transport`);
     assert.equal(got.status, undefined, `${id} accepts the independent valid state`);
     noPrivate(got);
     const calls = f.calls.length;
-    assert.equal((await f.gw.execute({ action: `heygen.${id}`, input: { ...input, undeclared: 'x' } })).status, 'invalid_arguments');
+    assert.equal((await f.gw.execute({ action: action, input: { ...input, undeclared: 'x' } }, f.gw.describeAction(action).tool)).status, 'invalid_arguments');
     assert.equal(f.calls.length, calls);
   }
 });
@@ -199,11 +200,11 @@ async function acceptGmailFiles(f, action, paths, expected) {
   assert.equal(schemaViolation(f.actions[action].input, input), null);
   const before = f.calls.length;
   const args = { action: `google.gmail.${action}`, input };
-  const stop = await f.gw.execute(args);
+  const stop = await f.gw.execute(args, 'execute_write');
   assert.equal(stop.status, 'needs_confirmation');
   assert.equal(f.calls.length, before);
   assert.deepEqual(stop.attachment_files.map((entry) => entry.size), expected.map((bytes) => bytes.length));
-  const answer = await f.gw.execute({ ...args, confirm: true });
+  const answer = await f.gw.execute({ ...args, confirm: true }, 'execute_write');
   assert.deepEqual(answer, action === 'create_draft' ? f.draft : f.message);
   assert.equal(f.calls.length, before + 1);
   const request = f.calls.at(-1);
@@ -234,7 +235,7 @@ for (const action of ['create_draft', 'send_message']) {
       const before = f.calls.length;
       const input = { ...GMAIL_BASE, attachments };
       assert.equal(schemaViolation(f.actions[action].input, input), `${attachments.length ? 'maxItems' : 'minItems'}:attachments`);
-      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input });
+      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input }, 'execute_write');
       assert.equal(refused.status, 'invalid_arguments');
       assert.equal(refused.field, 'attachments');
       assert.equal(f.calls.length, before);
@@ -254,7 +255,7 @@ for (const action of ['create_draft', 'send_message']) {
       const before = f.calls.length;
       const input = { ...GMAIL_BASE, attachments };
       assert.equal(schemaViolation(f.actions[action].input, input), null, 'file state is separate from schema validity');
-      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input });
+      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input }, 'execute_write');
       assert.equal(refused.status, 'invalid_arguments');
       assert.equal(refused.field, 'attachments');
       assert.equal(refused.reason, 'input_file_too_large');
@@ -286,7 +287,7 @@ for (const action of ['create_draft', 'send_message']) {
       const before = f.calls.length;
       const input = { ...GMAIL_BASE, attachments: [item] };
       assert.equal(schemaViolation(f.actions[action].input, input), violation);
-      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input });
+      const refused = await f.gw.execute({ action: `google.gmail.${action}`, input }, 'execute_write');
       assert.equal(refused.status, 'invalid_arguments');
       assert.equal(refused.field, 'attachments');
       assert.equal(f.calls.length, before);
@@ -301,10 +302,10 @@ for (const action of ['create_draft', 'send_message']) {
     const f = await gmailFiles(t, false);
     const path = f.write('invented.txt', Buffer.from('invented bytes'));
     const args = { action: `google.gmail.${action}`, input: GMAIL_BASE };
-    assert.equal((await f.gw.execute(args)).status, 'needs_confirmation');
-    assert.deepEqual(await f.gw.execute({ ...args, confirm: true }), action === 'create_draft' ? f.draft : f.message);
+    assert.equal((await f.gw.execute(args, 'execute_write')).status, 'needs_confirmation');
+    assert.deepEqual(await f.gw.execute({ ...args, confirm: true }, 'execute_write'), action === 'create_draft' ? f.draft : f.message);
     const before = f.calls.length;
-    assert.equal((await f.gw.execute({ ...args, input: { ...GMAIL_BASE, attachments: [path] } })).status, 'local_only');
+    assert.equal((await f.gw.execute({ ...args, input: { ...GMAIL_BASE, attachments: [path] } }, 'execute_write')).status, 'local_only');
     assert.equal(f.calls.length, before);
   });
 }

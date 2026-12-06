@@ -183,7 +183,7 @@ test('F12 changed Gmail writes require a module grant and retain gateway schema 
   f.fake.catalog.execute = () => assert.fail('unexpected catalog call');
   for (const name of writes) {
     const input = name === 'send_draft' ? { draft_id: 'r-example-17' } : BASE;
-    assert.equal((await f.gw.execute({ action: `google.gmail.${name}`, input })).status, 'needs_connect');
+    assert.equal((await f.gw.execute({ action: `google.gmail.${name}`, input }, f.gw.describeAction(`google.gmail.${name}`).tool)).status, 'needs_connect');
   }
   await putActive(f.store, f.fake, { service: 'google', module: 'gmail' });
   for (const name of writes) {
@@ -191,7 +191,7 @@ test('F12 changed Gmail writes require a module grant and retain gateway schema 
     const required = actions[name].input.required[0];
     const missing = { ...input }; delete missing[required];
     for (const bad of [{ ...input, undeclared: 'x' }, { ...input, '': 'x' }, { ...input, [required]: 17 }, missing, null, [], 'x', 3]) {
-      const result = await f.gw.execute({ action: `google.gmail.${name}`, input: bad });
+      const result = await f.gw.execute({ action: `google.gmail.${name}`, input: bad }, f.gw.describeAction(`google.gmail.${name}`).tool);
       assert.equal(result.status, 'invalid_arguments', name);
       assert.equal(requests.length, 0);
       assert.equal(moduleCalls, 0);

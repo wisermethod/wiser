@@ -63,7 +63,7 @@ test('control: claiming delete success for arbitrary 2xx fails the deletion asse
 test('control: removing manifest confirmation fails the gateway-stop assertion',async(t)=>{
   const f=await setup(t);const c=f.connectors.find(c=>c.id==='heygen');const manifest=structuredClone(c.manifest);manifest.modules.voices.actions.add.confirmation='none';
   f.gw.connectors=f.connectors.map(c=>c.id==='heygen'?{...c,manifest}:c);
-  const got=await f.gw.execute({action:'heygen.voices.add',input:clone(f)});assert.throws(()=>assert.equal(got.status,'needs_confirmation'),assert.AssertionError);
+  const got=await f.gw.execute({action:'heygen.voices.add',input:clone(f)}, 'execute_write');assert.throws(()=>assert.equal(got.status,'needs_confirmation'),assert.AssertionError);
 });
 test('control: removing group relationship check fails the wrong-group assertion',async(t)=>{
   const f=await setup(t);f.reply=()=>({status:200,data:page([{id:'look',name:'Invented',group_id:'other',avatar_type:'photo_avatar',status:'completed',supported_api_engines:['avatar_iv']}])});

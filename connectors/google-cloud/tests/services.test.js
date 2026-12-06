@@ -101,7 +101,7 @@ function matchesSchema(schema, value) {
 test('list needs_connect until the services write grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: LIST, input: { project: PROJECT } });
+  const result = await gw.execute({ action: LIST, input: { project: PROJECT } }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'services');
   assert.equal(result.privilege, 'write');
@@ -147,7 +147,7 @@ test('enable sends exactly {} as its body on an absolute POST', async () => {
 test('enable needs_confirmation always, names the project, and does not remember confirm', async () => {
   const { gw, fake, calls } = await activeGateway(OPERATION);
   fake.auth.proxy = async () => assert.fail('unconfirmed action reached transport');
-  const denied = await gw.execute({ action: ENABLE, input: VALID });
+  const denied = await gw.execute({ action: ENABLE, input: VALID }, 'execute_destructive');
   assert.equal(denied.status, 'needs_confirmation');
   assert.equal(denied.confirmation, 'always');
   assert.equal(denied.risk, 'high');
@@ -161,7 +161,7 @@ test('enable needs_confirmation always, names the project, and does not remember
   };
   const first = await run(gw, ENABLE, VALID);
   assert.equal(first.done, false);
-  const second = await gw.execute({ action: ENABLE, input: VALID });
+  const second = await gw.execute({ action: ENABLE, input: VALID }, 'execute_destructive');
   assert.equal(second.status, 'needs_confirmation');
   assert.equal(calls.length, 1);
 });

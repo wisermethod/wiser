@@ -119,8 +119,8 @@ async function setup(t, options = {}) {
   };
   const execute = async (action, value = input) => {
     const args = { action: 'cloudflare.workers.' + action, input: value };
-    const first = await env.gw.execute(args);
-    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }) : first;
+    const first = await env.gw.execute(args, 'execute_destructive');
+    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }, 'execute_destructive') : first;
   };
   return { ...env, execute, calls, events, fetches, writes, manifest, reference, target, temporary: () => temporary,
     history: () => history, temporaryName: () => temporaryName };
@@ -156,7 +156,7 @@ for (const action of ['d1_migrate', 'd1_adopt']) {
   });
   test(`${action}: always confirmation before any fetch or Cloudflare call`, async (t) => {
     const env = await setup(t);
-    const answer = await env.gw.execute({ action: 'cloudflare.workers.' + action, input });
+    const answer = await env.gw.execute({ action: 'cloudflare.workers.' + action, input }, 'execute_destructive');
     assert.equal(answer.status, 'needs_confirmation'); noSql(answer);
     assert.deepEqual(env.calls, []); assert.deepEqual(env.fetches, []);
   });

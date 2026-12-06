@@ -201,7 +201,7 @@ function clean(text, label) {
 test('A7: an action that declares nothing gets no headers key, even when the module asks', async () => {
   const { gw, fake } = await build();
   for (const action of ['nodecl', 'nodecl_asks']) {
-    const result = await gw.execute({ action: `tube.up.${action}`, input: {} });
+    const result = await gw.execute({ action: `tube.up.${action}`, input: {} }, 'execute_read');
     assert.deepEqual(result, { has_headers_key: false }, action);
   }
   for (const c of fake.calls) assert.ok(!Array.isArray(c.response_headers) || c.response_headers.length === 0, 'an undeclared call asked for headers');
@@ -209,7 +209,7 @@ test('A7: an action that declares nothing gets no headers key, even when the mod
 
 test('A7: a declaring action gets only its declared names, whatever the module asks for', async () => {
   const { gw, fake } = await build();
-  const result = await gw.execute({ action: 'tube.up.decl_loc', input: {} });
+  const result = await gw.execute({ action: 'tube.up.decl_loc', input: {} }, 'execute_read');
   assert.deepEqual(result, { keys: ['location'], has_location: true });
   assert.deepEqual(fake.calls.at(-1).response_headers, ['location']);
 });
@@ -217,7 +217,7 @@ test('A7: a declaring action gets only its declared names, whatever the module a
 for (const action of ['leak_full', 'leak_href', 'leak_id', 'leak_prefix', 'status_ret', 'status_throw']) {
   test(`A8 and A10: ${action} is refused, and no form of the address reaches the result or the audit`, async () => {
     const { gw, home, rpc } = await build();
-    const direct = await gw.execute({ action: `tube.up.${action}`, input: {} });
+    const direct = await gw.execute({ action: `tube.up.${action}`, input: {} }, 'execute_read');
     assert.equal(direct.status, 'vendor_error', `${action}: ${JSON.stringify(direct).slice(0, 200)}`);
     assert.equal(direct.reason, 'output_refused');
     assert.equal(direct.detail, 'response_header');
@@ -230,7 +230,7 @@ for (const action of ['leak_full', 'leak_href', 'leak_id', 'leak_prefix', 'statu
 for (const action of ['throw_full', 'throw_prefix']) {
   test(`A9: ${action}'s message reaches the tool result as internal error`, async () => {
     const { gw, home, rpc } = await build();
-    await assert.rejects(gw.execute({ action: `tube.up.${action}`, input: {} }), (err) => {
+    await assert.rejects(gw.execute({ action: `tube.up.${action}`, input: {} }, 'execute_read'), (err) => {
       assert.equal(err.message, 'internal error');
       return true;
     });
@@ -243,7 +243,7 @@ for (const action of ['throw_full', 'throw_prefix']) {
 
 test('A11: a refused chunk carries the path without its query, and its http status', async () => {
   const { gw, home, rpc } = await build();
-  const direct = await gw.execute({ action: 'tube.up.chunk_propagate', input: {} });
+  const direct = await gw.execute({ action: 'tube.up.chunk_propagate', input: {} }, 'execute_read');
   assert.equal(direct.status, 'vendor_error');
   assert.equal(direct.http_status, 413);
   assert.equal(String(direct.endpoint).includes('?'), false, `endpoint kept its query: ${direct.endpoint}`);
@@ -251,13 +251,13 @@ test('A11: a refused chunk carries the path without its query, and its http stat
   clean(JSON.stringify(direct), 'chunk direct');
   clean(await callText(rpc, 'tube.up.chunk_propagate'), 'chunk tool result');
   clean(auditText(home), 'chunk audit');
-  const seen = await gw.execute({ action: 'tube.up.chunk_seen', input: {} });
+  const seen = await gw.execute({ action: 'tube.up.chunk_seen', input: {} }, 'execute_read');
   assert.deepEqual(seen, { refused: true, has_query: false, mentions_id: false, http_status: 413 });
 });
 
 test('A12: a repeated range value and the word resumable are left intact', async () => {
   const { gw } = await build();
-  const result = await gw.execute({ action: 'tube.up.range_repeat', input: {} });
+  const result = await gw.execute({ action: 'tube.up.range_repeat', input: {} }, 'execute_read');
   assert.deepEqual(result, { status: 308, range: RANGE, word: 'resumable', echo: RANGE });
 });
 

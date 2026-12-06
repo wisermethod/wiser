@@ -146,36 +146,36 @@ test('d1 actions ride the pages grant: needs_connect without it, and no d1 grant
     ['cloudflare.pages.d1_query', { account_id: ACCOUNT, database_id: DATABASE, sql: 'SELECT 1' }],
   ];
   for (const [action, input] of reads) {
-    const denied = await gw.execute({ action, input });
+    const denied = await gw.execute({ action, input }, 'execute_read');
     assert.equal(denied.status, 'needs_connect', action);
     assert.equal(denied.module, 'pages', action);
   }
   // A dns grant does not unlock them.
   await putActive(store, fake, { service: 'cloudflare', module: 'dns' });
-  const stillDenied = await gw.execute({ action: reads[0][0], input: reads[0][1] });
+  const stillDenied = await gw.execute({ action: reads[0][0], input: reads[0][1] }, 'execute_read');
   assert.equal(stillDenied.status, 'needs_connect');
   assert.equal(stillDenied.module, 'pages');
   // There is no separate d1 module to connect.
-  const noModule = await gw.execute({ action: 'cloudflare.d1.list_databases', input: { account_id: ACCOUNT } });
+  const noModule = await gw.execute({ action: 'cloudflare.d1.list_databases', input: { account_id: ACCOUNT } }, 'execute_read');
   assert.notEqual(noModule.status, 'ok');
   assert.equal(noModule.result, undefined);
   await putActive(store, fake, { service: 'cloudflare', module: 'pages' });
   fake.auth.proxy = async () => envelope([]);
-  const listed = await gw.execute({ action: reads[0][0], input: reads[0][1] });
+  const listed = await gw.execute({ action: reads[0][0], input: reads[0][1] }, 'execute_read');
   assert.equal(listed.success, true);
 });
 
 test('d1 schema refusals happen at the gateway after the grant', async () => {
   const { gw } = await granted('pages');
   const base = { account_id: ACCOUNT, database_id: DATABASE, sql: 'SELECT 1' };
-  const undeclared = await gw.execute({ action: 'cloudflare.pages.d1_query', input: { ...base, extra: 1 } });
+  const undeclared = await gw.execute({ action: 'cloudflare.pages.d1_query', input: { ...base, extra: 1 } }, 'execute_read');
   assert.equal(undeclared.status, 'invalid_arguments');
   assert.equal(undeclared.field, 'extra');
   assert.equal(undeclared.reason, undefined);
-  const badAccount = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: 'acct-1', database_id: DATABASE } });
+  const badAccount = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: 'acct-1', database_id: DATABASE } }, 'execute_read');
   assert.equal(badAccount.status, 'invalid_arguments');
   assert.equal(badAccount.field, 'account_id');
-  const badDatabase = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: ACCOUNT, database_id: 'not-a-uuid' } });
+  const badDatabase = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: ACCOUNT, database_id: 'not-a-uuid' } }, 'execute_read');
   assert.equal(badDatabase.status, 'invalid_arguments');
   assert.equal(badDatabase.field, 'database_id');
 });
@@ -195,20 +195,20 @@ test('d1 reads return the envelope and writes confirm', async () => {
   const listed = await gw.execute({
     action: 'cloudflare.pages.d1_list_databases',
     input: { account_id: ACCOUNT, name: 'widget', page: 2, per_page: 10 },
-  });
+  }, 'execute_read');
   assert.equal(listed.success, true);
   assert.equal(calls[0].method, 'GET');
   assert.equal(calls[0].endpoint, `/accounts/${ACCOUNT}/d1/database?name=widget&page=2&per_page=10`);
-  const got = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: ACCOUNT, database_id: DATABASE } });
+  const got = await gw.execute({ action: 'cloudflare.pages.d1_get_database', input: { account_id: ACCOUNT, database_id: DATABASE } }, 'execute_read');
   assert.equal(got.result.uuid, DATABASE);
   const create = { action: 'cloudflare.pages.d1_create_database', input: { account_id: ACCOUNT, name: 'widget', primary_location_hint: 'weur' } };
-  assert.equal((await gw.execute(create)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(create, 'execute_write')).status, 'needs_confirmation');
   const created = await confirmCall(gw, create);
   assert.equal(created.result.name, 'widget');
   const post = calls.find((item) => item.method === 'POST' && item.endpoint.endsWith('/d1/database'));
   assert.deepEqual(post.body, { name: 'widget', primary_location_hint: 'weur' });
   const remove = { action: 'cloudflare.pages.d1_delete_database', input: { account_id: ACCOUNT, database_id: DATABASE } };
-  assert.equal((await gw.execute(remove)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(remove, 'execute_destructive')).status, 'needs_confirmation');
   const removed = await confirmCall(gw, remove);
   assert.equal(removed.success, true);
   assert.equal(calls.some((item) => item.method === 'DELETE' && item.endpoint.endsWith(`/d1/database/${DATABASE}`)), true);
@@ -273,7 +273,7 @@ test('d1 execute confirms, posts the sql, and enforces length', async () => {
     return envelope([{ results: [], success: true, meta: {} }]);
   };
   const call = { action: 'cloudflare.pages.d1_execute', input: { account_id: ACCOUNT, database_id: DATABASE, sql: 'INSERT INTO t VALUES (1)' } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls.length, 0);
   const ran = await confirmCall(gw, call);
   assert.equal(ran.success, true);
@@ -386,7 +386,7 @@ test('apply_migration refuses a bad file before any call', async () => {
       assert.equal(result.reason, reason, file);
     }
     const { gw } = await granted('pages');
-    const pending = await gw.execute({ action: 'cloudflare.pages.d1_apply_migration', input: { account_id: ACCOUNT, database_id: DATABASE, file: sql } });
+    const pending = await gw.execute({ action: 'cloudflare.pages.d1_apply_migration', input: { account_id: ACCOUNT, database_id: DATABASE, file: sql } }, 'execute_destructive');
     assert.equal(pending.status, 'needs_confirmation');
   } finally {
     cleanup(holder);
@@ -428,7 +428,7 @@ test('bind_d1 patches only the named binding and reports collateral names', asyn
     return envelope({ deployment_configs: after });
   };
   const call = { action: 'cloudflare.pages.bind_d1', input: { account_id: ACCOUNT, project_name: PROJECT, binding: 'DB', database_id: DATABASE } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls.length, 0);
   const result = await confirmCall(gw, call);
   const patch = calls.find((item) => item.method === 'PATCH');
@@ -519,7 +519,7 @@ test('deploy_with_functions sends the three build files and skips screened names
     input: { account_id: ACCOUNT, project_name: PROJECT, dir: tree.dir, functions_build: tree.build },
   };
   try {
-    assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
     assert.equal(calls.length, 0);
     const result = await confirmCall(gw, call);
     const deployment = calls.find((item) => item.endpoint.endsWith('/deployments'));

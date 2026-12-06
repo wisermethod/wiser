@@ -96,7 +96,7 @@ test('execute filters provider_codes on a vendor_error the module returned itsel
   const original = modules.zones.get;
   modules.zones.get = async () => ({ status: 'vendor_error', http_status: 500, provider_codes: ['leak', 7] });
   try {
-    const out = await env.gw.execute({ action: 'cloudflare.zones.get', input: { zone_id: '0123456789abcdef0123456789abcdef' } });
+    const out = await env.gw.execute({ action: 'cloudflare.zones.get', input: { zone_id: '0123456789abcdef0123456789abcdef' } }, 'execute_read');
     assert.deepEqual(out.provider_codes, [7]);
   } finally {
     modules.zones.get = original;

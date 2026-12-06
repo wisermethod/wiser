@@ -488,18 +488,49 @@ test('where must be declared as a string by every covered action', async (t) => 
 });
 
 test('readonly is denied every writing mode by policy and may list', async (t) => {
-  const f = await fixture(t, { role: 'readonly' });
+  const f = await fixture(t);
+  const saved = await grant(f);
+  f.gw.role = 'readonly';
   for (const mode of ['propose', 'grant', 'revoke']) {
-    const result = await tool(f, { mode, ...(mode === 'revoke' ? { id: 'absent' } : SCOPE) });
+    const result = await tool(f, { mode, ...(mode === 'revoke' ? { id: saved.id } : SCOPE) });
     assert.equal(result.status, 'denied');
     assert.equal(result.rule.op, 'standingApproval');
   }
-  assert.deepEqual(await tool(f, { mode: 'list' }), { status: 'ok', standing_approvals: [] });
-  assert.equal(auditLines(f).length, 4);
+  const listed = await tool(f, { mode: 'list' });
+  assert.equal(listed.status, 'ok');
+  assert.deepEqual(listed.standing_approvals.map(({ id, revoked_at }) => ({ id, revoked_at })), [
+    { id: saved.id, revoked_at: null },
+  ]);
+  assert.equal(auditLines(f).length, 6);
+});
+
+test('revoke uses the stored grant service and module for member policy', async (t) => {
+  const allow = { service: 'twenty', module: 'records', op: 'standingApproval', effect: 'allow' };
+  const deny = { op: 'standingApproval', effect: 'deny' };
+  const home = makeHome();
+  writeFileSync(join(home, 'policy.json'), JSON.stringify({ rules: [allow, deny] }));
+  const f = await fixture(t, { home });
+  f.gw.policy = f.policy;
+  const saved = await grant(f);
+  const other = { ...saved, id: 'sa_other', service: 'github', module: 'repos', actions: ['github.repos.create'] };
+  await f.gw.standingApprovals.add(other);
+
+  assert.deepEqual(await tool(f, { mode: 'revoke', id: 'sa_unknown' }),
+    { status: 'invalid_arguments', field: 'id', reason: 'not_found' });
+  const refused = await tool(f, { mode: 'revoke', id: other.id });
+  assert.equal(refused.status, 'denied');
+  assert.deepEqual(refused.rule, deny);
+  assert.equal((await f.gw.standingApprovals.list()).find(({ id }) => id === other.id).revoked_at, null);
+
+  const result = await tool(f, { mode: 'revoke', id: saved.id });
+  assert.equal(result.status, 'ok');
+  assert.equal(result.revoked.id, saved.id);
+  assert.equal(result.revoked.revoked_at, new Date(NOW).toISOString());
 });
 
 test('list is oldest first, excludes ended grants, and revoke persists exactly once', async (t) => {
   const f = await fixture(t);
+  f.gw.policy = f.policy;
   const first = await grant(f);
   f.gw.now = () => NOW + 1000;
   const second = await grant(f);

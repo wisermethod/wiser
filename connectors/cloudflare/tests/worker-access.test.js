@@ -74,8 +74,9 @@ async function setup(t, options = {}) {
   };
   const execute = async (action, input = inputs[action]) => {
     const args = { action: `cloudflare.access.${action}`, input };
-    const stop = await env.gw.execute(args); clean(stop);
-    const result = stop.status === 'needs_confirmation' ? await env.gw.execute({ ...args, confirm: true }) : stop;
+    const tool = env.gw.describeAction(args.action).tool;
+    const stop = await env.gw.execute(args, tool); clean(stop);
+    const result = stop.status === 'needs_confirmation' ? await env.gw.execute({ ...args, confirm: true }, tool) : stop;
     clean(result); return result;
   };
   return { ...env, calls, execute };
@@ -104,7 +105,7 @@ for (const [action, input] of Object.entries(inputs)) {
   if (action !== 'get_app' && action !== 'list_staff') {
     test(`${action}: confirmation always stops before transport`, async (t) => {
       const env = await setup(t);
-      const first = await env.gw.execute({ action: `cloudflare.access.${action}`, input });
+      const first = await env.gw.execute({ action: `cloudflare.access.${action}`, input }, env.gw.describeAction(`cloudflare.access.${action}`).tool);
       assert.equal(first.status, 'needs_confirmation'); clean(first); assert.deepEqual(env.calls, []);
     });
     test(`${action}: organization is the first read; disabled Access refuses every write`, async (t) => {
@@ -198,7 +199,7 @@ const staffRead = [['GET', ROOT + '/organizations'], ['GET', ROOT + '/policies/'
 test('list_staff: returns only the stored emails in order and case using two GETs without confirmation', async (t) => {
   const emails = ['Zoe@example.com', 'alice@example.com', 'zOE@example.com'];
   const env = await setup(t, { policy: staff(emails) });
-  const result = await env.gw.execute({ action: 'cloudflare.access.list_staff', input: inputs.list_staff });
+  const result = await env.gw.execute({ action: 'cloudflare.access.list_staff', input: inputs.list_staff }, 'execute_read');
   assert.deepEqual(result, { success: true, policy_id: POLICY, emails });
   assert.deepEqual(trace(env.calls), staffRead);
 });
@@ -549,7 +550,7 @@ const wholeTokenCases = [
 for (const [label, action, input] of wholeTokenCases) {
   test('fix3 whole-field token: gateway refuses before confirmation and transport: ' + label, async (t) => {
     const env = await setup(t);
-    const result = await env.gw.execute({ action: 'cloudflare.access.' + action, input });
+    const result = await env.gw.execute({ action: 'cloudflare.access.' + action, input }, env.gw.describeAction('cloudflare.access.' + action).tool);
     assert.equal(result.status, 'invalid_arguments');
     assert.deepEqual(env.calls, []);
   });

@@ -28,9 +28,9 @@ for (const [module, action, privilege, input, field] of cases) {
   test(`google.${module}.${action} reaches the fake catalog with its own grant`, async () => {
     const { gw, store, fake } = await createTestGateway();
     const id = `google.${module}.${action}`;
-    assert.equal((await gw.execute({ action: id, input })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action: id, input }, 'execute_read')).status, 'needs_connect');
     await putActive(store, fake, { service: 'google', module, privilege });
-    const result = await gw.execute({ action: id, input });
+    const result = await gw.execute({ action: id, input }, 'execute_read');
     assert.ok(Object.hasOwn(result, field));
   });
 }
@@ -39,7 +39,7 @@ test('Search Console does not unlock the other Google modules', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google', module: 'search-console', privilege: 'write' });
   for (const action of ['google.analytics.list_account_summaries', 'google.drive.find_file', 'google.calendar.list_events', 'google.gmail.list_messages', 'google.sheets.search', 'google.docs.search', 'google.slides.get']) {
-    assert.equal((await gw.execute({ action, input: {} })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: {} }, 'execute_read')).status, 'needs_connect');
   }
 });
 
@@ -47,7 +47,7 @@ test('Gmail does not unlock Search Console, Drive, Calendar, Analytics, Sheets, 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google', module: 'gmail', privilege: 'write' });
   for (const action of ['google.search-console.sites', 'google.analytics.list_account_summaries', 'google.drive.find_file', 'google.calendar.list_events', 'google.sheets.search', 'google.docs.search', 'google.slides.get']) {
-    assert.equal((await gw.execute({ action, input: {} })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: {} }, 'execute_read')).status, 'needs_connect');
   }
 });
 
@@ -55,7 +55,7 @@ test('Sheets does not unlock Gmail, Drive, Calendar, Analytics, Search Console, 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google', module: 'sheets', privilege: 'write' });
   for (const action of ['google.search-console.sites', 'google.analytics.list_account_summaries', 'google.drive.find_file', 'google.calendar.list_events', 'google.gmail.list_messages', 'google.docs.search', 'google.slides.get']) {
-    assert.equal((await gw.execute({ action, input: {} })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: {} }, 'execute_read')).status, 'needs_connect');
   }
 });
 
@@ -63,7 +63,7 @@ test('Docs does not unlock Sheets, Gmail, Drive, Calendar, Analytics, Search Con
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google', module: 'docs', privilege: 'write' });
   for (const action of ['google.search-console.sites', 'google.analytics.list_account_summaries', 'google.drive.find_file', 'google.calendar.list_events', 'google.gmail.list_messages', 'google.sheets.search', 'google.slides.get']) {
-    assert.equal((await gw.execute({ action, input: {} })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: {} }, 'execute_read')).status, 'needs_connect');
   }
 });
 
@@ -71,7 +71,7 @@ test('Slides does not unlock Docs, Sheets, Gmail, Drive, Calendar, Analytics, or
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'google', module: 'slides', privilege: 'write' });
   for (const action of ['google.search-console.sites', 'google.analytics.list_account_summaries', 'google.drive.find_file', 'google.calendar.list_events', 'google.gmail.list_messages', 'google.sheets.search', 'google.docs.search']) {
-    assert.equal((await gw.execute({ action, input: {} })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: {} }, 'execute_read')).status, 'needs_connect');
   }
 });
 
@@ -97,6 +97,6 @@ test('Google facade remaps public inputs to documented catalog fields', async ()
       assert.equal(Object.hasOwn(args, from), false);
       return { checked: true };
     });
-    assert.equal((await gw.execute({ action: id, input })).checked, true);
+    assert.equal((await gw.execute({ action: id, input }, 'execute_read')).checked, true);
   }
 });

@@ -8,7 +8,7 @@ import { createTestGateway, makeHome, putActive } from './fake-provider.js';
 function connector(auth, fn, unwrapToken = false) {
   return {
     id: 'github',
-    manifest: { modules: { repos: { auth, unwrap_token: unwrapToken, actions: { get: { risk: 'low', confirmation: 'none' } } } } },
+    manifest: { modules: { repos: { auth, unwrap_token: unwrapToken, actions: { get: { kind: 'read', risk: 'low', confirmation: 'none' } } } } },
     impl: { modules: { repos: { get: fn } } },
   };
 }
@@ -88,7 +88,7 @@ test('consumer one, the local-file pre-check: ABSENT is recorded as ABSENT, not 
   // else, so before the shared constant it would have silently downgraded the new word.
   // Reverting that constant fails this test, which was checked by mutation.
   const { gw, store, seen } = await localFileGateway('ABSENT');
-  const r = await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } });
+  const r = await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } }, 'execute_read');
   assert.equal(r.status, 'needs_connect');
   assert.equal(r.provider_status, 'ABSENT', 'the new word was downgraded on the way out');
   assert.equal(store.getConnection({ service: 'github', module: 'repos' }).status, 'ABSENT');
@@ -100,7 +100,7 @@ test('the same fixture with an ACTIVE grant reaches both unwrap and the module',
   // The control that makes the two assertions above mean something: unwrapping and the
   // module are reachable in this fixture, so their absence is the pre-check's doing.
   const { gw, seen } = await localFileGateway('ACTIVE');
-  await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } });
+  await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } }, 'execute_read');
   assert.equal(seen.unwrapped, true, 'unwrap is unreachable here, so asserting its absence proves nothing');
   assert.equal(seen.ran, true, 'the module is unreachable here, so asserting its absence proves nothing');
 });
@@ -110,7 +110,7 @@ test('consumer two, the refresh after an auth refusal: ABSENT stops the grant', 
   await putActive(store, fake, { service: 'github', module: 'repos', privilege: 'write', provider: 'catalog' });
   t.mock.method(fake.auth, 'status', async () => 'ABSENT');
   fake.catalog.setResult('FAKE_REPOS_GET', { status: 401, error: { code: 'vendor_error', endpoint: '/x', method: 'GET' } });
-  const r = await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } });
+  const r = await gw.execute({ action: 'github.repos.get', input: { owner: 'o', repo: 'r' } }, 'execute_read');
   assert.equal(r.status, 'needs_connect');
   assert.equal(r.provider_status, 'ABSENT');
   assert.equal(store.getConnection({ service: 'github', module: 'repos' }).status, 'ABSENT');

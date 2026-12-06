@@ -18,7 +18,7 @@ function connector(auth, fn, unwrapToken = false, confirmation = 'none') {
     manifest: { modules: { repos: {
       auth,
       unwrap_token: unwrapToken,
-      actions: { get: { risk: 'low', confirmation } },
+      actions: { get: { kind: 'read', risk: 'low', confirmation } },
     } } },
     impl: { modules: { repos: fn ? { get: fn } : {} } },
   };
@@ -55,7 +55,7 @@ test('execute converts an undefined module result to vendor_error before classif
   t.after(() => rmSync(home, { recursive: true, force: true }));
   await putActive(store, fake, key);
   const status = t.mock.method(fake.auth, 'status', async () => assert.fail('no_result must not refresh a grant'));
-  assert.deepEqual(await gw.execute({ action, input }), { status: 'vendor_error', reason: 'no_result' });
+  assert.deepEqual(await gw.execute({ action, input }, 'execute_read'), { status: 'vendor_error', reason: 'no_result' });
   assert.equal(status.mock.callCount(), 0);
   const audit = readFileSync(join(home, 'audit.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(audit.at(-1).status, 'vendor_error');
@@ -64,7 +64,7 @@ test('execute converts an undefined module result to vendor_error before classif
 for (const path of ['ctx.catalog', 'catalog', 'ctx.proxy']) {
   test(`${path}: ACTIVE plus auth refusal and EXPIRED becomes needs_connect`, async (t) => {
     const { gw, store, record, status, home } = await hosted(t, path);
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.provider_status, 'EXPIRED');
     assert.equal(result.reason, 'refused_by_provider');
@@ -91,7 +91,7 @@ for (const word of ['EXPIRED', 'FAILED', 'INACTIVE', 'INITIATED', 'ABSENT']) {
     const { gw, store, fake } = await hosted(t, 'ctx.proxy');
     fake.auth.proxy = async () => refusal(403);
     fake.auth.status = async () => ({ status: word });
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.provider_status, word);
     assert.equal(result.reason, 'refused_by_provider');
@@ -105,7 +105,7 @@ for (const httpStatus of [410, 422]) {
       const { gw, store, fake, record, status, home } = await hosted(t, path);
       fake.catalog.setResult('FAKE_REPOS_GET', refusal(httpStatus));
       fake.auth.proxy = async () => refusal(httpStatus);
-      const result = await gw.execute({ action, input });
+      const result = await gw.execute({ action, input }, 'execute_read');
       assert.deepEqual(result, {
         status: 'needs_connect', ...key, privilege: gw.lookupModule(key.service, key.module).auth.privilege,
         provider_status: 'EXPIRED', reason: 'refused_by_provider',
@@ -131,7 +131,7 @@ for (const httpStatus of [410, 422]) {
       fake.catalog.setResult('FAKE_REPOS_GET', refusal(httpStatus));
       fake.auth.proxy = async () => refusal(httpStatus);
       const status = t.mock.method(fake.auth, 'status', async () => raw);
-      assert.deepEqual(await gw.execute({ action, input }), {
+      assert.deepEqual(await gw.execute({ action, input }, 'execute_read'), {
         status: 'vendor_error', http_status: httpStatus, endpoint: '/example', method: 'POST',
       });
       assert.equal(status.mock.callCount(), 1);
@@ -144,7 +144,7 @@ for (const httpStatus of [410, 422]) {
     fake.auth.proxy = async () => refusal(httpStatus);
     fake.catalog.setResult('FAKE_REPOS_GET', refusal(httpStatus));
     fake.auth.status = async () => { throw new Error('offline'); };
-    assert.deepEqual(await gw.execute({ action, input }), {
+    assert.deepEqual(await gw.execute({ action, input }, 'execute_read'), {
       status: 'vendor_error', http_status: httpStatus, endpoint: '/example', method: 'POST',
     });
     assertUnchanged(store, record);
@@ -158,7 +158,7 @@ test('missing execute record and connect_status stopped readings carry no refusa
   assert.equal(status.provider_status, 'EXPIRED');
   assert.equal(Object.hasOwn(status, 'reason'), false);
   store.deleteConnection(key);
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(Object.hasOwn(result, 'reason'), false);
 });
@@ -167,7 +167,7 @@ for (const httpStatus of [0, 400, 404, 500, 503]) {
   test(`vendor ${httpStatus} does not refresh or change an ACTIVE grant`, async (t) => {
     const { gw, store, fake, record, status } = await hosted(t);
     fake.catalog.setResult('FAKE_REPOS_GET', refusal(httpStatus));
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.deepEqual(result, { status: 'vendor_error', http_status: httpStatus, endpoint: '/example', method: 'POST' });
     assert.equal(status.mock.callCount(), 0);
     assertUnchanged(store, record);
@@ -183,7 +183,7 @@ for (const [label, raw] of [
   test(`auth refusal plus status ${label} preserves vendor_error and ACTIVE`, async (t) => {
     const { gw, store, fake, record } = await hosted(t);
     const status = t.mock.method(fake.auth, 'status', async () => raw);
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.deepEqual(result, { status: 'vendor_error', http_status: 401, endpoint: '/example', method: 'POST' });
     assert.equal(status.mock.callCount(), 1);
     assertUnchanged(store, record);
@@ -193,7 +193,7 @@ for (const [label, raw] of [
 test('auth refusal plus thrown status transport failure preserves vendor_error and ACTIVE', async (t) => {
   const { gw, store, fake, record } = await hosted(t);
   fake.auth.status = async () => { throw new Error('offline'); };
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'vendor_error');
   assert.equal(result.http_status, 401);
   assertUnchanged(store, record);
@@ -221,7 +221,7 @@ for (const state of ['missing', 'empty', 'missing variable']) {
     const { gw, store, path, fetch, status, unwrap } = await local(t);
     if (state === 'empty') writeFileSync(path, '');
     if (state === 'missing variable') writeFileSync(path, 'OTHER=fixture\n');
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.provider_status, 'INACTIVE');
     assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -234,7 +234,7 @@ for (const state of ['missing', 'empty', 'missing variable']) {
 
 test('local-file confirmation once with a missing file is needs_connect, not needs_confirmation', async (t) => {
   const { gw, store, fetch } = await local(t, 'once');
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.provider_status, 'INACTIVE');
   assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -246,7 +246,7 @@ test('local-file unwrap of an empty credential after ACTIVE status marks INACTIV
   const { gw, store, path, provider, fetch } = await local(t);
   writeFileSync(path, '');
   provider.status = async () => 'ACTIVE';
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.provider_status, 'INACTIVE');
   assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -257,7 +257,7 @@ test('local-file unwrap of an empty credential after ACTIVE status marks INACTIV
 test('local-file status throw marks the grant INACTIVE', async (t) => {
   const { gw, store, status, unwrap, fetch } = await local(t);
   status.mock.mockImplementation(async () => { throw new Error('unreadable'); });
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.provider_status, 'INACTIVE');
   assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -273,7 +273,7 @@ test('local-file unwrap miss after ACTIVE status marks the grant INACTIVE', asyn
     rmSync(path);
     return unwrap(args);
   };
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.provider_status, 'INACTIVE');
   assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -285,7 +285,7 @@ test('local-file unwrap throw after ACTIVE status marks the grant INACTIVE', asy
   const { gw, store, path, provider, fetch } = await local(t);
   writeFileSync(path, `VALUE=${randomUUID()}\n`);
   provider.unwrap = async () => { throw new Error('unreadable'); };
-  const result = await gw.execute({ action, input });
+  const result = await gw.execute({ action, input }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.provider_status, 'INACTIVE');
   assert.equal(Object.hasOwn(result, 'reason'), false);
@@ -298,7 +298,7 @@ for (const httpStatus of [401, 403]) {
     const { gw, store, record, path, status, fetch } = await local(t);
     writeFileSync(path, `VALUE=${randomUUID()}\n`);
     fetch.mock.mockImplementation(async () => ({ ok: false, status: httpStatus }));
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.equal(result.status, 'vendor_error');
     assert.equal(result.http_status, httpStatus);
     assert.equal(status.mock.callCount(), 1);
@@ -312,7 +312,7 @@ for (const httpStatus of [410, 422]) {
     const { gw, store, record, path, status, fetch } = await local(t);
     writeFileSync(path, `VALUE=${randomUUID()}\n`);
     fetch.mock.mockImplementation(async () => ({ ok: false, status: httpStatus }));
-    const result = await gw.execute({ action, input });
+    const result = await gw.execute({ action, input }, 'execute_read');
     assert.equal(result.status, 'vendor_error');
     assert.equal(result.http_status, httpStatus);
     assert.equal(status.mock.callCount(), 1);

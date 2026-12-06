@@ -61,10 +61,10 @@ test('zones.update_setting reaches its stop and runs once confirmed, for a strin
     return envelope({ id: 'ssl', value });
   });
   const call = { action: 'cloudflare.zones.update_setting', input: { zone_id: ZONE, setting_id: 'ssl', value: 'strict' } };
-  const stop = await gw.execute(call);
+  const stop = await gw.execute(call, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
   assert.equal(calls.length, 0);
-  const done = await gw.execute({ ...call, confirm: true });
+  const done = await gw.execute({ ...call, confirm: true }, 'execute_destructive');
   assert.equal(done.success, true, JSON.stringify(done));
   assert.equal(done.applied, true);
   assert.deepEqual(calls.map((c) => c.method), ['GET', 'PATCH', 'GET']);
@@ -76,9 +76,9 @@ test('zones.update_setting reaches its stop and runs once confirmed, for a strin
     return envelope({ id: 'security_header', value: header });
   });
   const hstsCall = { action: 'cloudflare.zones.update_setting', input: { zone_id: ZONE, setting_id: 'security_header', strict_transport_security: hsts } };
-  const hstsStop = await second.gw.execute(hstsCall);
+  const hstsStop = await second.gw.execute(hstsCall, 'execute_destructive');
   assert.equal(hstsStop.status, 'needs_confirmation', JSON.stringify(hstsStop));
-  const hstsDone = await second.gw.execute({ ...hstsCall, confirm: true });
+  const hstsDone = await second.gw.execute({ ...hstsCall, confirm: true }, 'execute_destructive');
   assert.equal(hstsDone.applied, true, JSON.stringify(hstsDone));
   assert.deepEqual(second.calls[1].body, { value: { strict_transport_security: hsts } });
 
@@ -88,11 +88,11 @@ test('zones.update_setting reaches its stop and runs once confirmed, for a strin
     return envelope({ id: 'email_obfuscation', value: obfuscated });
   });
   const emailCall = { action: 'cloudflare.zones.update_setting', input: { zone_id: ZONE, setting_id: 'email_obfuscation', value: 'off' } };
-  const emailStop = await email.gw.execute(emailCall);
+  const emailStop = await email.gw.execute(emailCall, 'execute_destructive');
   assert.equal(emailStop.status, 'needs_confirmation', JSON.stringify(emailStop));
   assert.equal(email.calls.length, 0);
   assert.ok(emailStop.input_values.some((field) => field.name === 'value' && field.value === '"off"'));
-  const emailDone = await email.gw.execute({ ...emailCall, confirm: true });
+  const emailDone = await email.gw.execute({ ...emailCall, confirm: true }, 'execute_destructive');
   assert.equal(emailDone.applied, true, JSON.stringify(emailDone));
   assert.deepEqual(email.calls[1].body, { value: 'off' });
 
@@ -102,11 +102,11 @@ test('zones.update_setting reaches its stop and runs once confirmed, for a strin
     return envelope({ id: 'browser_cache_ttl', value: ttl });
   });
   const ttlCall = { action: 'cloudflare.zones.update_setting', input: { zone_id: ZONE, setting_id: 'browser_cache_ttl', browser_cache_ttl: 3600 } };
-  const ttlStop = await cache.gw.execute(ttlCall);
+  const ttlStop = await cache.gw.execute(ttlCall, 'execute_destructive');
   assert.equal(ttlStop.status, 'needs_confirmation', JSON.stringify(ttlStop));
   assert.equal(cache.calls.length, 0);
   assert.ok(ttlStop.input_values.some((field) => field.name === 'browser_cache_ttl' && field.value === '3600'));
-  const ttlDone = await cache.gw.execute({ ...ttlCall, confirm: true });
+  const ttlDone = await cache.gw.execute({ ...ttlCall, confirm: true }, 'execute_destructive');
   assert.equal(ttlDone.applied, true, JSON.stringify(ttlDone));
   assert.equal(typeof cache.calls[1].body.value, 'number');
   assert.deepEqual(cache.calls[1].body, { value: 3600 });
@@ -119,19 +119,19 @@ test('rulesets.put_phase_entrypoint reaches its stop and runs once confirmed, cr
     return envelope({ id: 'rs1', version: '1', rules: [{ ...rule, id: 'r1' }] });
   });
   const create = { action: 'cloudflare.rulesets.put_phase_entrypoint', input: { accounts_or_zones: 'zones', account_or_zone_id: ZONE, phase: 'http_request_dynamic_redirect', expected_version: 'none', rules: [rule] } };
-  const stop = await absent.gw.execute(create);
+  const stop = await absent.gw.execute(create, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
-  const created = await absent.gw.execute({ ...create, confirm: true });
+  const created = await absent.gw.execute({ ...create, confirm: true }, 'execute_destructive');
   assert.equal(created.created_with, 'put', JSON.stringify(created));
   assert.deepEqual(absent.calls.map((c) => c.method), ['GET', 'PUT']);
 
   const present = await gatewayWith('rulesets', (req) => envelope({ id: 'rs1', version: '4', rules: [{ ...rule, id: 'r1' }] }));
   const replace = { ...create, input: { ...create.input, expected_version: '4' } };
-  assert.equal((await present.gw.execute(replace)).status, 'needs_confirmation');
-  const replaced = await present.gw.execute({ ...replace, confirm: true });
+  assert.equal((await present.gw.execute(replace, 'execute_destructive')).status, 'needs_confirmation');
+  const replaced = await present.gw.execute({ ...replace, confirm: true }, 'execute_destructive');
   assert.equal(replaced.created_with, 'put', JSON.stringify(replaced));
   const mismatch = { ...create, input: { ...create.input, expected_version: '3' } };
-  assert.equal((await present.gw.execute(mismatch)).status, 'needs_confirmation');
-  const refused = await present.gw.execute({ ...mismatch, confirm: true });
+  assert.equal((await present.gw.execute(mismatch, 'execute_destructive')).status, 'needs_confirmation');
+  const refused = await present.gw.execute({ ...mismatch, confirm: true }, 'execute_destructive');
   assert.equal(refused.reason, 'version mismatch', JSON.stringify(refused));
 });

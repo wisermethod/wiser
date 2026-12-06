@@ -78,7 +78,7 @@ test('a grant retried after its proposal was lost and the grant revoked is refus
   const replay = await tool(f, { ...args, mode: 'grant', confirmed: true });
   assert.deepEqual(replay, { status: 'invalid_arguments', field: 'confirmed', reason: 'revoked' });
   assert.deepEqual((await tool(f, { mode: 'list' })).standing_approvals, []);
-  assert.equal((await f.gw.execute(call('send'))).status, 'needs_confirmation');
+  assert.equal((await f.gw.execute(call('send'), 'execute_write')).status, 'needs_confirmation');
   assert.deepEqual(f.calls, []);
 });
 

@@ -77,7 +77,7 @@ for (const [name, value] of [
     rows: [], errors: [{ id: row.id, reason: 'unsupported_input_schema' }],
   });
   const { gw, calls } = await fixture([row]);
-  assert.equal((await gw.execute({ action: row.id, input: { value: { arbitrary: true } } })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: row.id, input: { value: { arbitrary: true } } }, 'execute_read')).status, 'needs_connector');
   assert.equal(calls.length, 0);
 });
 
@@ -92,14 +92,14 @@ for (const key of [
     assert.deepEqual(loadCuratedActions(provider([row]), CONNECTORS).errors,
       [{ id: row.id, reason: 'forbidden_input_field' }]);
     const { gw, calls } = await fixture([row]);
-    assert.equal((await gw.execute({ action: row.id, input: { [key]: 'other@example.com' } })).status, 'needs_connector');
+    assert.equal((await gw.execute({ action: row.id, input: { [key]: 'other@example.com' } }, 'execute_read')).status, 'needs_connector');
     assert.equal(calls.length, 0);
   });
 }
 
 test('a removed selector is refused on the shipped read and never reaches the provider', async () => {
   const { gw, calls } = await fixture();
-  assert.deepEqual(await gw.execute({ action: READ.id, input: { user_id: 'other@example.com' } }),
+  assert.deepEqual(await gw.execute({ action: READ.id, input: { user_id: 'other@example.com' } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'user_id' });
   assert.equal(calls.length, 0);
 });
@@ -113,7 +113,7 @@ for (const [id, input, field] of [
 ]) test(`shipped ${id} refuses narrowed ${field} before the provider`, async () => {
   const row = CURATED.find((item) => item.id === id);
   const { gw, calls } = await fixture([row]);
-  assert.deepEqual(await gw.execute({ action: id, input }), { status: 'invalid_arguments', field });
+  assert.deepEqual(await gw.execute({ action: id, input }, `execute_${row.kind}`), { status: 'invalid_arguments', field });
   assert.equal(calls.length, 0);
   assert.equal(gw.pendingConfirmations.size, 0);
 });
@@ -125,7 +125,7 @@ for (const patch of [{}, { kind: 'unknown' }]) test(`all duplicate id copies are
   });
   assert.equal(curatedSlugMap(rows).has(READ.id), false);
   const { gw, calls } = await fixture(rows);
-  assert.equal((await gw.execute({ action: READ.id, input: {} })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: READ.id, input: {} }, 'execute_read')).status, 'needs_connector');
   assert.equal(calls.length, 0, 'neither duplicate tool may reach execute');
 });
 
@@ -187,7 +187,7 @@ test('an invalid curated id cannot hide a mapping-only catalog description', asy
   assert.deepEqual(gw.describeAction(id), {
     action: id, service: 'github', module: 'repos', source: 'catalog', input: null,
   });
-  assert.equal((await gw.execute({ action: id, input: {} })).status, 'needs_connector');
+  assert.equal((await gw.execute({ action: id, input: {} }, 'execute_read')).status, 'needs_connector');
   assert.equal(calls.length, 0);
 });
 
@@ -236,10 +236,10 @@ test('supported scalar arrays still enforce each item before the provider', asyn
   const row = rowWithSchema(schema({ type: 'array', items: { type: 'string' } }));
   assert.equal(loadCuratedActions(provider([row]), CONNECTORS).rows.length, 1);
   const { gw, calls } = await fixture([row]);
-  assert.deepEqual(await gw.execute({ action: row.id, input: { value: ['ok', {}] } }),
+  assert.deepEqual(await gw.execute({ action: row.id, input: { value: ['ok', {}] } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'value' });
   assert.equal(calls.length, 0);
-  assert.equal((await gw.execute({ action: row.id, input: { value: ['ok'] } })).ok, true);
+  assert.equal((await gw.execute({ action: row.id, input: { value: ['ok'] } }, 'execute_read')).ok, true);
   assert.equal(calls.length, 1);
 });
 
@@ -253,7 +253,7 @@ for (const kind of ['read', 'change', 'send', 'delete']) {
     };
     const { gw, calls, audit, store } = await fixture([row]);
     const call = { action: row.id, input: { value: 'item' }, root: 'Test' };
-    const first = await gw.execute(call);
+    const first = await gw.execute(call, `execute_${row.kind}`);
     if (kind === 'read') assert.equal(first.ok, true);
     else {
       assert.equal(first.status, 'needs_confirmation');
@@ -273,9 +273,9 @@ for (const kind of ['read', 'change', 'send', 'delete']) {
           provider_account_id: store.getConnection({ service: 'google', module: 'gmail' }).provider_account_id,
           created_at: new Date(gw.now()).toISOString(), expires_at: new Date(gw.now() + 86_400_000).toISOString(), revoked_at: null,
         });
-        assert.equal((await gw.execute(call)).status, 'needs_confirmation', 'an injected delete grant cannot remove the stop');
+        assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation', 'an injected delete grant cannot remove the stop');
         assert.equal(calls.length, 0);
-        assert.equal((await gw.execute({ ...call, confirm: true })).ok, true);
+        assert.equal((await gw.execute({ ...call, confirm: true }, 'execute_destructive')).ok, true);
       } else {
         assert.equal(explicit.refusal, undefined);
         assert.deepEqual(explicit.scope.actions, [row.id]);
@@ -283,12 +283,12 @@ for (const kind of ['read', 'change', 'send', 'delete']) {
         assert.equal((await gw.callTool('propose_standing_approval', { ...scope })).status, 'standing_approval_proposed');
         const granted = await gw.callTool('grant_standing_approval', { ...scope, confirmed: true });
         assert.equal(granted.status, 'ok');
-        const ran = await gw.execute(call);
+        const ran = await gw.execute(call, 'execute_write');
         assert.equal(ran.ok, true);
         assert.equal(ran.standing_approval.id, granted.standing_approval.id);
         assert.equal((await gw.callTool('revoke_standing_approval', { id: granted.standing_approval.id })).status, 'ok');
       }
-      assert.equal((await gw.execute(call)).status, 'needs_confirmation', 'revoked writes and one-time approved deletes stop again');
+      assert.equal((await gw.execute(call, `execute_${row.kind}`)).status, 'needs_confirmation', 'revoked writes and one-time approved deletes stop again');
     }
     assert.equal(calls.length, 1);
     assert.equal(calls[0].providerAccountId, store.getConnection({ service: 'google', module: 'gmail' }).provider_account_id);
@@ -311,11 +311,11 @@ for (const id of ['google.gmail.list_labels', 'google.calendar.get_calendar', 'g
       counted += 1;
       return original(call);
     };
-    assert.equal((await gw.execute({ action: id, input })).ok, true);
+    assert.equal((await gw.execute({ action: id, input }, 'execute_read')).ok, true);
     assert.equal(counted, 1);
     assert.equal(calls.length, 1);
     gw.policy = { ...policy, rules: [{ service, op: 'execute', effect: 'deny' }] };
-    assert.equal((await gw.execute({ action: id, input })).status, 'denied');
+    assert.equal((await gw.execute({ action: id, input }, 'execute_read')).status, 'denied');
     assert.equal(counted, 1);
   });
 }

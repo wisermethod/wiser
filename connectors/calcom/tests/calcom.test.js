@@ -72,7 +72,7 @@ async function fixture(t, { grant = true, proxyRules = [] } = {}) {
 test('a grant is required and a labelled grant only answers under its label', async (t) => {
   const { gw, fake, store, calls } = await fixture(t, { grant: false });
   const call = { action: 'calcom.profile.get', input: {} };
-  assert.equal((await gw.execute(call)).status, 'needs_connect');
+  assert.equal((await gw.execute(call, 'execute_read')).status, 'needs_connect');
   const key = { service: 'calcom', module: 'profile', label: 'sample-account' };
   const link = await gw.callTool('start_connect', key);
   assert.equal(link.status, 'link');
@@ -82,10 +82,10 @@ test('a grant is required and a labelled grant only answers under its label', as
   for (const module of Object.keys(manifest.modules)) {
     assert.equal(store.getConnection({ ...key, module }).provider_account_id, bound.provider_account_id, module);
   }
-  assert.deepEqual(await gw.execute(call), {
+  assert.deepEqual(await gw.execute(call, 'execute_read'), {
     status: 'invalid_arguments', tool: 'execute_read', field: 'label', labels: [key.label],
   });
-  assert.deepEqual(await gw.execute({ ...call, label: key.label }), {});
+  assert.deepEqual(await gw.execute({ ...call, label: key.label }, 'execute_read'), {});
   assert.equal(calls[0].providerAccountId, bound.provider_account_id);
 
   const second = { ...key, label: 'another-account' };
@@ -94,7 +94,7 @@ test('a grant is required and a labelled grant only answers under its label', as
   assert.notEqual(other.provider_account_id, bound.provider_account_id);
   fake.auth.setStatus(other.provider_account_id, 'ACTIVE');
   assert.equal((await gw.callTool('connect_status', second)).status, 'connected');
-  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.list', input: {}, label: second.label }), {});
+  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.list', input: {}, label: second.label }, 'execute_read'), {});
   assert.equal(calls.length, 2);
   assert.equal(calls[1].providerAccountId, other.provider_account_id);
 });
@@ -137,10 +137,10 @@ test('the generated table builds a proxy request for every emitted action', asyn
 test('path interpolation percent-encodes numeric exponent signs and rejects unsafe string IDs', async (t) => {
   const { gw, calls } = await fixture(t);
   const action = byRoute('GET', '/v2/bookings/{bookingUid}/attendees/{attendeeId}').id;
-  assert.deepEqual(await gw.execute({ action, input: { bookingUid: 'booking_1', attendeeId: 1e22 } }), {});
+  assert.deepEqual(await gw.execute({ action, input: { bookingUid: 'booking_1', attendeeId: 1e22 } }, 'execute_read'), {});
   assert.equal(calls[0].endpoint, '/v2/bookings/booking_1/attendees/1e%2B22');
   for (const bookingUid of ['..', 'one/two', '%2F']) {
-    assert.deepEqual(await gw.execute({ action, input: { bookingUid, attendeeId: 1 } }),
+    assert.deepEqual(await gw.execute({ action, input: { bookingUid, attendeeId: 1 } }, 'execute_read'),
       { status: 'invalid_arguments', field: 'bookingUid' });
   }
   assert.equal(calls.length, 1);
@@ -150,10 +150,10 @@ test('query arrays use repeated calendar pairs and a comma-delimited status filt
   const { gw, calls } = await fixture(t);
   const calendars = ['135,one@example.test', '200,calendar,with,commas'];
   const action = byRoute('GET', '/v2/calendars/busy-times').id;
-  assert.deepEqual(await gw.execute({ action, input: { dateFrom: '2026-01-01', dateTo: '2026-01-02', calendar: calendars } }), {});
+  assert.deepEqual(await gw.execute({ action, input: { dateFrom: '2026-01-01', dateTo: '2026-01-02', calendar: calendars } }, 'execute_read'), {});
   assert.deepEqual(calls[0].parameters.filter(({ name }) => name === 'calendar').map(({ value }) => value), calendars);
   const eventBookings = byRoute('GET', '/v2/events/{uuid}/bookings').id;
-  assert.deepEqual(await gw.execute({ action: eventBookings, input: { uuid: 'event-1', status: ['CONFIRMED', 'WAITLISTED'] } }), {});
+  assert.deepEqual(await gw.execute({ action: eventBookings, input: { uuid: 'event-1', status: ['CONFIRMED', 'WAITLISTED'] } }, 'execute_read'), {});
   assert.deepEqual(calls[1].parameters, [{ name: 'status', value: 'CONFIRMED,WAITLISTED', type: 'query' }]);
 });
 
@@ -168,7 +168,7 @@ test('the template schema enforcement block applies in each module', async (t) =
     delete missing[name];
     const wrong = typeof valid[name] === 'string' ? 12345 : 'wrong-type';
     for (const input of [{ ...valid, undeclared: 'example' }, { ...valid, [name]: wrong }, missing, null, [], 'example', 1]) {
-      const result = await gw.execute({ action: row.id, input });
+      const result = await gw.execute({ action: row.id, input }, gw.describeAction(row.id).tool);
       assert.equal(result.status, 'invalid_arguments', `${row.id}: ${JSON.stringify(input)}`);
       if (!input || typeof input !== 'object' || Array.isArray(input)) assert.equal(result.field, 'input', row.id);
     }
@@ -180,7 +180,7 @@ test('every non-read stops for confirmation without transport', async (t) => {
   const { gw, calls } = await fixture(t);
   for (const { id, action } of entries.filter(({ action }) => action.risk !== 'low')) {
     assert.equal(action.confirmation, 'always', id);
-    assert.equal((await gw.execute({ action: id, input: sample(action.input) })).status, 'needs_confirmation', id);
+    assert.equal((await gw.execute({ action: id, input: sample(action.input) }, gw.describeAction(id).tool)).status, 'needs_confirmation', id);
   }
   assert.equal(calls.length, 0);
 });
@@ -194,14 +194,14 @@ test('published nested required fields, numeric bounds, array bounds and code po
   } };
   assert.deepEqual(await confirmCall(gw, args), { status: 'invalid_arguments', field: 'availability[0].endTime' });
   const search = 'calcom.contacts.list';
-  assert.deepEqual(await gw.execute({ action: search, input: { search: '🙂'.repeat(101) } }),
+  assert.deepEqual(await gw.execute({ action: search, input: { search: '🙂'.repeat(101) } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'search' });
   const listings = byRoute('GET', '/v2/discover/listings').id;
   for (const [ids, field] of [[[], 'ids'], [[0], 'ids[0]'], [[2147483648], 'ids[0]'], [Array(51).fill(1), 'ids']]) {
-    assert.deepEqual(await gw.execute({ action: listings, input: { ids } }), { status: 'invalid_arguments', field });
+    assert.deepEqual(await gw.execute({ action: listings, input: { ids } }, 'execute_read'), { status: 'invalid_arguments', field });
   }
   assert.equal(calls.length, 0);
-  assert.deepEqual(await gw.execute({ action: search, input: { search: '🙂'.repeat(100), limit: 1 } }), {});
+  assert.deepEqual(await gw.execute({ action: search, input: { search: '🙂'.repeat(100), limit: 1 } }, 'execute_read'), {});
   assert.equal(calls.length, 1);
 });
 
@@ -209,7 +209,7 @@ test('answers withhold exact keys recursively and retain flags and IDs', async (
   const data = { status: 'success', data: [{ secret: 'fake-webhook-value', hasSecret: true, credentialId: 8,
     location: { password: 'fake-pin' }, recording: { shareToken: 'fake-recording-value' } }] };
   const { gw } = await fixture(t, { proxyRules: [{ match: () => true, result: { status: 200, data } }] });
-  const result = await gw.execute({ action: 'calcom.webhooks.get', input: { webhookId: 'hook-1' } });
+  const result = await gw.execute({ action: 'calcom.webhooks.get', input: { webhookId: 'hook-1' } }, 'execute_read');
   assert.deepEqual(result, { status: 'success', data: [{ secret: null, hasSecret: true, credentialId: 8,
     location: { password: null }, recording: { shareToken: null } }],
   withheld: ['data[0].secret', 'data[0].location.password', 'data[0].recording.shareToken'] });
@@ -241,7 +241,7 @@ test('list withholds both feed addresses and retains Google IDs and all credenti
   const otherFeed = connectedCalendar(21, 'ics-feed_calendar', otherFeedAddress);
   const destinationCalendar = { credentialId: 20, integration: 'ics-feed_calendar', externalId: feedAddress };
   const { gw } = await fixture(t, { proxyRules: [calendarListRule([google, feed, otherFeed], { destinationCalendar })] });
-  const result = await gw.execute({ action: 'calcom.calendars.list', input: {} });
+  const result = await gw.execute({ action: 'calcom.calendars.list', input: {} }, 'execute_read');
   assert.deepEqual(result, {
     status: 'success',
     data: {
@@ -269,11 +269,11 @@ test('the calendars backstop withholds feed URL values and leaves booking calend
     } } },
     { match: (endpoint) => endpoint === '/v2/bookings/booking-1/calendar-links', result: { status: 200, data: booking } },
   ] });
-  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.check_ics_feed', input: {} }), {
+  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.check_ics_feed', input: {} }, 'execute_read'), {
     status: 'success', data: { 'new-key': [null, null, null, null, ...ordinary] },
     withheld: [0, 1, 2, 3].map((index) => `data["new-key"][${index}]`),
   });
-  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.get_calendar_links', input: { bookingUid: 'booking-1' } }), booking);
+  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.get_calendar_links', input: { bookingUid: 'booking-1' } }, 'execute_read'), booking);
 });
 
 test('an event type withholds a feed externalId even when its address has no recognizable feed path', async (t) => {
@@ -281,7 +281,7 @@ test('an event type withholds a feed externalId even when its address has no rec
     destinationCalendar: { integration: 'ics-feed_calendar', externalId: 'https://feeds.example.test/opaque' },
   } };
   const { gw } = await fixture(t, { proxyRules: [{ match: () => true, result: { status: 200, data } }] });
-  assert.deepEqual(await gw.execute({ action: 'calcom.event-types.get', input: { eventTypeId: '10' } }), {
+  assert.deepEqual(await gw.execute({ action: 'calcom.event-types.get', input: { eventTypeId: '10' } }, 'execute_read'), {
     status: 'success', data: { destinationCalendar: { integration: 'ics-feed_calendar', externalId: null } },
     withheld: ['data.destinationCalendar.externalId'],
   });
@@ -298,8 +298,8 @@ test('busy times resolve each alias with a list request and withhold feed addres
       status: 'success', data: [feedAddress, `21,${opaqueAddress}`, googleId].map((source) => ({ ...period, source })),
     } } },
   ] });
-  await gw.execute({ action: 'calcom.calendars.list', input: {} });
-  const result = await gw.execute({ action: 'calcom.calendars.get_busy_times', input: { ...busyInput, calendar } });
+  await gw.execute({ action: 'calcom.calendars.list', input: {} }, 'execute_read');
+  const result = await gw.execute({ action: 'calcom.calendars.get_busy_times', input: { ...busyInput, calendar } }, 'execute_read');
   assert.deepEqual(result, {
     status: 'success', data: [null, null, googleId].map((source) => ({ ...period, source })),
     withheld: ['data[0].source', 'data[1].source'],
@@ -321,11 +321,11 @@ test('a busy-times feed alias must identify exactly one feed calendar', async (t
   ] });
   for (const id of [99, 20, 10]) {
     assert.deepEqual(await gw.execute({ action: 'calcom.calendars.get_busy_times',
-      input: { ...busyInput, calendar: [`${id},ics-feed`] } }), { status: 'invalid_arguments', field: 'calendar' });
+      input: { ...busyInput, calendar: [`${id},ics-feed`] } }, 'execute_read'), { status: 'invalid_arguments', field: 'calendar' });
   }
   assert.deepEqual(calls.map(({ endpoint }) => endpoint), Array(3).fill('/v2/calendars'));
   const calendar = [`10,${googleId}`, `20,${feedAddress}`, '10,ics-feed,suffix'];
-  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.get_busy_times', input: { ...busyInput, calendar } }), {});
+  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.get_busy_times', input: { ...busyInput, calendar } }, 'execute_read'), {});
   assert.equal(calls.length, 4);
   assert.equal(calls[3].endpoint, '/v2/calendars/busy-times');
   assert.deepEqual(calls[3].parameters.filter(({ name }) => name === 'calendar').map(({ value }) => value), calendar);
@@ -350,7 +350,7 @@ test('failed feed lookups and busy-times calls report safe route endpoints witho
       calendarListRule([connectedCalendar(20, 'ics-feed_calendar', feedAddress)]),
     ] });
     const result = await gw.execute({ action: 'calcom.calendars.get_busy_times',
-      input: { ...busyInput, calendar: ['20,ics-feed'] } });
+      input: { ...busyInput, calendar: ['20,ics-feed'] } }, 'execute_read');
     assert.deepEqual(result, { status: 'vendor_error', http_status: httpStatus, endpoint, method: 'GET', ...extra });
     assert.equal(JSON.stringify(result).includes(feedAddress), false);
     assert.deepEqual(calls.map(({ endpoint }) => endpoint), endpoint === list ? [list] : [list, busy]);
@@ -369,12 +369,12 @@ test('add and remove selected calendars resolve feed aliases only after confirma
     const action = `calcom.calendars.${name}`;
     const input = { integration, externalId: 'ics-feed', credentialId };
     const count = calls.length;
-    const stop = await gw.execute({ action, input });
+    const stop = await gw.execute({ action, input }, gw.describeAction(action).tool);
     assert.equal(stop.status, 'needs_confirmation');
     assert.match(JSON.stringify(stop), /ics-feed/);
     assert.equal(JSON.stringify(stop).includes(feedAddress), false);
     assert.equal(calls.length, count);
-    const result = await gw.execute({ action, input, confirm: true });
+    const result = await gw.execute({ action, input, confirm: true }, gw.describeAction(action).tool);
     assert.deepEqual(result, { status: 'success', data: { userId: 1, integration, credentialId: 20, externalId: null },
       withheld: ['data.externalId'] });
     const [lookup, sent] = calls.slice(count);
@@ -410,16 +410,16 @@ test('D8 HTTP refusals omit code and message, while a 2xx application error keep
       throw statusSignal('vendor_error', { reason: 'proxy_body_too_large' });
     } },
   ] });
-  assert.deepEqual(await gw.execute({ action: 'calcom.profile.get', input: {} }),
+  assert.deepEqual(await gw.execute({ action: 'calcom.profile.get', input: {} }, 'execute_read'),
     { status: 'vendor_error', http_status: 400, endpoint: '/v2/me', method: 'GET' });
-  assert.deepEqual(await gw.execute({ action: 'calcom.profile.list_timezones', input: {} }),
+  assert.deepEqual(await gw.execute({ action: 'calcom.profile.list_timezones', input: {} }, 'execute_read'),
     { status: 'vendor_error', http_status: 403, endpoint: '/v2/timezones', method: 'GET' });
-  assert.deepEqual(await gw.execute({ action: 'calcom.account.check_credits', input: {} }),
+  assert.deepEqual(await gw.execute({ action: 'calcom.account.check_credits', input: {} }, 'execute_read'),
     { status: 'vendor_error', http_status: 200, endpoint: '/v2/credits/available', method: 'GET', code: 'INVALID_EXAMPLE' });
-  assert.deepEqual(await gw.execute({ action: 'calcom.schedules.list', input: {} }),
+  assert.deepEqual(await gw.execute({ action: 'calcom.schedules.list', input: {} }, 'execute_read'),
     { status: 'vendor_error', http_status: 200, endpoint: '/v2/schedules', method: 'GET' });
-  assert.deepEqual(await gw.execute({ action: 'calcom.events.list', input: {} }), { status: 'needs_provider_capability' });
-  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.list', input: {} }),
+  assert.deepEqual(await gw.execute({ action: 'calcom.events.list', input: {} }, 'execute_read'), { status: 'needs_provider_capability' });
+  assert.deepEqual(await gw.execute({ action: 'calcom.bookings.list', input: {} }, 'execute_read'),
     { status: 'vendor_error', reason: 'proxy_body_too_large' });
 });
 
@@ -434,7 +434,7 @@ test('D1 sends booking variant fields flat and still validates the shared attend
     assert.deepEqual(await confirmCall(gw, { action, input }), {});
     assert.deepEqual(calls.at(-1).body, input);
   }
-  assert.deepEqual(await gw.execute({ action, input: { instant: true } }),
+  assert.deepEqual(await gw.execute({ action, input: { instant: true } }, 'execute_write'),
     { status: 'invalid_arguments', field: 'attendee' });
   assert.deepEqual(await confirmCall(gw, { action, input: { attendee: {}, instant: true } }),
     { status: 'invalid_arguments', field: 'attendee.name' });
@@ -445,23 +445,23 @@ test('D2 sends a mixed event type ID as a string and repeats host usernames', as
   const { gw, calls } = await fixture(t);
   const action = 'calcom.event-types.get';
   for (const eventTypeId of ['123', '5b894f24-c54f-4722-a99e-fc11e36416ff']) {
-    assert.deepEqual(await gw.execute({ action, input: { eventTypeId } }), {});
+    assert.deepEqual(await gw.execute({ action, input: { eventTypeId } }, 'execute_read'), {});
     assert.equal(calls.at(-1).endpoint, `/v2/event-types/${eventTypeId}`);
   }
-  assert.deepEqual(await gw.execute({ action, input: { eventTypeId: 123 } }),
+  assert.deepEqual(await gw.execute({ action, input: { eventTypeId: 123 } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'eventTypeId' });
   assert.deepEqual(await gw.execute({ action: 'calcom.insights.get_booking_limits_usage',
-    input: { scope: 'user', offset: 0, limit: 10, eventTypeId: '123' } }), {});
+    input: { scope: 'user', offset: 0, limit: 10, eventTypeId: '123' } }, 'execute_read'), {});
   assert.equal(calls.at(-1).body.eventTypeId, '123');
 
   const dates = { start: '2026-12-01', end: '2026-12-02' };
   const slots = 'calcom.slots.list';
-  assert.deepEqual(await gw.execute({ action: slots, input: { ...dates, hostUsernames: ['alice', 'bob'] } }), {});
+  assert.deepEqual(await gw.execute({ action: slots, input: { ...dates, hostUsernames: ['alice', 'bob'] } }, 'execute_read'), {});
   assert.deepEqual(calls.at(-1).parameters.filter(({ name }) => name === 'hostUsernames'), [
     { name: 'hostUsernames', value: 'alice', type: 'query' },
     { name: 'hostUsernames', value: 'bob', type: 'query' },
   ]);
-  assert.deepEqual(await gw.execute({ action: slots, input: { ...dates, hostUsernames: 'alice,bob' } }),
+  assert.deepEqual(await gw.execute({ action: slots, input: { ...dates, hostUsernames: 'alice,bob' } }, 'execute_read'),
     { status: 'invalid_arguments', field: 'hostUsernames' });
   assert.equal(calls.length, 4);
 });
@@ -470,7 +470,7 @@ test('D3 rejects null on a PATCH field and accepts its published type', async (t
   const { gw, calls } = await fixture(t);
   const action = 'calcom.contacts.update';
   const id = '0192f3a1-7c2b-7d4e-9a10-000000000001';
-  assert.deepEqual(await gw.execute({ action, input: { id, note: null } }),
+  assert.deepEqual(await gw.execute({ action, input: { id, note: null } }, 'execute_destructive'),
     { status: 'invalid_arguments', field: 'note' });
   assert.equal(calls.length, 0);
   assert.deepEqual(await confirmCall(gw, { action, input: { id, note: '' } }), {});
@@ -491,7 +491,7 @@ test('D4 passes metadata keys intact and sends the routing response without a wr
 
   const response = { email: 'person@example.test', department: 'Sales' };
   const input = { routingFormId: 'form-1', response, start: '2026-12-01', end: '2026-12-02' };
-  assert.deepEqual(await gw.execute({ action: 'calcom.slots.calculate', input }), {});
+  assert.deepEqual(await gw.execute({ action: 'calcom.slots.calculate', input }, 'execute_read'), {});
   assert.equal(calls[1].endpoint, '/v2/routing-forms/form-1/calculate-slots');
   assert.deepEqual(calls[1].body, response);
   assert.deepEqual(calls[1].parameters, [
@@ -523,10 +523,10 @@ test('D9 treats calendar disconnect as destructive and sends only after confirma
   const action = 'calcom.calendars.disconnect';
   const args = { action, input: sample(manifest.modules.calendars.actions.disconnect.input) };
   assert.equal(manifest.modules.calendars.actions.disconnect.risk, 'destructive');
-  const stop = await gw.execute(args);
+  const stop = await gw.execute(args, 'execute_destructive');
   assert.equal(stop.status, 'needs_confirmation');
   assert.equal(calls.length, 0);
-  assert.deepEqual(await gw.execute({ ...args, confirm: true }), {});
+  assert.deepEqual(await gw.execute({ ...args, confirm: true }, 'execute_destructive'), {});
   assert.equal(calls.length, 1);
   assert.equal(calls[0].endpoint, `/v2/calendars/${args.input.calendar}/disconnect`);
   assert.equal(calls[0].method, 'POST');
@@ -564,12 +564,12 @@ test('the calendar event actions accept a Google event id with a leading undersc
 test('get_event sends an underscore id as one segment and refuses a path-like id before the proxy', async (t) => {
   const { gw, calls } = await fixture(t);
   const id = '_6abc123def456ghi789jkl0mn1op2qr3st4uv5';
-  const result = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: id } });
+  const result = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: id } }, 'execute_read');
   assert.notEqual(result.status, 'invalid_arguments');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].endpoint, `/v2/calendars/google/event/${id}`);
   for (const bad of ['..', 'a/b', 'a.b']) {
-    const refused = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: bad } });
+    const refused = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: bad } }, 'execute_read');
     assert.equal(refused.status, 'invalid_arguments', bad);
   }
   assert.equal(calls.length, 1);
@@ -580,7 +580,7 @@ test('a calendar event location withholds its password, PIN, access code and mee
   const data = { status: 'success', data: { locations: [{ type: 'phone', url: 'tel:+15550100', password: 'fake-pw',
     pin: 'fake-pin', accessCode: 'fake-access', meetingCode: 'fake-meeting', label: 'Dial in' }] } };
   const { gw } = await fixture(t, { proxyRules: [{ match: () => true, result: { status: 200, data } }] });
-  const result = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: 'event-1' } });
+  const result = await gw.execute({ action: 'calcom.calendars.get_event', input: { calendar: 'google', eventUid: 'event-1' } }, 'execute_read');
   assert.deepEqual(result.data.locations[0], { type: 'phone', url: 'tel:+15550100', password: null, pin: null,
     accessCode: null, meetingCode: null, label: 'Dial in' });
   assert.deepEqual(result.withheld.sort(), ['data.locations[0].accessCode', 'data.locations[0].meetingCode',
@@ -609,7 +609,7 @@ test('the backstop finds a feed address with a trailing slash, inside a longer s
     { match: (endpoint) => endpoint === '/v2/calendars/ics-feed/check', result: { status: 200, data: {
       status: 'success', data: { found: values, ordinary } } } },
   ] });
-  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.check_ics_feed', input: {} }), {
+  assert.deepEqual(await gw.execute({ action: 'calcom.calendars.check_ics_feed', input: {} }, 'execute_read'), {
     status: 'success', data: { found: values.map(() => null), ordinary },
     withheld: values.map((_, index) => `data.found[${index}]`),
   });
@@ -632,7 +632,7 @@ test('busy times withhold an echo of a resolved address in the other @ encoding,
     } } },
   ] });
   const result = await gw.execute({ action: 'calcom.calendars.get_busy_times',
-    input: { ...busyInput, calendar: [`10,${googleId}`, '21,ics-feed', '22,ics-feed', '23,ics-feed'] } });
+    input: { ...busyInput, calendar: [`10,${googleId}`, '21,ics-feed', '22,ics-feed', '23,ics-feed'] } }, 'execute_read');
   assert.deepEqual(result, {
     status: 'success',
     data: [...echoes.map(() => ({ ...period, calendarId: null })), { ...period, calendarId: googleId, source: googleId }],
@@ -646,7 +646,7 @@ test('list withholds a feed address repeated under a calendar name or email', as
   const google = connectedCalendar(10, 'google_calendar', googleId);
   google.calendars[0] = { ...google.calendars[0], name: googleId, email: googleId };
   const { gw } = await fixture(t, { proxyRules: [calendarListRule([google, feed])] });
-  const result = await gw.execute({ action: 'calcom.calendars.list', input: {} });
+  const result = await gw.execute({ action: 'calcom.calendars.list', input: {} }, 'execute_read');
   assert.deepEqual(result.data.connectedCalendars[0], google);
   assert.equal(result.data.connectedCalendars[1].credentialId, 20);
   assert.deepEqual(result.withheld.filter((path) => path.startsWith('data.connectedCalendars[1].calendars[0]')).sort(), [

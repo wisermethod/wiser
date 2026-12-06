@@ -44,7 +44,7 @@ async function setup(t, { grant = true } = {}) {
   return {
     connector,
     reply(value) { answer = value; },
-    execute(action, input) { return gw.execute({ action: `${SERVICE}.${action}`, label: LABEL, input }); },
+    execute(action, input) { return gw.execute({ action: `${SERVICE}.${action}`, label: LABEL, input }, gw.describeAction(`${SERVICE}.${action}`).tool); },
     calls() { return proxy.mock.calls.map(({ arguments: [request] }) => request); },
     audit() { return readFileSync(join(home, 'audit.jsonl'), 'utf8'); },
   };

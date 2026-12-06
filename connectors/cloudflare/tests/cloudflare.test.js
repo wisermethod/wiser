@@ -37,7 +37,7 @@ test('export_zone goes through proxy on the fake and returns zone_file', async (
   const result = await gw.execute({
     action: 'cloudflare.dns.export_zone',
     input: { zone_id: 'zone-example' },
-  });
+  }, 'execute_read');
   assert.equal(typeof result.zone_file, 'string');
   assert.match(result.zone_file, /example\.com/);
 });
@@ -48,7 +48,7 @@ test('batch without confirm returns needs_confirmation', async () => {
   const result = await gw.execute({
     action: 'cloudflare.dns.batch',
     input: { zone_id: 'zone-example', deletes: [], posts: [] },
-  });
+  }, 'execute_destructive');
   assert.equal(result.status, 'needs_confirmation');
   assert.equal(result.action, 'cloudflare.dns.batch');
 });
@@ -56,11 +56,11 @@ test('batch without confirm returns needs_confirmation', async () => {
 test('zones.list needs_connect until that module is granted', async () => {
   const { gw, store, fake } = await createTestGateway({ connectorDirs: [CONNECTORS] });
   await putActive(store, fake, { service: 'cloudflare', module: 'dns', privilege: 'write' });
-  const denied = await gw.execute({ action: 'cloudflare.zones.list', input: {} });
+  const denied = await gw.execute({ action: 'cloudflare.zones.list', input: {} }, 'execute_read');
   assert.equal(denied.status, 'needs_connect');
   assert.equal(denied.module, 'zones');
   await putActive(store, fake, { service: 'cloudflare', module: 'zones', privilege: 'write' });
-  const listed = await gw.execute({ action: 'cloudflare.zones.list', input: {} });
+  const listed = await gw.execute({ action: 'cloudflare.zones.list', input: {} }, 'execute_read');
   assert.equal(listed.status, undefined);
   assert.equal(listed.success, true);
   assert.ok(Array.isArray(listed.result) && listed.result.length >= 1);
@@ -73,13 +73,13 @@ test('pages.list_projects needs its own grant', async () => {
   const denied = await gw.execute({
     action: 'cloudflare.pages.list_projects',
     input: { account_id: 'acct-1' },
-  });
+  }, 'execute_read');
   assert.equal(denied.status, 'needs_connect');
   await putActive(store, fake, { service: 'cloudflare', module: 'pages', privilege: 'write' });
   const listed = await gw.execute({
     action: 'cloudflare.pages.list_projects',
     input: { account_id: 'acct-1' },
-  });
+  }, 'execute_read');
   assert.equal(listed.success, true);
   assert.equal(listed.result[0].name, 'example-site');
 });
@@ -90,7 +90,7 @@ test('dns.list_records goes through proxy', async () => {
   const result = await gw.execute({
     action: 'cloudflare.dns.list_records',
     input: { zone_id: 'zone-example' },
-  });
+  }, 'execute_read');
   assert.equal(result.success, true);
   assert.equal(result.result_info.total_count, 1);
 });
@@ -98,7 +98,7 @@ test('dns.list_records goes through proxy', async () => {
 test('get_record uses the proxy object envelope', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'cloudflare', module: 'dns' });
-  const result = await gw.execute({ action: 'cloudflare.dns.get_record', input: { zone_id: 'zone-example', record_id: 'rec-1' } });
+  const result = await gw.execute({ action: 'cloudflare.dns.get_record', input: { zone_id: 'zone-example', record_id: 'rec-1' } }, 'execute_read');
   assert.equal(result.success, true);
   assert.equal(result.result.id, 'rec-1');
   assert.equal(Object.hasOwn(result, 'headers'), false);
@@ -130,10 +130,10 @@ test('delete_record needs confirmation on every call and reaches the fake catalo
     return { success: true, result: { id: 'rec-1' } };
   });
   const call = { action, input: { zone_id: 'zone-example', record_id: 'rec-1' } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls, 0);
   assert.equal((await confirmCall(gw, { ...call, confirm: true })).result.id, 'rec-1');
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls, 1);
 });
 
@@ -149,7 +149,7 @@ test('import needs confirmation and forwards multipart bytes through the import 
   };
   const zone_file = 'example.com. 300 IN TXT "example"\n';
   const call = { action: 'cloudflare.dns.import_zone', input: { zone_id: 'zone-example', zone_file, proxied: false } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(requests.length, 0);
   const result = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(result.result.recs_added, 1);
@@ -186,7 +186,7 @@ test('create_record confirms a proxy write and returns one record rather than a 
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'cloudflare', module: 'dns' });
   const call = { action: 'cloudflare.dns.create_record', input: { zone_id: 'zone-example', type: 'TXT', name: 'example.com', content: 'example', ttl: 300 } };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   const result = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(result.success, true);
   assert.equal(result.result.type, 'TXT');
@@ -282,7 +282,7 @@ test('pages.create_project confirms every call, posts the body, and refuses a ba
     action: 'cloudflare.pages.create_project',
     input: { account_id: 'acct-1', name: 'kit-site', production_branch: 'main' },
   };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(requests.length, 0);
   const created = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(created.result.name, 'kit-site');
@@ -293,7 +293,7 @@ test('pages.create_project confirms every call, posts the body, and refuses a ba
   assert.equal(requests[0].parameters, undefined);
   // `always`, because the gateway keys a `once` approval by action id and a
   // different project would otherwise run unasked.
-  const other = await gw.execute({ ...call, input: { ...call.input, name: 'other-site' } });
+  const other = await gw.execute({ ...call, input: { ...call.input, name: 'other-site' } }, 'execute_write');
   assert.equal(other.status, 'needs_confirmation');
   assert.equal(requests.length, 1);
 });
@@ -318,7 +318,7 @@ test('pages.add_domain confirms every call and posts the domain name', async () 
     action: 'cloudflare.pages.add_domain',
     input: { account_id: 'acct-1', project_name: 'kit-site', domain: 'www.example.com' },
   };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_write')).status, 'needs_confirmation');
   assert.equal(requests.length, 0);
   const added = await confirmCall(gw, { ...call, confirm: true });
   assert.equal(added.result.name, 'www.example.com');
@@ -326,7 +326,7 @@ test('pages.add_domain confirms every call and posts the domain name', async () 
   assert.equal(requests[0].method, 'POST');
   assert.deepEqual(requests[0].body, { name: 'www.example.com' });
   assert.equal(requests[0].parameters, undefined);
-  const other = await gw.execute({ ...call, input: { ...call.input, domain: 'evil.example.net' } });
+  const other = await gw.execute({ ...call, input: { ...call.input, domain: 'evil.example.net' } }, 'execute_write');
   assert.equal(other.status, 'needs_confirmation');
   assert.equal(requests.length, 1);
 });
@@ -453,10 +453,10 @@ test('pages.deploy confirms on every call and uploads only missing assets', asyn
     input: tree.input(),
   };
   try {
-    assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
     assert.equal(calls.length, 0);
     const result = await confirmCall(gw, { ...call, confirm: true });
-    assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
     assert.deepEqual(calls.map((item) => `${item.method} ${item.endpoint}`), [
       'GET /accounts/acct-1/pages/projects/synthetic-site/upload-token',
       'POST /pages/assets/check-missing',
@@ -611,12 +611,12 @@ test('pages.remove_domain confirms every call and sends DELETE to the domain', a
     action: 'cloudflare.pages.remove_domain',
     input: { account_id: 'acct-1', project_name: 'kit-site', domain: 'www.example.com' },
   };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(requests.length, 0);
   await confirmCall(gw, { ...call, confirm: true });
   assert.equal(requests[0].method, 'DELETE');
   assert.equal(requests[0].endpoint, '/accounts/acct-1/pages/projects/kit-site/domains/www.example.com');
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(requests.length, 1);
 });
 
@@ -636,7 +636,7 @@ test('pages.delete_project reads first, refuses with a custom domain, and delete
       return { status: 200, data: { success: true, result, errors: [], messages: [] }, headers: {} };
     };
     const call = { action: 'cloudflare.pages.delete_project', input: { account_id: 'acct-1', project_name: 'kit-site' } };
-    assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+    assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
     assert.equal(requests.length, 0);
     const result = await confirmCall(gw, { ...call, confirm: true });
     assert.equal(requests[0].method, 'GET');

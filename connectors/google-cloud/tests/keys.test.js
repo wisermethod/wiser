@@ -111,7 +111,7 @@ function matchesSchema(schema, value) {
 test('get needs_connect until the keys write grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: GET, input: VALID_GET });
+  const result = await gw.execute({ action: GET, input: VALID_GET }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'keys');
   assert.equal(result.privilege, 'write');
@@ -231,7 +231,7 @@ test('create and patch need_confirmation always and name the project', async () 
   const { gw, fake } = await activeGateway({ done: false });
   fake.auth.proxy = async () => assert.fail('unconfirmed action reached transport');
   for (const [action, input] of [[CREATE, VALID_CREATE], [PATCH, VALID_PATCH]]) {
-    const denied = await gw.execute({ action, input });
+    const denied = await gw.execute({ action, input }, gw.describeAction(action).tool);
     assert.equal(denied.status, 'needs_confirmation', action);
     assert.equal(denied.confirmation, 'always');
     assert.equal(denied.risk, 'high');

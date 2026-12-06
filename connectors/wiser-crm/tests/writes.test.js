@@ -66,7 +66,7 @@ async function setup(t, { grant = true } = {}) {
     reply(...steps) { answers.push(...steps.map(({ answer }) => answer)); },
     execute(action, input, confirm) {
       const args = { action: `${SERVICE}.${action}`, label: LABEL, input };
-      return confirm ? confirmCall(gw, args) : gw.execute(args);
+      return confirm ? confirmCall(gw, args) : gw.execute(args, gw.describeAction(args.action).tool);
     },
     calls() { return proxy.mock.calls.map(({ arguments: [request] }) => request); },
     audit() { return readFileSync(join(home, 'audit.jsonl'), 'utf8'); },

@@ -113,7 +113,7 @@ function matchesSchema(schema, value) {
 test('get needs_connect until the projects read grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   fake.auth.proxy = fake.catalog.execute = async () => assert.fail('unconnected action reached transport');
-  const result = await gw.execute({ action: GET, input: VALID });
+  const result = await gw.execute({ action: GET, input: VALID }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'projects');
   assert.equal(result.privilege, 'read');
@@ -164,7 +164,7 @@ test('get_iam_policy does not ask for confirmation', async () => {
     calls.push(request);
     return { status: 200, data: structuredClone(POLICY_ENVELOPE), headers: {} };
   };
-  const result = await gw.execute({ action: POLICY, input: VALID });
+  const result = await gw.execute({ action: POLICY, input: VALID }, 'execute_read');
   assert.equal(result.status, undefined);
   assert.equal(result.version, 3);
   assert.equal(calls.length, 1);

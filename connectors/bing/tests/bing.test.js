@@ -81,7 +81,7 @@ const SLUGS = {
 test('every action needs_connect until the webmaster grant is active', async () => {
   const { gw, fake } = await createTestGateway();
   for (const [action, input] of CASES) {
-    const result = await gw.execute({ action: `bing.webmaster.${action}`, input });
+    const result = await gw.execute({ action: `bing.webmaster.${action}`, input }, 'execute_read');
     assert.equal(result.status, 'needs_connect');
     assert.equal(result.module, 'webmaster');
   }
@@ -100,7 +100,7 @@ for (const [action, input, check] of CASES) {
       return execute(request);
     };
     fake.auth.proxy = async () => assert.fail('catalog action used proxy');
-    const result = await gw.execute({ action: `bing.webmaster.${action}`, input });
+    const result = await gw.execute({ action: `bing.webmaster.${action}`, input }, 'execute_read');
     check(result);
     assert.equal(catalogCalls.length, 1);
     assert.equal(catalogCalls[0].actionId, `bing.webmaster.${action}`);
@@ -161,7 +161,7 @@ test('invalid enums, required fields, and conditionals are refused before the ca
     ['list_sites', { extra: true }, 'extra'],
   ];
   for (const [action, input, field] of cases) {
-    const result = await gw.execute({ action: `bing.webmaster.${action}`, input });
+    const result = await gw.execute({ action: `bing.webmaster.${action}`, input }, 'execute_read');
     assert.equal(result.status, 'invalid_arguments', `${action} ${field}`);
     assert.equal(result.field, field, `${action} ${field}`);
   }
@@ -172,7 +172,7 @@ test('no action calls the proxy', async () => {
   await putActive(store, fake, { service: 'bing', module: 'webmaster', privilege: 'write' });
   fake.auth.proxy = async () => assert.fail('catalog action used proxy');
   for (const [action, input] of CASES) {
-    const result = await gw.execute({ action: `bing.webmaster.${action}`, input });
+    const result = await gw.execute({ action: `bing.webmaster.${action}`, input }, 'execute_read');
     assert.notEqual(result.status, 'needs_connect', action);
     assert.notEqual(result.status, 'invalid_arguments', action);
   }

@@ -212,10 +212,11 @@ async function setup(t, options = {}) {
   async function write(action, value) {
     const request = { action: 'cloudflare.' + action, input: value };
     const count = [calls.length, fetches.length];
-    const stop = await env.gw.execute(request);
+    const tool = env.gw.describeAction(request.action).tool;
+    const stop = await env.gw.execute(request, tool);
     assert.equal(stop.status, 'needs_confirmation', JSON.stringify(stop));
     assert.deepEqual([calls.length, fetches.length], count);
-    return env.gw.execute({ ...request, confirm: true });
+    return env.gw.execute({ ...request, confirm: true }, tool);
   }
   return { ...env, release, input, calls, fetches, deployed, history, write,
     migrate: (app, database_id) => write('workers.d1_migrate', { account_id: ACCOUNT, database_id, app, version: release.version }),

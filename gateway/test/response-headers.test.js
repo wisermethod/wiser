@@ -177,7 +177,7 @@ test('gateway declaration reaches context without widening by a module request',
     }, declaration);
     // Undefined explicitly means an undeclared action here.
     if (declaration === undefined) delete state.connectors[0].manifest.modules.upload.actions.start.response_headers;
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), { ok: true });
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), { ok: true });
   }
 });
 
@@ -189,7 +189,7 @@ for (const [label, project] of [
 ]) {
   test(`gateway refuses output containing the delivered ${label}`, async (t) => {
     const state = await gatewayFor(t, async (_input, ctx) => ({ nested: { address: project((await ctx.proxy({ endpoint: '/start' })).headers.location) } }));
-    const result = await state.gw.execute({ action: 'header-fixture.upload.start' });
+    const result = await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read');
     assert.deepEqual(result, REFUSED);
     const rendered = JSON.stringify(result) + readFileSync(state.audit.file, 'utf8');
     for (let i = 0; i <= UPLOAD_ID.length - 16; i += 1) assert.equal(rendered.includes(UPLOAD_ID.slice(i, i + 16)), false);
@@ -203,7 +203,7 @@ for (const thrown of [false, true]) {
       if (thrown) throw new StatusSignal(result);
       return result;
     });
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
   });
 }
 
@@ -212,7 +212,7 @@ for (const project of [(s) => s, (s) => s.slice(0, 120), () => UPLOAD_ID.slice(2
     const state = await gatewayFor(t, async (_input, ctx) => {
       throw new TypeError(project((await ctx.proxy({ endpoint: '/start' })).headers.location));
     });
-    await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }), (err) => {
+    await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), (err) => {
       assert.equal(err.constructor, Error);
       assert.equal(err.message, 'internal error');
       assert.equal(sanitizeError(err), 'internal error');
@@ -230,7 +230,7 @@ test('gateway strips the upload query before constructing a proxy refusal', asyn
       throw err;
     }
   });
-  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), {
+  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), {
     status: 'vendor_error', endpoint: '/upload/youtube/v3/videos', method: 'PUT', http_status: 413,
   });
 });
@@ -242,8 +242,8 @@ test('range and resumable are not treated as secrets and tracking ends with the 
     first = false;
     return { range: (await ctx.proxy({ endpoint: '/start' })).headers.range, text: 'resumable' };
   }, ['location', 'range']);
-  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), { range: HEADERS.Range, text: 'resumable' });
-  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), { text: ADDRESS });
+  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), { range: HEADERS.Range, text: 'resumable' });
+  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), { text: ADDRESS });
 });
 
 test('address tracker remembers canonical URLs and upload ids of any length', () => {
@@ -304,7 +304,7 @@ for (const [label, decorate] of [
       await ctx.proxy({ endpoint: '/start' });
       throw original;
     });
-    await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }), (err) => {
+    await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), (err) => {
       assert.notEqual(err, original);
       assert.equal(err.constructor, Error);
       assert.equal(err.message, 'internal error');
@@ -319,7 +319,7 @@ test('clean thrown string fields and one clean cause preserve the original error
     await ctx.proxy({ endpoint: '/start' });
     throw original;
   });
-  await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }), (err) => err === original);
+  await assert.rejects(state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), (err) => err === original);
 });
 
 for (const [label, project] of [
@@ -333,7 +333,7 @@ for (const [label, project] of [
       const location = (await ctx.proxy({ endpoint: '/start' })).headers.location;
       return { value: project(location) };
     }, ['location'], { Location: address });
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
   });
 }
 
@@ -342,7 +342,7 @@ test('a quoted HTTPS location without an upload id is scanned before escaping', 
   const state = await gatewayFor(t, async (_input, ctx) => ({
     address: (await ctx.proxy({ endpoint: '/start' })).headers.location,
   }), ['location'], { Location: address });
-  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+  assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
 });
 
 for (const [label, project] of [
@@ -378,7 +378,7 @@ for (const encoding of ['utf8', 'latin1']) {
       const location = (await ctx.proxy({ endpoint: '/start' })).headers.location;
       return { bytes: Buffer.from(new URL(location).searchParams.get('upload_id'), encoding) };
     }, ['location'], { Location: address });
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
   });
 }
 
@@ -397,7 +397,7 @@ for (const [label, build] of [
       await ctx.proxy({ endpoint: '/start' });
       return build();
     });
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
   });
 }
 
@@ -432,7 +432,7 @@ for (const thrown of [false, true]) {
         if (thrown) throw new StatusSignal(status);
         return status;
       });
-      assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+      assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
     });
   }
 }
@@ -465,7 +465,7 @@ for (const location of ['', null, 12, 'not a URL', 'http://example.test/upload']
       await ctx.proxy({ endpoint: '/start' });
       return { id: 'video', description: null };
     }, ['location'], { Location: location });
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), { id: 'video', description: null });
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), { id: 'video', description: null });
   });
 }
 
@@ -482,7 +482,7 @@ for (const [label, call] of [
     });
     let calls = 0;
     state.gw.catalogProvider.execute = async () => { calls += 1; return { ok: true }; };
-    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }), REFUSED);
+    assert.deepEqual(await state.gw.execute({ action: 'header-fixture.upload.start' }, 'execute_read'), REFUSED);
     assert.equal(calls, 0);
   });
 }

@@ -1175,7 +1175,7 @@ test('/clear moves the pointer, and the other direction sends only after it', as
   const executed = await gw.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['x'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(executed.status, 'classifier_unbound');
   assert.equal(executed.reason, 'refused');
   assert.equal(calls.length, 0);
@@ -1203,7 +1203,7 @@ test('/clear moves the pointer, and the other direction sends only after it', as
   const blocked = await gw2.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['x'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(blocked.status, 'classifier_unbound');
   assert.equal(calls2.length, 0);
 
@@ -1218,7 +1218,7 @@ test('/clear moves the pointer, and the other direction sends only after it', as
   const sent = await gw2.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['x'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(sent.status, undefined);
   assert.equal(calls2.length, 1);
 });
@@ -1274,7 +1274,7 @@ test('a pending binding leaves ask and the gateway silent', async () => {
   const executed = await gw.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['x'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(executed.status, 'classifier_unbound');
   assert.equal(executed.reason, 'pending');
   assert.equal(calls.length, 0);
@@ -1720,7 +1720,7 @@ test('an unreadable ancestor AGENTS.md fails the gateway closed', async () => {
     const executed = await gw.execute({
       action: 'wiser.decide.choice',
       input: { decision: 'item', options: ['x'], allow_uncalibrated: true },
-    });
+    }, 'execute_write');
     assert.equal(executed.status, 'classifier_unbound');
     assert.equal(executed.reason, 'refused');
     assert.equal(calls.length, 0);

@@ -277,7 +277,7 @@ describe('layout catalog: every configured publisher, no caller subset', { concu
     try {
       for (const [action, input] of [['deploy_static', staticInput(dir)], ['deploy_with_functions', functionsInput(base, dir)], ['deploy', tree.input()]]) {
         for (const [key, value] of Object.entries(extras)) {
-          const result = await gw.execute({ action: `cloudflare.pages.${action}`, input: { ...input, [key]: value }, confirm: true });
+          const result = await gw.execute({ action: `cloudflare.pages.${action}`, input: { ...input, [key]: value }, confirm: true }, 'execute_destructive');
           assert.equal(result.status, 'invalid_arguments', `${action} ${key}`);
         }
       }

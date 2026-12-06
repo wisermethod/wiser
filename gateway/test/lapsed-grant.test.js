@@ -45,7 +45,7 @@ async function gateway(t, { executeStatus, executeBody, accountStatus }) {
 for (const [label, executeStatus, executeBody] of [['first call, 200 with a 401 inside', 200, firstCall], ['later call, 410', 410, laterCall]]) {
   test(`${label}, then EXPIRED, answers needs_connect with refused_by_provider`, async (t) => {
     const { gw, store, calls } = await gateway(t, { executeStatus, executeBody, accountStatus: 'EXPIRED' });
-    const result = await gw.execute({ action, input: { page_size: 1 } });
+    const result = await gw.execute({ action, input: { page_size: 1 } }, 'execute_read');
     assert.deepEqual(result, {
       status: 'needs_connect', ...key, privilege: 'write', provider_status: 'EXPIRED', reason: 'refused_by_provider',
     });
@@ -55,7 +55,7 @@ for (const [label, executeStatus, executeBody] of [['first call, 200 with a 401 
 
   test(`${label}, then ACTIVE, stays vendor_error and leaves the row`, async (t) => {
     const { gw, store, record } = await gateway(t, { executeStatus, executeBody, accountStatus: 'ACTIVE' });
-    const result = await gw.execute({ action, input: { page_size: 1 } });
+    const result = await gw.execute({ action, input: { page_size: 1 } }, 'execute_read');
     assert.equal(result.status, 'vendor_error');
     assert.equal(result.http_status, executeStatus === 200 ? 401 : 410);
     assert.equal(JSON.stringify(result).includes('fixture'), false);

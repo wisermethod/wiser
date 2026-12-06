@@ -141,10 +141,10 @@ test('gateway snapshots action budget; internal GET and module overrides cannot 
     f.connector.manifest.modules.items.actions.run.proxy_body_max_bytes = Number.MAX_SAFE_INTEGER;
     return ctx.proxy({ endpoint: '/internal-read', body: 'x'.repeat(201), proxyBodyMaxBytes: Infinity, proxy_body_max_bytes: Infinity });
   };
-  assert.deepEqual(await f.gw.execute({ action: 'budget-fixture.items.run' }), OVER);
+  assert.deepEqual(await f.gw.execute({ action: 'budget-fixture.items.run' }, 'execute_write'), OVER);
   assert.equal(sent, 0); assert.equal(measured, 1);
   delete f.fake.auth.measureProxyBody;
-  const plain = await f.gw.execute({ action: 'budget-fixture.items.plain', input: { text: 'x'.repeat(500) } });
+  const plain = await f.gw.execute({ action: 'budget-fixture.items.plain', input: { text: 'x'.repeat(500) } }, 'execute_write');
   assert.equal(plain.status, 200); assert.equal(sent, 1);
 });
 
@@ -169,11 +169,11 @@ test('execute retains real adapter proxy and measurement at the inclusive wire b
   const atCap = base + 'x'.repeat(CAP - Buffer.byteLength(wire(base), 'utf8'));
   const expected = wire(atCap);
   assert.equal(Buffer.byteLength(expected, 'utf8'), CAP);
-  const answer = await f.gw.execute({ action: 'budget-fixture.items.run', input: { text: atCap } });
+  const answer = await f.gw.execute({ action: 'budget-fixture.items.run', input: { text: atCap } }, 'execute_write');
   assert.deepEqual(answer, { status: 200, data: { accepted: true } }, 'at-cap execute must reach the real adapter');
   assert.deepEqual(sent, [expected], 'at-cap sends the independently constructed wire exactly once');
   assert.equal(Buffer.byteLength(wire(atCap + 'x'), 'utf8'), CAP + 1);
-  assert.deepEqual(await f.gw.execute({ action: 'budget-fixture.items.run', input: { text: atCap + 'x' } }), OVER);
+  assert.deepEqual(await f.gw.execute({ action: 'budget-fixture.items.run', input: { text: atCap + 'x' } }, 'execute_write'), OVER);
   assert.deepEqual(sent, [expected], 'over-cap execute sends nothing');
 });
 
@@ -182,16 +182,16 @@ test('gateway capability refusal is sanitized and preserves policy, grant, input
   let measurements = 0; let sent = 0;
   f.fake.auth.measureProxyBody = () => { measurements++; throw new Error('invented-private-canary'); };
   f.fake.auth.proxy = async () => { sent++; return { status: 200 }; };
-  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run' })).status, 'needs_connect');
+  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run' }, 'execute_write')).status, 'needs_connect');
   await putActive(f.store, f.fake, { service: 'budget-fixture', module: 'items' });
-  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run', input: { unknown: true } })).status, 'invalid_arguments');
-  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.confirmed' })).status, 'needs_confirmation');
+  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run', input: { unknown: true } }, 'execute_write')).status, 'invalid_arguments');
+  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.confirmed' }, 'execute_write')).status, 'needs_confirmation');
   assert.equal(measurements, 0); assert.equal(sent, 0);
   assert.deepEqual(await confirmCall(f.gw, { action: 'budget-fixture.items.confirmed' }), UNSUPPORTED);
   assert.equal(measurements, 1); assert.equal(sent, 0);
   assert.deepEqual(await f.gw.callTool('execute_write', { action: 'budget-fixture.items.run' }), UNSUPPORTED);
   f.gw.policy = { decide: () => ({ effect: 'deny', rule: { effect: 'deny' } }) };
-  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run' })).status, 'denied');
+  assert.equal((await f.gw.execute({ action: 'budget-fixture.items.run' }, 'execute_write')).status, 'denied');
   assert.equal(measurements, 2); assert.equal(sent, 0);
 });
 

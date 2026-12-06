@@ -39,7 +39,7 @@ async function fixture(t, { hosts = HOSTS, omit = false, fetch = () => new Respo
   await putActive(store, fake, { service: 'release-proof', module: 'releases', privilege: 'read' });
   return { gw, requests, download: (url = URL, ...budget) => gw.execute({
     action: 'release-proof.releases.download', input: { url, maxBytes: budget.length ? budget[0] : 16 },
-  }) };
+  }, 'execute_read') };
 }
 
 function denied(result, reason) {
@@ -49,7 +49,7 @@ function denied(result, reason) {
 
 test('fetchRelease is absent without release_hosts', async (t) => {
   const f = await fixture(t, { omit: true });
-  assert.deepEqual(await f.gw.execute({ action: 'release-proof.releases.inspect' }), { present: false, kind: 'undefined' });
+  assert.deepEqual(await f.gw.execute({ action: 'release-proof.releases.inspect' }, 'execute_read'), { present: false, kind: 'undefined' });
   assert.equal(f.requests.length, 0);
 });
 

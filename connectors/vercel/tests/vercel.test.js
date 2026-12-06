@@ -66,7 +66,7 @@ test('upload_file sends the exact bytes and the digest as a request header', asy
   const unconfirmed = await gw.execute({
     action: 'vercel.deployments.upload_file',
     input: { path: join(root, 'index.html') },
-  });
+  }, 'execute_write');
   assert.equal(unconfirmed.status, 'needs_confirmation');
   assert.equal(calls.length, 0, 'nothing is read or sent before confirmation');
 
@@ -134,7 +134,7 @@ test('create with a directory uploads every file by reference and inlines none',
   const root = fixture(SITE);
   const call = { action: 'vercel.deployments.create', input: { name: 'example-site', dir: root } };
 
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal(calls.length, 0, 'nothing is read or uploaded before confirmation');
 
   const res = await confirmCall(gw, { ...call, confirm: true });
@@ -305,20 +305,20 @@ test('every creation needs its own confirmation, and reads need none', async () 
     action: 'vercel.deployments.create',
     input: { name: 'example-site', files: [{ file: 'a.html', data: 'eA==' }] },
   };
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation');
   assert.equal((await confirmCall(gw, { ...call, confirm: true })).deployment.id, 'dpl_example');
-  assert.equal((await gw.execute(call)).status, 'needs_confirmation', 'success does not bank a confirmation');
+  assert.equal((await gw.execute(call, 'execute_destructive')).status, 'needs_confirmation', 'success does not bank a confirmation');
 
-  const deployments = await gw.execute({ action: 'vercel.deployments.list', input: {} });
+  const deployments = await gw.execute({ action: 'vercel.deployments.list', input: {} }, 'execute_read');
   assert.equal(deployments.deployments[0].uid, 'deployment-example');
 });
 
 test('project reads use their own catalog grant', async () => {
   const { gw, store, fake } = await createTestGateway();
   await putActive(store, fake, { service: 'vercel', module: 'projects', privilege: 'write' });
-  assert.equal((await gw.execute({ action: 'vercel.projects.list', input: {} })).projects[0].id, 'project-example');
-  assert.equal((await gw.execute({ action: 'vercel.projects.get', input: { id_or_name: 'project-example' } })).id, 'project-example');
-  assert.equal((await gw.execute({ action: 'vercel.deployments.list', input: {} })).status, 'needs_connect');
+  assert.equal((await gw.execute({ action: 'vercel.projects.list', input: {} }, 'execute_read')).projects[0].id, 'project-example');
+  assert.equal((await gw.execute({ action: 'vercel.projects.get', input: { id_or_name: 'project-example' } }, 'execute_read')).id, 'project-example');
+  assert.equal((await gw.execute({ action: 'vercel.deployments.list', input: {} }, 'execute_read')).status, 'needs_connect');
 });
 
 test('the catalog reads map their inputs to the documented field names', async () => {
@@ -330,7 +330,7 @@ test('the catalog reads map their inputs to the documented field names', async (
     ['vercel.deployments.list', { project_id: 'prj-example', team_id: 'team-example' }, { projectId: 'prj-example', teamId: 'team-example' }],
   ]) {
     fake.catalog.setResult(fake.catalog.toSlug(action), (args) => { assert.deepEqual(args, expected); return { checked: true }; });
-    assert.equal((await gw.execute({ action, input })).checked, true);
+    assert.equal((await gw.execute({ action, input }, 'execute_read')).checked, true);
   }
 });
 

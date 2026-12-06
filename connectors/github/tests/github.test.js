@@ -29,7 +29,7 @@ test('github.repos.get returns the fake canned result', async () => {
   const result = await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.name, 'example-repo');
   assert.equal(result.owner.login, 'example-org');
 });
@@ -40,7 +40,7 @@ test('github.repos.list_for_user returns the fake canned list', async () => {
   const result = await gw.execute({
     action: 'github.repos.list_for_user',
     input: {},
-  });
+  }, 'execute_read');
   assert.equal(result.repositories[0].name, 'example-repo');
 });
 
@@ -50,7 +50,7 @@ test('github.issues.list returns the fake canned list', async () => {
   const result = await gw.execute({
     action: 'github.issues.list',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.ok(Array.isArray(result.issues));
   assert.equal(result.issues[0].title, 'Example');
 });
@@ -61,7 +61,7 @@ test('github.users.me returns the fake canned account', async () => {
   const result = await gw.execute({
     action: 'github.users.me',
     input: {},
-  });
+  }, 'execute_read');
   assert.equal(result.login, 'example-org');
 });
 
@@ -71,7 +71,7 @@ test('github.issues.create needs confirmation', async () => {
   const result = await gw.execute({
     action: 'github.issues.create',
     input: { owner: 'example-org', repo: 'example-repo', title: 'Example' },
-  });
+  }, 'execute_write');
   assert.equal(result.status, 'needs_confirmation');
   assert.equal(result.action, 'github.issues.create');
 });
@@ -94,7 +94,7 @@ test('a repos grant does not unlock issues', async () => {
   const result = await gw.execute({
     action: 'github.issues.list',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.status, 'needs_connect');
   assert.equal(result.module, 'issues');
 });
@@ -105,7 +105,7 @@ test('readonly is denied github.repos.get', async () => {
   const result = await gw.execute({
     action: 'github.repos.get',
     input: { owner: 'example-org', repo: 'example-repo' },
-  });
+  }, 'execute_read');
   assert.equal(result.status, 'denied');
 });
 
@@ -115,6 +115,6 @@ test('readonly may call github.users.me', async () => {
   const result = await gw.execute({
     action: 'github.users.me',
     input: {},
-  });
+  }, 'execute_read');
   assert.equal(result.login, 'example-org');
 });

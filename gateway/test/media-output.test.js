@@ -62,7 +62,7 @@ for (const [mediaType, ext, generate] of [['audio/wav', 'wav', wav], ['video/mp4
     const s = await gateway(t);
     s.connector.manifest.modules.media.actions.render.output_file.max_bytes = CAP;
     s.connector.impl.modules.media.render = async (_input, ctx) => ({ output_file: { media_type: mediaType, data: await ctx.downloadMedia({ url: URL_VALUE, media_type: mediaType }) } });
-    assert.equal((await s.gw.execute({ action: ACTION })).detail, 'over_cap'); assert.equal(fs.existsSync(s.output), false);
+    assert.equal((await s.gw.execute({ action: ACTION }, 'execute_write')).detail, 'over_cap'); assert.equal(fs.existsSync(s.output), false);
   });
   test(`${ext} writer enforces cap, Uint8Array view, metadata snapshot and complete short writes`, (t) => {
     const dir = join(home(t), 'outputs'); const data = generate(); const backing = new Uint8Array(data.length + 8); backing.set(data, 4);
@@ -102,7 +102,7 @@ for (const [mediaType, ext, generate] of [['audio/wav', 'wav', wav], ['video/mp4
       const status = { status: 'vendor_error', reason: 'invented', output_file: { media_type: mediaType, data: generate() } };
       if (thrown) throw new StatusSignal(status); return status;
     };
-    assert.deepEqual(await s.gw.execute({ action: ACTION }), { status: 'vendor_error', reason: 'invented' }); assert.equal(fs.existsSync(s.output), false);
+    assert.deepEqual(await s.gw.execute({ action: ACTION }, 'execute_write'), { status: 'vendor_error', reason: 'invented' }); assert.equal(fs.existsSync(s.output), false);
   });
   test(`${ext} retention removes expired final/partial, keeps boundary and unsupported extension`, (t) => {
     const outputs = home(t); const now = Date.now(); const seven = 7 * 86400000;
@@ -125,10 +125,10 @@ test('download permission is snapshotted and unavailable to later/plain calls or
     await assert.rejects(ctx.downloadMedia({ url: URL_VALUE, media_type: 'audio/mpeg' }), (e) => e.object.detail === 'media_type_refused');
     return {};
   };
-  await s.gw.execute({ action: ACTION });
+  await s.gw.execute({ action: ACTION }, 'execute_write');
   await assert.rejects(saved({ url: URL_VALUE, media_type: 'audio/wav' }), (e) => e.object.detail === 'inactive');
   s.connector.impl.modules.media.plain = async (_i, ctx) => ({ permitted: typeof ctx.downloadMedia === 'function' });
-  assert.deepEqual(await s.gw.execute({ action: 'media-fixture.media.plain' }), { permitted: false }); assert.equal(net.options.length, 0);
+  assert.deepEqual(await s.gw.execute({ action: 'media-fixture.media.plain' }, 'execute_read'), { permitted: false }); assert.equal(net.options.length, 0);
 });
 
 test('writer shares the initial declaration snapshot even if module mutates manifest', async (t) => {
@@ -136,7 +136,7 @@ test('writer shares the initial declaration snapshot even if module mutates mani
     s.connector.manifest.modules.media.actions.render.output_file.max_bytes = 999;
     return { output_file: { media_type: 'audio/wav', data: wav(53) } };
   };
-  assert.deepEqual(await s.gw.execute({ action: ACTION }), refused('over_cap')); assert.equal(fs.existsSync(s.output), false);
+  assert.deepEqual(await s.gw.execute({ action: ACTION }, 'execute_write'), refused('over_cap')); assert.equal(fs.existsSync(s.output), false);
 });
 
 test('direct contexts do not manufacture permission without a live local execution', () => {
@@ -150,7 +150,7 @@ for (const status of [401, 403]) test(`media HTTP ${status} never probes or chan
   transport(t, { status }); const s = await gateway(t); let probes = 0; const before = fs.readFileSync(s.store.file ?? join(s.home, 'connections.json'));
   s.fake.auth.status = async () => { probes++; return 'EXPIRED'; };
   s.connector.impl.modules.media.render = async (_i, ctx) => ctx.downloadMedia({ url: URL_VALUE, media_type: 'audio/wav' });
-  assert.deepEqual(await s.gw.execute({ action: ACTION }), { status: 'vendor_error', reason: 'media_download_failed', detail: 'http_refused', http_status: status });
+  assert.deepEqual(await s.gw.execute({ action: ACTION }, 'execute_write'), { status: 'vendor_error', reason: 'media_download_failed', detail: 'http_refused', http_status: status });
   assert.equal(probes, 0); assert.deepEqual(fs.readFileSync(join(s.home, 'connections.json')), before);
 });
 
@@ -213,7 +213,7 @@ test('API auth refusal still probes provider and can stop the grant', async (t) 
   s.fake.auth.status = async () => { probes++; return 'EXPIRED'; };
   s.fake.auth.proxy = async () => ({ status: 401, error: { code: 'vendor_error', endpoint: '/invented', method: 'GET' } });
   s.connector.impl.modules.media.render = async (_i, ctx) => ctx.proxy({ endpoint: '/invented' });
-  assert.equal((await s.gw.execute({ action: ACTION })).status, 'needs_connect'); assert.equal(probes, 1);
+  assert.equal((await s.gw.execute({ action: ACTION }, 'execute_write')).status, 'needs_connect'); assert.equal(probes, 1);
 });
 
 for (const [name, options, expected] of [
@@ -224,15 +224,15 @@ for (const [name, options, expected] of [
   const net = transport(t); const s = await gateway(t, options); let called = 0;
   s.connector.impl.modules.media.render = async () => { called++; return {}; };
   if (options.hosted) s.store.getConnection = () => assert.fail('hosted must not read the store');
-  const answer = await s.gw.execute({ action: ACTION }); assert.equal(answer.status, expected); assert.equal(called, 0); assert.equal(net.options.length, 0);
+  const answer = await s.gw.execute({ action: ACTION }, 'execute_write'); assert.equal(answer.status, expected); assert.equal(called, 0); assert.equal(net.options.length, 0);
   const serialized = JSON.stringify(answer) + fs.readFileSync(s.audit.file, 'utf8'); assert.equal(serialized.includes(SIGNATURE), false);
 });
 
 test('policy deny precedes local-only, input validation precedes confirmation', async (t) => {
   const net = transport(t); const s = await gateway(t, { hosted: true }); s.gw.role = 'readonly';
-  assert.equal((await s.gw.execute({ action: ACTION })).status, 'denied');
+  assert.equal((await s.gw.execute({ action: ACTION }, 'execute_write')).status, 'denied');
   s.gw.outputsDir = s.output; s.gw.role = 'runtime'; s.connector.manifest.modules.media.actions.render.confirmation = 'always';
-  assert.equal((await s.gw.execute({ action: ACTION, input: { unexpected: 'value' } })).status, 'invalid_arguments'); assert.equal(s.gw.pendingConfirmations.size, 0); assert.equal(net.options.length, 0);
+  assert.equal((await s.gw.execute({ action: ACTION, input: { unexpected: 'value' } }, 'execute_write')).status, 'invalid_arguments'); assert.equal(s.gw.pendingConfirmations.size, 0); assert.equal(net.options.length, 0);
 });
 
 for (const canary of [URL_VALUE, SIGNATURE, SIGNATURE.slice(4, 22), '?sig=' + SIGNATURE, '/private/take.wav']) {
@@ -265,7 +265,7 @@ for (const canary of [URL_VALUE, SIGNATURE, SIGNATURE.slice(4, 22), '?sig=' + SI
 test('address is guarded even when invalid request is refused before DNS', async (t) => {
   const net = transport(t); const s = await gateway(t);
   s.connector.impl.modules.media.render = async (_i, ctx) => { try { await ctx.downloadMedia({ url: URL_VALUE, media_type: 'audio/wav', headers: {} }); } catch { return { extra: SIGNATURE }; } };
-  assert.deepEqual(await s.gw.execute({ action: ACTION }), refused('private_address')); assert.equal(net.options.length, 0);
+  assert.deepEqual(await s.gw.execute({ action: ACTION }, 'execute_write'), refused('private_address')); assert.equal(net.options.length, 0);
 });
 
 for (const [name, value] of [['null', null], ['array', []], ['empty', {}], ['unknown', { hosts: [HOST], timeout: 1 }], ['empty hosts', { hosts: [] }], ['string hosts', { hosts: HOST }], ['duplicate', { hosts: [HOST, HOST] }],
@@ -334,6 +334,6 @@ test('large guarded file output scans bytes without a decoded copy or typed-arra
   const ownKeys = Reflect.ownKeys; const toString = Buffer.prototype.toString;
   t.mock.method(Reflect, 'ownKeys', (value) => { assert.equal(value instanceof Uint8Array, false, 'enumerated a media buffer'); return ownKeys(value); });
   t.mock.method(Buffer.prototype, 'toString', function (...args) { assert.ok(this.length < 100000, 'decoded the media buffer'); return toString.apply(this, args); });
-  const answer = await s.gw.execute({ action: ACTION }); assert.equal(answer.file.bytes, bytes.length);
+  const answer = await s.gw.execute({ action: ACTION }, 'execute_write'); assert.equal(answer.file.bytes, bytes.length);
   assert.equal(answer.file.sha256, createHash('sha256').update(bytes).digest('hex'));
 });

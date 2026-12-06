@@ -2,7 +2,7 @@
 
 The one home of which route acquires which reading, what each route needs before it answers, what it costs, and what its absence does to an audit.
 
-**Version:** 0.5.3, 2026-10-14
+**Version:** 0.5.4, 2026-12-06
 
 ## What it is and who cites it
 

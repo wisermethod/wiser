@@ -83,20 +83,20 @@ async function harness(module, respond) {
 
 async function confirmed(gw, requests, action, input) {
   const before = requests.length;
-  const stop = await gw.execute({ action, input });
+  const stop = await gw.execute({ action, input }, gw.describeAction(action).tool);
   assert.equal(stop.status, 'needs_confirmation', action);
   assert.equal(stop.confirmation, 'always', action);
   assert.equal(requests.length, before, action);
-  const result = await gw.execute({ action, input, confirm: true });
+  const result = await gw.execute({ action, input, confirm: true }, gw.describeAction(action).tool);
   return { stop, result };
 }
 
 async function refused(gw, requests, action, input, field) {
   const before = requests.length;
-  const stop = await gw.execute({ action, input });
+  const stop = await gw.execute({ action, input }, gw.describeAction(action).tool);
   assert.equal(requests.length, before, action);
   if (stop.status === 'needs_confirmation') {
-    const result = await gw.execute({ action, input, confirm: true });
+    const result = await gw.execute({ action, input, confirm: true }, gw.describeAction(action).tool);
     assert.equal(requests.length, before, action);
     assert.equal(result.status, 'invalid_arguments', action);
     assert.equal(result.field, field, action);
@@ -217,7 +217,7 @@ test('a write on each of the five modules needs a grant before anything else', a
   ];
   assert.deepEqual(actions.map(moduleOf), WRITE_MODULES);
   for (const action of actions) {
-    assert.equal((await gw.execute({ action, input: valid[action] })).status, 'needs_connect');
+    assert.equal((await gw.execute({ action, input: valid[action] }, gw.describeAction(action).tool)).status, 'needs_connect');
   }
   assert.equal(requests.length, 0);
 });
@@ -591,7 +591,7 @@ test('calendar.delete_event requires a grant before sending anything', async () 
   const { gw, fake } = await createTestGateway();
   const requests = [];
   fake.auth.proxy = async (request) => { requests.push(request); };
-  const result = await gw.execute({ action: DELETE_EVENT, input: DELETE_INPUT });
+  const result = await gw.execute({ action: DELETE_EVENT, input: DELETE_INPUT }, 'execute_destructive');
   assert.equal(result.status, 'needs_connect');
   assert.equal(requests.length, 0);
 });
@@ -617,7 +617,7 @@ test('calendar.delete_event confirms each bodyless DELETE and maps guest notific
 
 test('calendar.delete_event refuses a malformed event id before confirmation or transport', async () => {
   const { gw, requests } = await harness('calendar');
-  const result = await gw.execute({ action: DELETE_EVENT, input: { ...DELETE_INPUT, event_id: 'event/other' } });
+  const result = await gw.execute({ action: DELETE_EVENT, input: { ...DELETE_INPUT, event_id: 'event/other' } }, 'execute_destructive');
   assert.equal(result.status, 'invalid_arguments');
   assert.equal(result.field, 'event_id');
   assert.equal(requests.length, 0);
@@ -771,7 +771,7 @@ test('both calendar writes refuse a non-boolean add_google_meet before the stop 
   const { gw, requests } = await harness('calendar');
   for (const [action, input] of MEET_INPUTS) {
     for (const add_google_meet of ['true', 1, null]) {
-      const result = await gw.execute({ action, input: { ...input, add_google_meet } });
+      const result = await gw.execute({ action, input: { ...input, add_google_meet } }, gw.describeAction(action).tool);
       assert.deepEqual(result, { status: 'invalid_arguments', field: 'add_google_meet' });
       assert.equal(requests.length, 0);
     }
@@ -936,13 +936,13 @@ test('published schemas refuse an undeclared key, a mistyped field, a missing fi
       mistyped[action],
       {},
     ]) {
-      const refusedCall = await gw.execute({ action, input });
+      const refusedCall = await gw.execute({ action, input }, gw.describeAction(action).tool);
       assert.equal(refusedCall.status, 'invalid_arguments', `${action} ${JSON.stringify(input)}`);
       assert.equal(requests.length, 0, action);
     }
     for (const input of [null, [], 'example', 1]) {
       assert.deepEqual(
-        await gw.execute({ action, input }),
+        await gw.execute({ action, input }, gw.describeAction(action).tool),
         { status: 'invalid_arguments', field: 'input' },
       );
     }

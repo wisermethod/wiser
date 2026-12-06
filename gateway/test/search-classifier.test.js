@@ -206,7 +206,7 @@ test('no query, no classifier, an unbound session, and a refusal send nothing', 
   const direct = await refusedGw.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['keep'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(direct.status, 'classifier_unbound');
   assert.equal(direct.reason, 'refused');
   const line = JSON.parse(readFileSync(audit.file, 'utf8').trim().split('\n').pop());
@@ -249,7 +249,7 @@ test('an empty classifier key sends nothing and search returns today\'s results'
       options: [{ id: 'acme.items.get', label: 'Get one item' }],
       allow_uncalibrated: true,
     },
-  });
+  }, 'execute_write');
   assert.equal(direct.status, 'needs_subscription');
   assert.equal(classifier.calls.length, 0);
 });
@@ -350,8 +350,8 @@ test('two concurrent sessions send only for the root that does not refuse', asyn
       spoof(),
       gwA.searchActions({ query: 'item' }),
       gwB.searchActions({ query: 'item' }),
-      gwA.execute({ action: 'wiser.decide.choice', input: choice }),
-      gwB.execute({ action: 'wiser.decide.choice', input: choice }),
+      gwA.execute({ action: 'wiser.decide.choice', input: choice }, 'execute_write'),
+      gwB.execute({ action: 'wiser.decide.choice', input: choice }, 'execute_write'),
     ]);
     assert.equal(askA.code, 0, askA.err || askA.out);
     assert.equal(JSON.parse(askA.out).path, 'classifier');
@@ -392,7 +392,7 @@ test('a refusing client added below the root after a clean binding stops the gat
   const executed = await gw.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['keep'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(executed.status, 'classifier_unbound');
   assert.equal(executed.reason, 'refused');
   assert.equal(classifier.calls.length, 0);
@@ -417,7 +417,7 @@ test('a refusal added at the owning root after a clean binding stops the gateway
   const executed = await gw.execute({
     action: 'wiser.decide.choice',
     input: { decision: 'item', options: ['keep'], allow_uncalibrated: true },
-  });
+  }, 'execute_write');
   assert.equal(executed.status, 'classifier_unbound');
   assert.equal(executed.reason, 'refused');
   assert.equal(classifier.calls.length, 0);

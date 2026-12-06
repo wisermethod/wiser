@@ -129,13 +129,13 @@ for (const action of Object.keys(inputs({}))) {
 for (const action of WRITES) {
   test(`${action}: always stops for confirmation naming channel_id`, async (t) => {
     const s = await setup(t, { size: 1 });
-    const stop = await s.gw.execute({ action: `youtube.${action}`, input: inputs(s.files)[action] });
+    const stop = await s.gw.execute({ action: `youtube.${action}`, input: inputs(s.files)[action] }, s.gw.describeAction(`youtube.${action}`).tool);
     assert.equal(stop.status, 'needs_confirmation');
     assert.ok(stop.summary.includes(CHANNEL));
     assert.equal(s.api.calls.length, 0);
     await s.call(action);
     assert.ok(s.api.writes.length);
-    assert.equal((await s.gw.execute({ action: `youtube.${action}`, input: inputs(s.files)[action] })).status, 'needs_confirmation');
+    assert.equal((await s.gw.execute({ action: `youtube.${action}`, input: inputs(s.files)[action] }, s.gw.describeAction(`youtube.${action}`).tool)).status, 'needs_confirmation');
   });
   for (const [name, items] of [['no channel', []], ['two channels', [channel(), channel(OTHER)]], ['different channel', [channel(OTHER)]]]) {
     test(`${action}: ${name} prevents every write`, async (t) => {
@@ -468,11 +468,11 @@ test('template schema-enforcement block is kept at the gateway boundary', async 
   // gateway and no connector carries one, so what a connector still has to carry is this:
   // proof that its published schema is the one being applied to its own actions.
   for (const input of [{ video_id: VIDEO, undeclared: 'example' }, { video_id: 12345 }, {}]) {
-    const refused = await gw.execute({ action: 'youtube.videos.get', input });
+    const refused = await gw.execute({ action: 'youtube.videos.get', input }, 'execute_read');
     assert.equal(refused.status, 'invalid_arguments', JSON.stringify(input));
   }
   for (const input of [null, [], 'example', 1]) {
-    assert.deepEqual(await gw.execute({ action: 'youtube.videos.get', input }), { status: 'invalid_arguments', field: 'input' });
+    assert.deepEqual(await gw.execute({ action: 'youtube.videos.get', input }, 'execute_read'), { status: 'invalid_arguments', field: 'input' });
   }
   assert.equal(api.calls.length, 0);
 });

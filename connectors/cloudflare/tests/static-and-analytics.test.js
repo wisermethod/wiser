@@ -584,7 +584,7 @@ test('deploy_static is confirmation always and the gateway stops', async () => {
   const stopped = await gw.execute({
     action: 'cloudflare.pages.deploy_static',
     input: { account_id: ACCOUNT, project_name: PROJECT, dir: '/tmp/static-confirm' },
-  });
+  }, 'execute_destructive');
   assert.equal(stopped.status, 'needs_confirmation');
   assert.equal(calls.length, 0);
 });
@@ -930,7 +930,7 @@ test('a malformed site_tag is refused by the module and by the gateway schema', 
   const stopped = await gw.execute({
     action: 'cloudflare.pages.enable_web_analytics',
     input: { account_id: ACCOUNT, project_name: PROJECT, site_tag: 'not-a-tag' },
-  });
+  }, 'execute_destructive');
   assert.equal(stopped.status, 'invalid_arguments');
   assert.equal(stopped.field, 'site_tag');
   assert.equal(seen.length, 0);
@@ -1039,18 +1039,18 @@ test('web analytics confirmation matches the manifest', async () => {
   const enable = await gw.execute({
     action: 'cloudflare.pages.enable_web_analytics',
     input: { account_id: ACCOUNT, project_name: PROJECT },
-  });
+  }, 'execute_destructive');
   const remove = await gw.execute({
     action: 'cloudflare.pages.delete_web_analytics_site',
     input: { account_id: ACCOUNT, site_tag: SITE },
-  });
+  }, 'execute_destructive');
   assert.equal(enable.status, 'needs_confirmation');
   assert.equal(remove.status, 'needs_confirmation');
   assert.equal(calls.length, 0);
   const listed = await gw.execute({
     action: 'cloudflare.pages.list_web_analytics_sites',
     input: { account_id: ACCOUNT },
-  });
+  }, 'execute_read');
   assert.notEqual(listed.status, 'needs_confirmation');
   assert.equal(listed.success, true);
   assert.equal(calls.length, 1);

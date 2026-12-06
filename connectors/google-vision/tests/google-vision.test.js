@@ -9,7 +9,7 @@ test('billed face detection proceeds without confirmation and maps both eyes', a
   const original = fake.catalog.execute;
   let request;
   fake.catalog.execute = async (args) => { request = args.arguments; return original(args); };
-  const result = await gw.execute(call);
+  const result = await gw.execute(call, 'execute_write');
   assert.notEqual(result.status, 'needs_confirmation');
   assert.deepEqual(result, { count: 1, faces: [{ confidence: 0.98, left_eye: { x: 10, y: 20 }, right_eye: { x: 30, y: 20 } }] });
   assert.deepEqual(request.requests[0].features, [{ type: 'FACE_DETECTION', maxResults: 10 }]);

@@ -135,10 +135,10 @@ test('both engines and video alternatives send exact caller-selected engine body
 test('engine is required and rejects Avatar III, other strings and case variants before confirmation or transport', async (t) => {
   const f = await setup(t);
   const missing = videoInput(); delete missing.engine;
-  const missingResult = await f.gw.execute({ action: 'heygen.videos.create', input: missing });
+  const missingResult = await f.gw.execute({ action: 'heygen.videos.create', input: missing }, 'execute_write');
   assert.equal(missingResult.status, 'invalid_arguments'); assert.equal(missingResult.field, 'engine');
   for (const engine of ['avatar_iii', 'Avatar_V', 'other-engine', '']) {
-    const got = await f.gw.execute({ action: 'heygen.videos.create', input: videoInput({ engine }) });
+    const got = await f.gw.execute({ action: 'heygen.videos.create', input: videoInput({ engine }) }, 'execute_write');
     assert.equal(got.status, 'invalid_arguments'); assert.equal(got.field, 'engine');
   }
   assert.equal(f.calls.length, 0); assert.equal(f.measurements.length, 0);
@@ -351,12 +351,12 @@ test('new mutations require matched confirmation; changed engine, look, scene, a
   for (const [id, input, changes] of [['videos.create', videoInput(), [{ engine: 'avatar_v' }, { avatar_id: 'other-look' }, { script: 'changed' }, { voice_id: 'other-voice' }, { idempotency_key: 'other-key-123' }]], ['videos.create', assetInput(), [{ audio_asset_id: 'other-asset' }]], ['assets.upload_audio', upload(f), [{ path: join(f.home, 'other.mp3') }, { idempotency_key: 'other-key-123' }]]]) {
     const call = { action: `heygen.${id}`, input };
     for (const change of changes) {
-      await f.gw.execute(call); const before = f.calls.length;
-      const got = await f.gw.execute({ ...call, input: { ...input, ...change }, confirm: true });
+      await f.gw.execute(call, 'execute_write'); const before = f.calls.length;
+      const got = await f.gw.execute({ ...call, input: { ...input, ...change }, confirm: true }, 'execute_write');
       assert.equal(got.status, 'needs_confirmation'); assert.equal(got.reason, 'unmatched_confirm'); assert.equal(f.calls.length, before);
     }
-    await f.gw.execute(call); assert.equal((await f.gw.execute({ ...call, confirm: true })).status, undefined);
-    assert.equal((await f.gw.execute({ ...call, confirm: true })).status, 'needs_confirmation');
+    await f.gw.execute(call, 'execute_write'); assert.equal((await f.gw.execute({ ...call, confirm: true }, 'execute_write')).status, undefined);
+    assert.equal((await f.gw.execute({ ...call, confirm: true }, 'execute_write')).status, 'needs_confirmation');
   }
 });
 
@@ -377,7 +377,7 @@ test('new actions preserve sanitized provider failures/capability stops without 
 test('video file output is local_only before connections/provider; JSON-only remote create/get work hosted', async (t) => {
   const f = await setup(t, { hosted: true });
   const get = t.mock.method(f.store, 'getConnection', () => assert.fail('hosted output touched connection'));
-  const got = await f.gw.execute({ action: 'heygen.videos.download', input: { video_id: 'video_fake-1' } });
+  const got = await f.gw.execute({ action: 'heygen.videos.download', input: { video_id: 'video_fake-1' } }, 'execute_write');
   assert.equal(got.status, 'local_only'); assert.equal(f.calls.length, 0); get.mock.restore();
   assert.equal((await run(f, 'videos.create', assetInput())).video_id, 'video_fake-1');
   assert.equal((await run(f, 'videos.get', { video_id: 'video_fake-1' })).video_status, 'pending');

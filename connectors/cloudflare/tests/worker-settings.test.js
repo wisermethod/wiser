@@ -87,8 +87,9 @@ async function setup(t, options = {}) {
   };
   const execute = async (action, input = inputs[action]) => {
     const args = { action: `cloudflare.workers.${action}`, input };
-    const first = await env.gw.execute(args);
-    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }) : first;
+    const tool = env.gw.describeAction(args.action).tool;
+    const first = await env.gw.execute(args, tool);
+    return first.status === 'needs_confirmation' ? env.gw.execute({ ...args, confirm: true }, tool) : first;
   };
   return { ...env, calls, fetches, execute };
 }
@@ -114,7 +115,7 @@ for (const [action, input] of Object.entries(inputs)) {
   });
   if (action !== 'list_versions') test(`${action}: confirmation always precedes transport`, async (t) => {
     const env = await setup(t);
-    const result = await env.gw.execute({ action: `cloudflare.workers.${action}`, input });
+    const result = await env.gw.execute({ action: `cloudflare.workers.${action}`, input }, 'execute_destructive');
     assert.equal(result.status, 'needs_confirmation');
     assert.ok(!JSON.stringify(result).includes(PROVIDER_TOKEN));
     assert.deepEqual(env.calls, []); assert.deepEqual(env.fetches, []);
