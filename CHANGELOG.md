@@ -4,6 +4,10 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.06, December 6, 2026
+
+- Wiser now runs connector actions through three tools in place of one: one for reading, one for adding or sending, one for changing or removing. Every connector still does everything it did. Your app can now tell what kind of action is coming before it asks you, and every tool has a title. Your connections, approvals and saved preferences are unchanged. (7c1e3746, b7b52378, cdcefd6e, 9f0b7118)
+
 ## v2026.12.05.2, December 5, 2026
 
 - Form 0.7.3 sends your answers in Grok Bot: pressing Send my answers there did nothing, because Grok Bot's card window blocks a browser's own form sending. The button now sends directly, once. Claude and ChatGPT work as before. (f2fe0f65)
