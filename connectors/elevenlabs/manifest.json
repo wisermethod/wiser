@@ -13,6 +13,7 @@
         "synthesize": {
           "description": "Synthesize one whole scene (1 to 5000 code points), with an explicitly selected model, to fixed mp3_44100_128 and original alignment. No chunking, dialogue, optional settings or fallback. Local stdio file output only; billing must be established before paid use.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "standing_approval": {
             "kind": "pay",
@@ -73,6 +74,7 @@
         "list": {
           "description": "List accessible voice ids, names and categories, including voices other than clones.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -87,6 +89,7 @@
         "add": {
           "description": "Upload one readable regular MP3 from an absolute local path, 1 to 3000000 bytes inclusive. Refuse symbolic links at any ancestor, multiple hard links, changed files, .env/.env.* and memory components, and the person-scoped Wiser credential directory. Name and path limits count code points; whitespace and Unicode are preserved. Local gateway only; the hosted service must withhold this action.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -115,6 +118,7 @@
         "delete": {
           "description": "Delete the named voice id after listing and identifying the clone being lost; success requires status ok. This cannot restore a voice or revoke an account credential.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -148,6 +152,7 @@
         "list": {
           "description": "List model ids, names, TTS capability, and well-typed optional text limits and rate multipliers.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"

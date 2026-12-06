@@ -5,6 +5,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_LIST_LABELS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the labels in your Gmail.",
     "key_fields": [],
     "input_schema": {
@@ -38,6 +39,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_GET_LABEL",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read one Gmail label and its message counts.",
     "key_fields": [
       "id"
@@ -75,6 +77,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_LIST_THREADS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List conversations in your Gmail, optionally matching a search.",
     "key_fields": [],
     "input_schema": {
@@ -147,6 +150,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_FETCH_MESSAGE_BY_THREAD_ID",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read every message in one Gmail conversation.",
     "key_fields": [
       "thread_id"
@@ -195,6 +199,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_LIST_DRAFTS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List your Gmail drafts.",
     "key_fields": [],
     "input_schema": {
@@ -254,6 +259,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_GET_DRAFT",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read one Gmail draft.",
     "key_fields": [
       "draft_id"
@@ -301,6 +307,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_GET_PROFILE",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read your Gmail address and mailbox totals.",
     "key_fields": [],
     "input_schema": {
@@ -321,6 +328,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_GET_CONTACTS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List your Google contacts.",
     "key_fields": [],
     "input_schema": {
@@ -399,6 +407,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GMAIL",
     "tool": "GMAIL_SEARCH_PEOPLE",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Search your Google contacts by name or email.",
     "key_fields": [
       "query"
@@ -482,7 +491,8 @@ export const CURATED = Object.freeze([
     "id": "google.gmail.create_label",
     "toolkit": "GMAIL",
     "tool": "GMAIL_CREATE_LABEL",
-    "kind": "change",
+    "kind": "write",
+    "policy_kind": "change",
     "summary": "Create a new Gmail label.",
     "key_fields": [
       "label_name"
@@ -798,7 +808,8 @@ export const CURATED = Object.freeze([
     "id": "google.gmail.update_draft",
     "toolkit": "GMAIL",
     "tool": "GMAIL_UPDATE_DRAFT",
-    "kind": "change",
+    "kind": "destructive",
+    "policy_kind": "change",
     "summary": "Change an unsent Gmail draft.",
     "key_fields": [
       "draft_id"
@@ -933,6 +944,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_LIST_CALENDARS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the calendars you can see.",
     "key_fields": [],
     "input_schema": {
@@ -1029,6 +1041,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_GET_CALENDAR",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read one calendar's details.",
     "key_fields": [],
     "input_schema": {
@@ -1062,6 +1075,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_EVENTS_LIST_ALL_CALENDARS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List events across all your calendars in a time range.",
     "key_fields": [
       "time_min",
@@ -1156,6 +1170,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_EVENTS_INSTANCES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the dates of one repeating event.",
     "key_fields": [
       "calendarId",
@@ -1287,6 +1302,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_FIND_EVENT",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Find events by words in their title or details.",
     "key_fields": [],
     "input_schema": {
@@ -1438,6 +1454,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_FIND_FREE_SLOTS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Find free time across calendars.",
     "key_fields": [],
     "input_schema": {
@@ -1537,6 +1554,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_GET_CURRENT_DATE_TIME",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read the current date and time in a time zone.",
     "key_fields": [],
     "input_schema": {
@@ -1556,7 +1574,8 @@ export const CURATED = Object.freeze([
     "id": "google.calendar.quick_add",
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_QUICK_ADD",
-    "kind": "send",
+    "kind": "write",
+    "policy_kind": "send",
     "summary": "Add an event to your calendar from one line of text.",
     "key_fields": [
       "text",
@@ -1619,7 +1638,8 @@ export const CURATED = Object.freeze([
     "id": "google.calendar.patch_event",
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_PATCH_EVENT",
-    "kind": "send",
+    "kind": "destructive",
+    "policy_kind": "send",
     "summary": "Change some details of an existing event.",
     "key_fields": [
       "send_updates",
@@ -1945,7 +1965,8 @@ export const CURATED = Object.freeze([
     "id": "google.calendar.events_move",
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_EVENTS_MOVE",
-    "kind": "send",
+    "kind": "destructive",
+    "policy_kind": "send",
     "summary": "Move an event between your calendars.",
     "key_fields": [
       "send_updates",
@@ -2021,7 +2042,8 @@ export const CURATED = Object.freeze([
     "id": "google.calendar.create_calendar",
     "toolkit": "GOOGLECALENDAR",
     "tool": "GOOGLECALENDAR_CREATE_CALENDAR",
-    "kind": "change",
+    "kind": "write",
+    "policy_kind": "change",
     "summary": "Create a new calendar.",
     "key_fields": [
       "summary"
@@ -2084,6 +2106,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_FIND_FOLDER",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Find folders in your Google Drive by name.",
     "key_fields": [],
     "input_schema": {
@@ -2210,6 +2233,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_LIST_CHILDREN_V2",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List what is inside one Drive folder.",
     "key_fields": [
       "folderId"
@@ -2280,6 +2304,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_GET_ABOUT",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read your Drive account and storage use.",
     "key_fields": [],
     "input_schema": {
@@ -2313,6 +2338,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_LIST_COMMENTS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the comments on one Drive file.",
     "key_fields": [
       "fileId"
@@ -2392,6 +2418,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_GET_COMMENT",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read one comment on a Drive file.",
     "key_fields": [
       "fileId",
@@ -2446,6 +2473,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_LIST_REPLIES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the replies to one comment on a Drive file.",
     "key_fields": [
       "file_id",
@@ -2525,6 +2553,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_LIST_REVISIONS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the saved versions of one Drive file.",
     "key_fields": [
       "fileId"
@@ -2584,6 +2613,7 @@ export const CURATED = Object.freeze([
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_LIST_SHARED_DRIVES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the shared drives you belong to.",
     "key_fields": [],
     "input_schema": {
@@ -2638,7 +2668,8 @@ export const CURATED = Object.freeze([
     "id": "google.drive.create_folder",
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_CREATE_FOLDER",
-    "kind": "change",
+    "kind": "write",
+    "policy_kind": "change",
     "summary": "Create a folder in your Google Drive.",
     "key_fields": [
       "name"
@@ -2684,7 +2715,8 @@ export const CURATED = Object.freeze([
     "id": "google.drive.create_file_from_text",
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_CREATE_FILE_FROM_TEXT",
-    "kind": "change",
+    "kind": "write",
+    "policy_kind": "change",
     "summary": "Create a Google Drive file from text.",
     "key_fields": [
       "file_name",
@@ -2753,7 +2785,8 @@ export const CURATED = Object.freeze([
     "id": "google.drive.create_comment",
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_CREATE_COMMENT",
-    "kind": "send",
+    "kind": "write",
+    "policy_kind": "send",
     "summary": "Add a comment to a Drive file.",
     "key_fields": [
       "file_id",
@@ -2830,7 +2863,8 @@ export const CURATED = Object.freeze([
     "id": "google.drive.create_reply",
     "toolkit": "GOOGLEDRIVE",
     "tool": "GOOGLEDRIVE_CREATE_REPLY",
-    "kind": "send",
+    "kind": "write",
+    "policy_kind": "send",
     "summary": "Reply to a comment on a Drive file.",
     "key_fields": [
       "file_id",
@@ -2912,6 +2946,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_LIST_MAIL_FOLDERS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List your Outlook mail folders.",
     "key_fields": [],
     "input_schema": {
@@ -3014,6 +3049,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_LIST_MAIL_FOLDER_MESSAGES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the messages in one Outlook folder.",
     "key_fields": [
       "mail_folder_id"
@@ -3136,6 +3172,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_SEARCH_MESSAGES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Search your Outlook mail.",
     "key_fields": [],
     "input_schema": {
@@ -3259,6 +3296,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_COUNT_MESSAGES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Count messages in Outlook, optionally matching a filter.",
     "key_fields": [],
     "input_schema": {
@@ -3298,6 +3336,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_LIST_SENT_ITEMS_MESSAGES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the messages you have sent from Outlook.",
     "key_fields": [],
     "input_schema": {
@@ -3388,6 +3427,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_SEARCH_PEOPLE",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Search the people you work with in Outlook.",
     "key_fields": [],
     "input_schema": {
@@ -3470,6 +3510,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_GET_PROFILE",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Read your Outlook account profile.",
     "key_fields": [],
     "input_schema": {
@@ -3501,6 +3542,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_LIST_CALENDARS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List your Outlook calendars.",
     "key_fields": [],
     "input_schema": {
@@ -3594,6 +3636,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_GET_CALENDAR_VIEW",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List Outlook events in a time range, repeats included.",
     "key_fields": [
       "start_datetime",
@@ -3768,6 +3811,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_SEARCH_EVENTS",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Search your Outlook events.",
     "key_fields": [],
     "input_schema": {
@@ -3853,6 +3897,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_FIND_MEETING_TIMES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "Suggest meeting times when everyone is free.",
     "key_fields": [],
     "input_schema": {
@@ -3918,6 +3963,7 @@ export const CURATED = Object.freeze([
     "toolkit": "OUTLOOK",
     "tool": "OUTLOOK_LIST_EVENT_INSTANCES",
     "kind": "read",
+    "policy_kind": "read",
     "summary": "List the dates of one repeating Outlook event.",
     "key_fields": [
       "event_id",

@@ -8,6 +8,7 @@
         "render": {
           "description": "Render invented test audio.",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": { "type": "object", "properties": {}, "additionalProperties": false },

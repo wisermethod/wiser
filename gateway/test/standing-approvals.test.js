@@ -86,7 +86,7 @@ async function probe(t, { confirmation = 'always', kind = 'send' } = {}) {
   const dir = join(root, 'probe');
   mkdirSync(dir);
   const action = {
-    risk: 'low', confirmation, execution: { prefer: 'proxy' },
+    risk: 'low', kind: 'write', confirmation, execution: { prefer: 'proxy' },
     input: { type: 'object', properties: {
       object: { type: 'string' }, channel: { type: 'string' }, payload: { type: 'object' },
     }, additionalProperties: false },

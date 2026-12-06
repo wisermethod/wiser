@@ -13,6 +13,7 @@
         "me": {
           "description": "Read the connected X account",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -26,6 +27,7 @@
         "get_post": {
           "description": "Read one X post by id",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -47,6 +49,7 @@
         "recent_posts": {
           "description": "Read only the connected account's recent posts; max_results defaults to 5 and is limited to 5 through 10. The first users/me answer must have a data.id matching ^[0-9]{1,19}$ before the posts request is made",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -66,6 +69,7 @@
         "delete_post": {
           "description": "Delete one X post by id",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -87,6 +91,7 @@
         "create_post": {
           "description": "Publish one X post or reply. Text is limited to 280 code points and connector weight 280: code points 0 to 4351, 8192 to 8205, 8208 to 8223 and 8242 to 8247 weigh 1, all others weigh 2, with no shorter URL weighting. This conservative cap is not a measured copy of X's rule. A detected URL (a scheme followed by ://, www., or a dotted host whose last label is two or more letters) requires allow_url=true as a format rule, not a cost bound; X's detector is unpublished and may differ",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"

@@ -78,7 +78,7 @@ function auditLines(audit) {
 function fixtureRow(kind) {
   return {
     ...structuredClone(CHANGE), id: `google.gmail.fixture_${kind}`, tool: `FAKE_${kind.toUpperCase()}`,
-    kind, summary: `${kind === 'send' ? 'Send' : 'Delete'} the named test item.`, key_fields: ['target'],
+    kind: kind === 'delete' ? 'destructive' : 'write', policy_kind: kind, summary: `${kind === 'send' ? 'Send' : 'Delete'} the named test item.`, key_fields: ['target'],
     input_schema: { type: 'object', properties: { target: { type: 'string' } }, required: ['target'], additionalProperties: false },
   };
 }
@@ -93,6 +93,7 @@ test('46 curated rows include the two narrowed Solve schemas and hint tags, with
   assert.ok(Object.isFrozen(CURATED));
   assert.equal(provider.curated(), CURATED);
   assert.equal(CURATED.length, 46);
+  assert.deepEqual(loadCuratedActions(provider, CONNECTORS), { rows: CURATED, errors: [] });
   assert.deepEqual([READ, CHANGE].map((row) => row?.id), ['google.gmail.list_labels', 'google.gmail.create_label']);
   for (const row of CURATED) {
     assert.equal(Object.getPrototypeOf(row), Object.prototype);
@@ -176,9 +177,9 @@ test('Calendar patch keeps notifications and attendees visible when every free-f
 });
 
 for (const row of [CHANGE, fixtureRow('send'), fixtureRow('delete')]) {
-  test(`curated ${row.kind} discloses its fields, binds confirmation and consumes it once`, async () => {
+  test(`curated ${row.policy_kind} discloses its fields, binds confirmation and consumes it once`, async () => {
     const { gw, calls, audit } = await fixture([row]);
-    const input = row.kind === 'change' ? { label_name: 'Work/Projects' } : { target: 'item-1' };
+    const input = row.policy_kind === 'change' ? { label_name: 'Work/Projects' } : { target: 'item-1' };
     const call = { action: row.id, input };
     const stopped = await gw.callTool('execute', call);
     assert.equal(stopped.status, 'needs_confirmation');
@@ -238,7 +239,15 @@ test('describe and search expose curated metadata; changes and sends are grantab
   const { gw } = await fixture([...CURATED, send, deleted]);
   const described = await gw.callTool('describe_action', { action: CHANGE.id });
   assert.equal(described.curated, true);
-  assert.equal(described.kind, 'change');
+  assert.equal(described.kind, 'write');
+  assert.equal(gw.describeAction(deleted.id).kind, 'destructive');
+  const draft = gw.describeAction('google.gmail.update_draft');
+  assert.equal(draft.kind, 'destructive');
+  assert.equal(draft.risk, 'medium');
+  assert.equal(gw.searchActions({ query: draft.action }).actions[0].kind, 'destructive');
+  assert.deepEqual(gw.standingApprovalScope({
+    mode: 'propose', actions: [draft.action], root: 'Test',
+  }).kinds, ['change']);
   assert.equal(described.summary, CHANGE.summary);
   assert.equal(described.source, 'catalog');
   assert.deepEqual(described.input, CHANGE.input_schema);
@@ -252,7 +261,7 @@ test('describe and search expose curated metadata; changes and sends are grantab
     const checked = gw.standingApprovalScope({ mode: 'propose', actions: [row.id], root: 'Test' });
     assert.equal(checked.refusal, undefined);
     assert.deepEqual(checked.scope.actions, [row.id]);
-    assert.deepEqual(checked.kinds, [row.kind]);
+    assert.deepEqual(checked.kinds, [row.policy_kind]);
     assert.deepEqual(checked.summaries, [phrase]);
   }
   assert.equal(gw.standingApprovalScope({ mode: 'propose', actions: [READ.id], root: 'Test' }).refusal.reason, 'not_eligible');
@@ -284,7 +293,7 @@ test('a curated row reads as a phrase inside the warning and the summary line, a
   const granted = await gw.callTool('standing_approvals', { ...scope, mode: 'grant', confirmed: true });
   assert.ok(granted.summary.startsWith('Lets your assistant create a new Gmail label on your connection'));
   assert.ok(granted.summary.endsWith(', with no end date, until you revoke it.'));
-  for (const row of CURATED.filter((entry) => entry.kind === 'change' || entry.kind === 'send')) {
+  for (const row of CURATED.filter((entry) => entry.policy_kind === 'change' || entry.policy_kind === 'send')) {
     const phrase = curatedActionDefinition(row).standing_approval.summary;
     assert.match(phrase, /^[a-z][^.]*[^.\s]$/, `${row.id}: "${phrase}"`);
   }
@@ -300,11 +309,11 @@ test('curated changes and sends run under a matching grant; an injected grant ca
   for (const row of [CHANGE, fixtureRow('send'), fixtureRow('delete')]) {
     const { gw, calls, record, audit } = await fixture([row]);
     const scope = { actions: [row.id], root: 'Test', playbook: 'Test writes', days: null };
-    const input = row.kind === 'change' ? { label_name: 'Work' } : { target: 'item-1' };
+    const input = row.policy_kind === 'change' ? { label_name: 'Work' } : { target: 'item-1' };
     const call = { action: row.id, input, root: scope.root, playbook: scope.playbook };
     assert.equal((await gw.execute(call)).status, 'needs_confirmation');
     assert.equal(calls.length, 0);
-    if (row.kind === 'delete') {
+    if (row.policy_kind === 'delete') {
       gw.standingApprovals = { list: () => [{
         id: 'sa_injected_delete', actions: [row.id], kinds: ['delete'], summaries: [row.summary], cautions: [],
         root: scope.root, playbook: scope.playbook, label: null, where: null, heightened: true,
@@ -347,6 +356,18 @@ test('a broken optional curated method reports a diagnostic without breaking con
   }
 });
 
+test('a curated row without an action kind is refused', async () => {
+  const row = structuredClone(READ);
+  delete row.kind;
+  assert.deepEqual(loadCuratedActions(providerForRows([row]), CONNECTORS), {
+    rows: [], errors: [{ id: row.id, reason: 'invalid_kind' }],
+  });
+  const { gw, calls } = await fixture([row]);
+  assert.deepEqual(gw.searchActions({ query: row.id }).actions, []);
+  assert.equal((await gw.execute({ action: row.id })).status, 'needs_connector');
+  assert.equal(calls.length, 0);
+});
+
 const INVALID = [
   ['two id parts', { id: 'google.gmail' }, 'invalid_id'],
   ['four id parts', { id: 'google.gmail.labels.list' }, 'invalid_id'],
@@ -354,7 +375,8 @@ const INVALID = [
   ['unknown module', { id: 'google.missing.list_labels' }, 'module_auth_mismatch'],
   ['wrong toolkit', { toolkit: 'OTHER' }, 'module_auth_mismatch'],
   ['manifest action', { id: 'google.gmail.list_messages' }, 'manifest_action'],
-  ['unknown kind', { kind: 'publish' }, 'invalid_kind'],
+  ['unknown kind', { kind: 'change' }, 'invalid_kind'],
+  ['unknown policy kind', { policy_kind: 'publish' }, 'invalid_policy_kind'],
   ['prototype kind', { kind: 'toString' }, 'invalid_kind'],
   ['non-string kind', { kind: ['read'] }, 'invalid_kind'],
 ];
@@ -451,7 +473,7 @@ for (const [name, schema] of [
 test('invalid rows do not hide valid siblings, and loaded data is a snapshot', async () => {
   const rows = structuredClone([READ, CHANGE]);
   const { gw, calls, reads } = await fixture(rows);
-  rows[1].kind = 'read';
+  rows[1].policy_kind = 'read';
   rows[1].input_schema.required = [];
   assert.equal((await gw.execute({ action: CHANGE.id, input: {} })).status, 'invalid_arguments');
   assert.equal((await gw.execute({ action: CHANGE.id, input: { label_name: 'Work' } })).status, 'needs_confirmation');

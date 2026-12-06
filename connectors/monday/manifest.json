@@ -13,6 +13,7 @@
         "list": {
           "description": "list",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -46,6 +47,7 @@
         "list_items": {
           "description": "list items",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

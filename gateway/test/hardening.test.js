@@ -63,7 +63,7 @@ test('a manifest with unwrap_token must list auth.hosts', async () => {
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({
     id: 'u', service: 'u',
     modules: { m: { auth: { provider: 'local-file', file: 'u.env', scheme: 'API_KEY', privilege: 'read' }, unwrap_token: true,
-      actions: { a: { risk: 'low', confirmation: 'none', execution: { prefer: 'local_http' } } } } },
+      actions: { a: { risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'local_http' } } } } },
   }));
   await assert.rejects(() => loadConnector(dir), /auth\.hosts/);
 });

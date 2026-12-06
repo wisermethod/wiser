@@ -13,6 +13,7 @@
         "list": {
           "description": "List one object's records. object is the singular API name, such as person, or its plural, such as people, and matches ^[a-z][a-zA-Z0-9]{0,62}$. A custom object's name is resolved by one metadata read. limit is an integer from 1 to 60 and defaults to 20. cursor, when present, matches ^[A-Za-z0-9+/=_-]{1,512}$ and is sent as starting_after. Returns the records, pageInfo and totalCount as Twenty answers them.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -45,6 +46,7 @@
         "count": {
           "description": "Count one object's records. object is the singular API name, such as person, or its plural, such as people, and matches ^[a-z][a-zA-Z0-9]{0,62}$. A custom object's name is resolved by one metadata read. Returns totalCount only; no record leaves the module.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -66,6 +68,7 @@
         "create": {
           "description": "Create one record. object is the singular API name and matches ^[a-z][a-zA-Z0-9]{0,62}$. It may not be one of Twenty's own system objects, which are refused by name: workflows and their versions, triggers and runs, campaigns and their deliveries, messages, message lists and suppressions, calendar events, agent records, attachments, the blocklist, workspace members, dashboards, record shares, short links, timeline activities and call recordings. person, company, opportunity, note, noteTarget, task, taskTarget and custom objects are admitted. data holds at most 100 field values, and each of its keys matches that same pattern. The values travel only as GraphQL variables. Returns the new record's id. A record this action creates can start the workspace's own workflows, and such a workflow may send email. This action sends none.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "standing_approval": {
             "kind": "change",
@@ -100,6 +103,7 @@
         "update": {
           "description": "Update one record's named fields and leave every other field as it is. object is the singular API name and matches ^[a-z][a-zA-Z0-9]{0,62}$. It may not be one of Twenty's own system objects, which are refused by name: workflows and their versions, triggers and runs, campaigns and their deliveries, messages, message lists and suppressions, calendar events, agent records, attachments, the blocklist, workspace members, dashboards, record shares, short links, timeline activities and call recordings. person, company, opportunity, note, noteTarget, task, taskTarget and custom objects are admitted. id is a lowercase UUID. data holds at most 100 field values, and each of its keys matches that same pattern. Twenty's own fields id, createdAt, updatedAt, deletedAt, createdBy, updatedBy and searchVector are refused as keys, so an update never deletes or restores a record. A SELECT field takes an option's value, such as an opportunity's stage; an option whose value starts with a digit is sent with a leading underscore, as Twenty's GraphQL names it. A relation is set by its id field, such as pointOfContactId or companyId. The values travel only as GraphQL variables. Returns the record's id. An update can start the workspace's own workflows, and such a workflow may send email. This action sends none.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "standing_approval": {
             "kind": "change",
@@ -139,6 +143,7 @@
         "workspace": {
           "description": "Read the workspace the bound key belongs to. Takes an empty object. Returns id, subdomain and displayName. A caller checks it before writing, on each module it uses, since each module can be bound to its own account.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -165,6 +170,7 @@
         "list_objects": {
           "description": "List the workspace's objects and their fields. Takes an empty object. Each object includes id, nameSingular, namePlural, labelSingular, labelPlural, isSystem and isActive, and each field includes id, name, label, type, isSystem, isActive and options. A workspace with more than 200 objects, or an object with more than 200 fields, is refused as vendor_error with code RESULT_INCOMPLETE rather than returned in part.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -179,6 +185,7 @@
         "workspace": {
           "description": "Read the workspace the bound key belongs to. Takes an empty object. Returns id, subdomain and displayName. A caller checks it before writing, on each module it uses, since each module can be bound to its own account.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -193,6 +200,7 @@
         "create_object": {
           "description": "Create one object. nameSingular and namePlural match ^[a-z][a-zA-Z0-9]{0,62}$ and must differ from each other. namePlural publishes that same language as ^[a-z](?:[a-zA-Z0-9]{0,62})$. labelSingular and labelPlural are 1 to 63 code points. icon, when present, matches ^Icon[A-Za-z0-9]{1,60}$. description, when present, is at most 500 code points. A label counted in emoji can pass this check and still be refused by Twenty, which counts UTF-16 units.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -244,6 +252,7 @@
         "create_field": {
           "description": "Create one field. objectMetadataId is a lowercase UUID. name matches ^[a-z][a-zA-Z0-9]{0,62}$. label is 1 to 63 code points. type is TEXT, NUMBER, BOOLEAN, DATE, DATE_TIME, SELECT or MULTI_SELECT. description, when present, is at most 500 code points. options is required for SELECT and MULTI_SELECT and refused for every other type. Each option has a label of 1 to 63 code points with no comma, a value unique within the list that matches ^(?!.*__)[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$ and is at most 63 characters, and a color from the 25 tag colours. The module sets position from the order. A label counted in emoji can pass this check and still be refused by Twenty, which counts UTF-16 units.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -390,6 +399,7 @@
         "add_field_options": {
           "description": "Append options to one SELECT or MULTI_SELECT field. fieldId is a lowercase UUID. options is 1 to 50 new items of the same shape as create_field, and each value is unique within that list. The module reads the field first. It refuses a type other than SELECT or MULTI_SELECT, a value or a label already on the field, and a combined list that would pass 100 options. It then sends the existing options unchanged and in order, followed by the new ones, with positions continuing above the highest existing position. It does not remove, rename or reorder an option. A label counted in emoji can pass this check and still be refused by Twenty, which counts UTF-16 units. It reads and then writes the whole list, and Twenty offers no conditional update, so no one else may change this field's options while it runs: an option another caller adds in between is lost.",
           "risk": "medium",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"

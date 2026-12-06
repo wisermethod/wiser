@@ -232,7 +232,8 @@ test('delete refusal covers module expansion, declaration-only deletes and injec
 
 function curatedRow(kind) {
   return { id: `google.gmail.automatic_${kind}`, tool: `FAKE_AUTOMATIC_${kind.toUpperCase()}`, toolkit: 'GMAIL',
-    kind, summary: `${kind} test messages`, key_fields: ['recipient'], input_schema: schema,
+    kind: kind === 'read' ? 'read' : kind === 'delete' ? 'destructive' : 'write',
+    policy_kind: kind, summary: `${kind} test messages`, key_fields: ['recipient'], input_schema: schema,
     hint: [kind === 'read' ? 'readOnlyHint' : kind === 'delete' ? 'destructiveHint' : 'createHint'] };
 }
 

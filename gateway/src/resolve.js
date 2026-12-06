@@ -6,12 +6,12 @@
  * 3. The catalog provider, if it maps the id
  * 4. none -> needs_connector (or needs_subscription for a wiser.* id with no classifier)
  */
+import { isActionKind } from './manifest.js';
 
 /**
- * Privilege, risk, confirmation, input schema and answer shape a first-party
- * action carries. The gateway decides these; a classifier directory has no
- * manifest. Every first-party action reads nothing durable and changes
- * nothing, so they are `read` / `low` / `none`.
+ * A first-party action carries privilege, risk, kind, confirmation, an input
+ * schema and an answer shape. The classifier directory has no manifest.
+ * The gateway declares the kind separately from privilege and confirmation.
  *
  * `answer` is the success object `executeFirstParty` checks the adapter's
  * result against. It is not the object `describe` serves, and `meta` is not a
@@ -35,6 +35,7 @@ export const FIRST_PARTY_ACTIONS = {
   'wiser.route.roster': {
     privilege: 'read',
     risk: 'low',
+    kind: 'write',
     confirmation: 'none',
     description: 'Hold a roster of primitives and return its digest.',
     input: {
@@ -51,6 +52,7 @@ export const FIRST_PARTY_ACTIONS = {
   'wiser.route.ask': {
     privilege: 'read',
     risk: 'low',
+    kind: 'write',
     confirmation: 'none',
     description: 'Route an unnamed ask to a primitive on a held roster.',
     input: {
@@ -73,6 +75,7 @@ export const FIRST_PARTY_ACTIONS = {
   'wiser.gate.check': {
     privilege: 'read',
     risk: 'low',
+    kind: 'write',
     confirmation: 'none',
     description: 'Judge Success-line criteria against a deliverable.',
     input: {
@@ -100,6 +103,7 @@ export const FIRST_PARTY_ACTIONS = {
   'wiser.decide.choice': {
     privilege: 'read',
     risk: 'low',
+    kind: 'write',
     confirmation: 'none',
     description: 'Choose among options for a closed decision.',
     input: {
@@ -121,6 +125,7 @@ export const FIRST_PARTY_ACTIONS = {
   'wiser.recall.rank': {
     privilege: 'read',
     risk: 'low',
+    kind: 'write',
     confirmation: 'none',
     description: 'Rank candidates for a question.',
     input: {
@@ -145,6 +150,12 @@ export const FIRST_PARTY_ACTIONS = {
     },
   },
 };
+
+for (const [id, action] of Object.entries(FIRST_PARTY_ACTIONS)) {
+  if (!isActionKind(action.kind)) {
+    throw new Error(`First-party action ${id} kind must be read | write | destructive`);
+  }
+}
 
 function isPlain(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -250,7 +261,7 @@ export function validateFirstPartyAnswer(actionId, input, result) {
 
 /**
  * @param {string} actionId
- * @returns {typeof FIRST_PARTY_DEFAULT | null}
+ * @returns {(typeof FIRST_PARTY_ACTIONS)[keyof typeof FIRST_PARTY_ACTIONS] | null}
  */
 export function firstPartyDef(actionId) {
   return FIRST_PARTY_ACTIONS[actionId] || null;
@@ -284,7 +295,7 @@ export function parseActionId(id) {
  *   `(input, ctx)` shape. The execute branch calls this itself and never falls
  *   through to `resolved.fn(input, ctx)`. `key` is the platform-file value (or
  *   null), handed at call time so the adapter does not read `process.env`.
- * - `def` — gateway-declared privilege, risk, confirmation, description, and
+ * - `def` — gateway-declared privilege, risk, kind, confirmation, description, and
  *   input schema, or null when the adapter listed an id the gateway does not
  *   declare. Policy, `validateInput`, and the confirmation stop read these,
  *   never `act`, which is undefined for a first-party id. Execute refuses a

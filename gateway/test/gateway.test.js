@@ -35,12 +35,14 @@ test('needs_confirmation carries the manifest description, or null when none is 
           priced: {
             description: 'Example billed call at $0.01 per call',
             risk: 'medium',
+            kind: 'write',
             confirmation: 'always',
             execution: { prefer: 'proxy' },
             input: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
           },
           silent: {
             risk: 'medium',
+            kind: 'write',
             confirmation: 'always',
             execution: { prefer: 'proxy' },
             input: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },

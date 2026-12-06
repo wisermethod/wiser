@@ -13,6 +13,7 @@
         "get_contact": {
           "description": "get contact",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -50,6 +51,7 @@
         "search_contacts": {
           "description": "search contacts",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

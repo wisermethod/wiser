@@ -13,6 +13,7 @@
         "search": {
           "description": "Search case law",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -43,6 +44,7 @@
         "get_docket": {
           "description": "Read one docket",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -64,6 +66,7 @@
         "get_cluster": {
           "description": "Read one opinion cluster",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -85,6 +88,7 @@
         "list_courts": {
           "description": "Read the courts list",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -99,6 +103,7 @@
         "lookup_citation": {
           "description": "Look up reporter citations",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"

@@ -19,7 +19,7 @@ const SERVER = fileURLToPath(new URL('../server.js', import.meta.url));
 function home(t) { const root = makeHome(); t.after(() => rmSync(root, { recursive: true, force: true })); return root; }
 function fixture(root, cap = CAP) {
   const dir = join(root, 'budget-fixture'); mkdirSync(dir);
-  const base = { risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: { text: { type: 'string' } }, additionalProperties: false } };
+  const base = { risk: 'low', kind: 'write', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: { text: { type: 'string' } }, additionalProperties: false } };
   const manifest = { id: 'budget-fixture', service: 'budget-fixture', modules: { items: {
     auth: { provider: 'catalog', toolkit: 'INVENTED_KIT', scheme: 'API_KEY', privilege: 'write' },
     actions: { run: { ...base, proxy_body_max_bytes: cap }, plain: { ...base }, confirmed: { ...base, confirmation: 'always', proxy_body_max_bytes: cap } },

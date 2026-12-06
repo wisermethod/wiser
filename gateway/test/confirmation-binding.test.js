@@ -59,6 +59,7 @@ async function probe(action, options = {}) {
 const ALWAYS = {
   description: 'Probe',
   risk: 'low',
+  kind: 'write',
   confirmation: 'always',
   execution: { prefer: 'proxy' },
   input: {
@@ -389,6 +390,7 @@ function nestArray(levels, leaf) {
 const GATED_LIMITS = {
   description: 'Probe',
   risk: 'low',
+  kind: 'write',
   confirmation: 'always',
   execution: { prefer: 'proxy' },
   input: {

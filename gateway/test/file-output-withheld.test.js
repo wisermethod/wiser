@@ -33,7 +33,7 @@ function fixtureConnectors() {
   mkdirSync(dir);
   const out = (cap = 1048576) => ({ media_types: ['audio/mpeg'], max_bytes: cap });
   const action = (extra = {}) => ({
-    description: 'invented', risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' },
+    description: 'invented', risk: 'low', kind: 'write', confirmation: 'none', execution: { prefer: 'proxy' },
     input: { type: 'object', properties: {}, additionalProperties: false }, ...extra,
   });
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({

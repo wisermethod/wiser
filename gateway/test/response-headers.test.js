@@ -18,7 +18,7 @@ const REFUSED = { status: 'vendor_error', reason: 'output_refused', detail: 'res
 const AUTH = { provider: 'catalog', toolkit: 'FAKE_KIT', scheme: 'OAUTH2', privilege: 'read' };
 
 function action(response_headers) {
-  return { risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: {}, additionalProperties: false },
+  return { risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: {}, additionalProperties: false },
     ...(response_headers === undefined ? {} : { response_headers }) };
 }
 

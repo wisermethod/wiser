@@ -22,12 +22,12 @@ function home(t) { const dir = makeHome(); t.after(() => fs.rmSync(dir, { force:
 
 function fixture(root, extra = {}) {
   const dir = join(root, 'media-fixture'); fs.mkdirSync(dir);
-  const base = { risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: {}, additionalProperties: false } };
+  const base = { risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'proxy' }, input: { type: 'object', properties: {}, additionalProperties: false } };
   fs.writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(join(dir, 'index.js'), 'export const modules = { media: { render: async () => ({}), plain: async () => ({}) } };');
   const manifest = { id: 'media-fixture', service: 'media-fixture', modules: { media: {
     auth: { provider: 'catalog', toolkit: 'FAKE_MEDIA', scheme: 'API_KEY', privilege: 'write' }, unwrap_token: false,
-    actions: { render: { ...base, output_file: { media_types: ['audio/wav', 'video/mp4'], max_bytes: 52 }, download_media: { hosts: [HOST] }, ...extra }, plain: { ...base } },
+    actions: { render: { ...base, kind: 'write', output_file: { media_types: ['audio/wav', 'video/mp4'], max_bytes: 52 }, download_media: { hosts: [HOST] }, ...extra }, plain: { ...base } },
   } } };
   const path = join(dir, 'manifest.json'); fs.writeFileSync(path, JSON.stringify(manifest));
   return { dir, path, manifest, action: manifest.modules.media.actions.render };

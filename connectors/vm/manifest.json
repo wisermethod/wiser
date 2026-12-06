@@ -13,6 +13,7 @@
         "health": {
           "description": "Ask whether one mapped host answers. machine matches ^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$. Returns the router's outcome, including when that host is unreachable.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -30,6 +31,7 @@
         "facts": {
           "description": "Read one mapped host's facts. Returns the router's output and its truncation flag. The router caps encoded output at 65536 bytes.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -47,6 +49,7 @@
         "list_hosts": {
           "description": "List mapped host identifiers and whether each entry is the router host. The result is identifiers only, never an address, and it excludes withdrawn identifiers.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -71,6 +74,7 @@
         "run": {
           "description": "Run an argument vector as root on one mapped host. argv is 1 to 64 strings, each at most 4096 code points, and the first element must be nonempty. SSH reconstructs the vector as a remote shell command, and a root command can bypass file roots. An element the router cannot represent comes back as outcome quote_refused. A body over the router's 262144-byte request cap comes back as outcome oversize.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -109,6 +113,7 @@
         "read_file": {
           "description": "Read one absolute path on a mapped host. path matches ^/[^\\u0000\\r\\n]*$, is at most 4096 code points, and a lone UTF-16 surrogate is refused because it has no UTF-8 encoding. The router enforces its allowlist and its 262144-byte read limit; a path outside the allowlist comes back as outcome path_refused, and a file over that limit comes back as outcome oversize.",
           "risk": "medium",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -131,6 +136,7 @@
         "write_file": {
           "description": "Overwrite one absolute path on a mapped host. path follows the read_file rule, including the lone-surrogate refusal. content is a string of at most 60000 code points, a lone UTF-16 surrogate is refused, and the encoded JSON body must be at most 262144 bytes. The router enforces confinement and the same request cap.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -169,6 +175,7 @@
         "status": {
           "description": "Read one systemd unit's status. unit matches ^[A-Za-z0-9@._:][A-Za-z0-9@._:-]{0,119}\\.(service|timer|socket|target|path|mount)$, so it never starts with -. The call sends systemctl status --no-pager -- and that unit. A nonzero status still returns the router's output.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -190,6 +197,7 @@
         "service": {
           "description": "Change one systemd unit. verb is start, stop, restart, reload, enable, or disable, and unit matches the status pattern. The call builds ['systemctl', verb, '--', unit] itself. Caller argv is never sent.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {

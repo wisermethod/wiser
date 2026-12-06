@@ -14,7 +14,7 @@ const CONNECTORS = fileURLToPath(new URL('../../connectors', import.meta.url));
 const INSTALL_FIXTURES = fileURLToPath(new URL('./fixtures/per-install/', import.meta.url));
 const INSTALL_FIXTURE = join(INSTALL_FIXTURES, 'per-install-fixture');
 
-function writeConnector(dir, { id, actionsImpl, extraImplAction }) {
+function writeConnector(dir, { id, actionsImpl, extraImplAction, kind = 'read' }) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({
@@ -24,7 +24,7 @@ function writeConnector(dir, { id, actionsImpl, extraImplAction }) {
       items: {
         auth: { provider: 'catalog', toolkit: 'FAKE_KIT', scheme: 'OAUTH2', privilege: 'read' },
         actions: {
-          ping: { risk: 'low', confirmation: 'none', execution: { prefer: 'catalog' } },
+          ping: { risk: 'low', ...(kind === null ? {} : { kind }), confirmation: 'none', execution: { prefer: 'catalog' } },
         },
       },
     },
@@ -36,6 +36,16 @@ function writeConnector(dir, { id, actionsImpl, extraImplAction }) {
     ? ''
     : 'ping: async () => ({}),';
   writeFileSync(join(dir, 'index.js'), `export const modules = { items: { ${ping} ${extra} } };\n`);
+}
+
+for (const [label, kind] of [['missing', null], ['invalid', 'change']]) {
+  test(`validator rejects an action with a ${label} kind`, async (t) => {
+    const root = makeHome();
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const dir = join(root, 'sample');
+    writeConnector(dir, { id: 'sample', kind });
+    await assert.rejects(loadConnector(dir), /modules\.items\.actions\.ping\.kind: must be read \| write \| destructive/);
+  });
 }
 
 test('validator rejects an action missing in index.js', async () => {
@@ -288,7 +298,7 @@ test('Twenty marks exactly records.create and records.update for standing approv
 
 function inputFileAction() {
   return {
-    risk: 'medium', confirmation: 'always', execution: { prefer: 'proxy' },
+    risk: 'medium', kind: 'write', confirmation: 'always', execution: { prefer: 'proxy' },
     input_files: { field: 'attachments', max_bytes: 2097152 },
     input: { type: 'object', additionalProperties: false, properties: {
       attachments: { type: 'array', minItems: 1, maxItems: 10,

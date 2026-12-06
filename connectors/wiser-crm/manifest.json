@@ -15,6 +15,7 @@
         "list": {
           "description": "List contacts, companies, or deals. Status is for contacts, company_id is for contacts and deals, and contact_id and stage are for deals. On an install predating the 0.3.1 migration, the first deal read can fill missing companies from contacts and mark the backfill. The migration already applies that backfill. Deal lists answer 503 while the install is read-only.",
           "risk": "low",
+          "kind": "destructive",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {
@@ -57,6 +58,7 @@
         "get": {
           "description": "Read one contact, company, or deal by UUID. On an install predating the 0.3.1 migration, the first deal read can fill missing companies from contacts and mark the backfill. The migration already applies that backfill. A successful deal read can also seed the six default stages if the stage table is empty. Deal reads answer 503 while the install is read-only.",
           "risk": "low",
+          "kind": "destructive",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {
@@ -75,6 +77,7 @@
         "create": {
           "description": "Create one contact, company, or deal. Field keys must match ^[a-z][a-z0-9_]*$ and contain at most 64 code points. Values may be strings, finite numbers, booleans or null. The custom key takes an object with the same key and scalar value rules. The serialized fields object must be at most 16 KiB in UTF-8. Top-level company_id and contact_id take lowercase UUIDs, or null for no link. On a contact create, a work email with no company_id, null included, links the contact to the company on that email's domain, creating the company when none matches. An empty fields object reaches the CRM for validation.",
           "risk": "medium",
+          "kind": "destructive",
           "confirmation": "always",
           "standing_approval": {
             "kind": "change",
@@ -95,6 +98,7 @@
         "update": {
           "description": "Update one contact, company, or deal. Field keys must match ^[a-z][a-z0-9_]*$ and contain at most 64 code points. Values may be strings, finite numbers, booleans or null. The custom key takes an object with the same key and scalar value rules. The serialized fields object must be at most 16 KiB in UTF-8. Top-level company_id and contact_id take lowercase UUIDs or null to clear a link. An empty fields object reaches the CRM for validation.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "standing_approval": {
             "kind": "change",
@@ -119,6 +123,7 @@
         "import_contacts": {
           "description": "Import 1 to 500 contacts into Wiser CRM. Matching contacts can have empty fields filled. Returns counts for imported, matched, companies created, skipped and duplicate rows.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {"prefer": "proxy"},
           "input": {
@@ -154,6 +159,7 @@
         "lookup": {
           "description": "Look up CRM context by email, domain, or both. Domain must be a canonical lowercase ASCII hostname with at least two labels, each 1 to 63 characters, with letters or digits at each end and hyphens allowed inside. IP literals, numeric final labels, trailing dots, punycode labels, and .localhost, .local and .internal suffixes are refused. Seeds the six default stages if the stage table is empty. On an install predating the 0.3.1 migration it can also fill missing deal companies from contacts and mark customers from won deals. The migration already applies both backfills. This call answers 503 while the install is read-only.",
           "risk": "low",
+          "kind": "destructive",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {
@@ -169,6 +175,7 @@
         "stages": {
           "description": "Read the pipeline stage keys. Seeds the six default stages if the stage table is empty. This call answers 503 while the install is read-only.",
           "risk": "low",
+          "kind": "destructive",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {"type": "object", "properties": {}, "additionalProperties": false}
@@ -176,6 +183,7 @@
         "fields": {
           "description": "Read the install's custom field definitions.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {"type": "object", "properties": {}, "additionalProperties": false}
@@ -183,6 +191,7 @@
         "instance": {
           "description": "Read the install's identity, version, caller identity, and read-only flag.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {"type": "object", "properties": {}, "additionalProperties": false}
@@ -202,6 +211,7 @@
         "log": {
           "description": "Log a note, call, email, or meeting for a contact, company, or deal. Body takes up to 10000 code points, is trimmed before sending, and must contain text after trimming.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "standing_approval": {
             "kind": "change",
@@ -226,6 +236,7 @@
         "list": {
           "description": "List activities for a contact, company, or deal.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {
@@ -256,6 +267,7 @@
         "list": {
           "description": "List people and their roles, with the identity of the caller.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {"prefer": "proxy"},
           "input": {"type": "object", "properties": {}, "additionalProperties": false}

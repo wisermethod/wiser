@@ -56,10 +56,10 @@ test('the curated data holds all 46 rows, recorded narrowing and exact provider 
     assert.equal(catalog.toSlug(id), null, id);
   }
   for (const name of ['quick_add', 'patch_event', 'events_move']) {
-    assert.equal(CURATED.find((row) => row.id === `google.calendar.${name}`).kind, 'send');
+    assert.equal(CURATED.find((row) => row.id === `google.calendar.${name}`).policy_kind, 'send');
   }
   for (const name of ['create_comment', 'create_reply']) {
-    assert.equal(CURATED.find((row) => row.id === `google.drive.${name}`).kind, 'send');
+    assert.equal(CURATED.find((row) => row.id === `google.drive.${name}`).policy_kind, 'send');
   }
   assert.equal(Object.hasOwn(CURATED.find((row) => row.id === 'google.calendar.patch_event').input_schema.properties, 'status'), false);
 });
@@ -150,7 +150,7 @@ for (const [kind, hint] of [
   ['read', 'createHint'], ['read', 'updateHint'], ['read', 'destructiveHint'],
   ['change', 'destructiveHint'], ['send', 'destructiveHint'],
 ]) test(`contradictory kind ${kind} and ${hint} are rejected`, () => {
-  const row = { ...READ, kind, hint: [hint] };
+  const row = { ...READ, policy_kind: kind, hint: [hint] };
   assert.deepEqual(loadCuratedActions(provider([row]), CONNECTORS), {
     rows: [], errors: [{ id: row.id, reason: 'kind_hint_mismatch' }],
   });
@@ -246,7 +246,8 @@ test('supported scalar arrays still enforce each item before the provider', asyn
 for (const kind of ['read', 'change', 'send', 'delete']) {
   test(`curated ${kind} follows the kind policy and uses one provider call and audit per execution`, async () => {
     const row = {
-      ...READ, id: `google.gmail.policy_${kind}`, tool: `FIXTURE_${kind}`, kind,
+      ...READ, id: `google.gmail.policy_${kind}`, tool: `FIXTURE_${kind}`,
+      kind: kind === 'read' ? 'read' : kind === 'delete' ? 'destructive' : 'write', policy_kind: kind,
       hint: [kind === 'read' ? 'readOnlyHint' : kind === 'delete' ? 'destructiveHint' : 'createHint'],
       key_fields: ['value'], input_schema: schema({ type: 'string' }),
     };

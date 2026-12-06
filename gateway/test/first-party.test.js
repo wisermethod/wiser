@@ -192,6 +192,7 @@ test('with a classifier loaded, search_actions lists all five first-party ids', 
   const row = actions.find((a) => a.action === 'wiser.route.ask');
   assert.equal(row.privilege, 'read');
   assert.equal(row.risk, 'low');
+  assert.equal(row.kind, 'write');
   assert.equal(row.confirmation, 'none');
 });
 
@@ -203,6 +204,7 @@ test('with a classifier loaded, describe_action answers each first-party id with
     assert.equal(row.action, id);
     assert.equal(row.source, 'first_party_mcp');
     assert.equal(row.privilege, 'read');
+    assert.equal(row.kind, 'write');
     assert.ok(row.input && typeof row.input === 'object', id);
   }
 });

@@ -149,6 +149,7 @@ test('entry path three, policy-driven: a destructive action that declares no con
   const { gw } = await gatewayWithAction({
     description: 'A destructive action declaring no confirmation of its own',
     risk: 'destructive',
+    kind: 'destructive',
     confirmation: 'none',
     execution: { prefer: 'proxy' },
     input: { type: 'object', properties: { target: { type: 'string' } }, required: ['target'] },
@@ -398,7 +399,8 @@ for (const kind of ['change', 'send', 'delete']) {
     input.target = 'sam@example.com';
     const row = {
       id: `google.gmail.fixture_${kind}`, toolkit: 'GMAIL', tool: `FIXTURE_${kind.toUpperCase()}`,
-      kind, summary: `${kind[0].toUpperCase() + kind.slice(1)} the named test item.`,
+      kind: kind === 'delete' ? 'destructive' : 'write',
+      policy_kind: kind, summary: `${kind[0].toUpperCase() + kind.slice(1)} the named test item.`,
       key_fields: ['target', 'subject'],
       input_schema: { type: 'object', properties, required: ['target'], additionalProperties: false },
       narrowed: [], hint: kind === 'delete' ? ['destructiveHint'] : ['createHint'],
@@ -487,7 +489,7 @@ for (const [name, key_fields] of [
 ]) {
   test(`manifest load refuses key_fields with ${name} and names the action`, async () => {
     await assert.rejects(() => gatewayWithAction({
-      risk: 'medium', confirmation: 'always', execution: { prefer: 'proxy' }, key_fields,
+      risk: 'medium', kind: 'destructive', confirmation: 'always', execution: { prefer: 'proxy' }, key_fields,
       input: { type: 'object', properties: { target: { type: 'string' } } },
     }), (err) => {
       assert.equal(err.field, 'modules.thing.actions.act.key_fields');
@@ -499,7 +501,7 @@ for (const [name, key_fields] of [
 
 test('manifest load accepts an empty key_fields array and preserves the stop', async () => {
   const { gw } = await gatewayWithAction({
-    description: 'Change the test item', risk: 'medium', confirmation: 'always', execution: { prefer: 'proxy' }, key_fields: [],
+    description: 'Change the test item', risk: 'medium', kind: 'destructive', confirmation: 'always', execution: { prefer: 'proxy' }, key_fields: [],
     input: { type: 'object', properties: { target: { type: 'string' } } },
   });
   const stop = await gw.execute({ action: 'probe.thing.act', input: { target: 'test-item' } });

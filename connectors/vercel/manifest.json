@@ -13,6 +13,7 @@
         "list": {
           "description": "List projects",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -37,6 +38,7 @@
         "get": {
           "description": "Read a project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -63,6 +65,7 @@
         "list_domains": {
           "description": "List domains on a Vercel project. id_or_name is 1 to 100 characters. The first is a letter, digit, underscore or hyphen, and the rest may also include dots. team_id, when given, is sent as the teamId query.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -78,6 +81,7 @@
         "remove_domain": {
           "description": "Remove a domain from a Vercel project. Sends no body. id_or_name is 1 to 100 characters. The first is a letter, digit, underscore or hyphen, and the rest may also include dots. domain is a hostname. team_id, when given, is sent as the teamId query.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -109,6 +113,7 @@
         "list": {
           "description": "List deployments",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -136,6 +141,7 @@
         "create": {
           "description": "Publish a deployment, uploading its files by reference first",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -209,6 +215,7 @@
         "upload_file": {
           "description": "Upload one local file to the deployment file store, by reference. path must name a readable file on the machine running the gateway, which is filesystem state no schema can publish",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"

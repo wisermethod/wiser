@@ -270,7 +270,7 @@ export function standingApprovalScope(gateway, args) {
       .filter(([, action]) => action.standing_approval || isDeleteAction(action))
       .map(([name]) => `${service}.${module}.${name}`);
     actions.push(...curatedModuleActions(gateway, service, module)
-      .filter((id) => getCuratedAction(gateway, id).row.kind !== 'read'));
+      .filter((id) => getCuratedAction(gateway, id).row.policy_kind !== 'read'));
     if (actions.length === 0) return bad('module', 'not_eligible');
   }
   actions = [...new Set(actions)].sort();

@@ -13,6 +13,7 @@
         "create_draft": {
           "description": "Use invented local files only.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -46,6 +47,7 @@
         "send_message": {
           "description": "Use invented local files only.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -84,6 +86,7 @@
         "once": {
           "description": "Use invented local files only.",
           "risk": "low",
+          "kind": "write",
           "confirmation": "once",
           "execution": {
             "prefer": "proxy"
@@ -117,6 +120,7 @@
         "none": {
           "description": "Use invented local files only.",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -150,6 +154,7 @@
         "undeclared": {
           "description": "Use invented local files only.",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"

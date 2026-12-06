@@ -17,8 +17,8 @@ async function fixture(t, { hosts = HOSTS, omit = false, fetch = () => new Respo
   const mod = {
     auth: { provider: 'catalog', toolkit: 'FAKE_KIT', scheme: 'API_KEY', privilege: 'read' },
     actions: {
-      inspect: { risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' } },
-      download: { risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' },
+      inspect: { risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'proxy' } },
+      download: { risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'proxy' },
         input: { type: 'object', additionalProperties: false, properties: { url: {}, maxBytes: {} } } },
     },
     ...(!omit ? { release_hosts: hosts } : {}),

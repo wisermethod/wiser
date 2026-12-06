@@ -13,6 +13,7 @@
         "me": {
           "description": "me",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -27,6 +28,7 @@
         "get_post": {
           "description": "get post",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

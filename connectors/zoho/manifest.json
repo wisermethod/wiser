@@ -13,6 +13,7 @@
         "get": {
           "description": "get",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -47,6 +48,7 @@
         "search": {
           "description": "search",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -83,6 +85,7 @@
         "create": {
           "description": "create",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "once",
           "execution": {
             "prefer": "catalog"
@@ -141,6 +144,7 @@
         "list": {
           "description": "List mail messages",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -193,6 +197,7 @@
         "get": {
           "description": "Read message content",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -242,6 +247,7 @@
         "list": {
           "description": "List Books invoices",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -266,6 +272,7 @@
         "get": {
           "description": "Read a Books invoice",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -311,6 +318,7 @@
         "list": {
           "description": "List Desk tickets",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -338,6 +346,7 @@
         "get": {
           "description": "Read a Desk ticket",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -376,6 +385,7 @@
         "list": {
           "description": "List Inventory contacts",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -394,6 +404,7 @@
         "get": {
           "description": "Read an Inventory contact",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -431,6 +442,7 @@
         "list": {
           "description": "List Invoice invoices",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -458,6 +470,7 @@
         "get": {
           "description": "Read an Invoice invoice",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -498,6 +511,7 @@
         "list": {
           "description": "List Bigin contacts",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -532,6 +546,7 @@
         "get": {
           "description": "Read a Bigin contact",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

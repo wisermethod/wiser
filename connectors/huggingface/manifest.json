@@ -13,6 +13,7 @@
         "get_model": {
           "description": "get model",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -41,6 +42,7 @@
         "list_datasets": {
           "description": "list datasets",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

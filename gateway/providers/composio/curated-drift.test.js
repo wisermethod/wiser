@@ -78,13 +78,13 @@ for (const [kind, hint] of [
   ['read', 'createHint'], ['read', 'updateHint'], ['read', 'destructiveHint'],
   ['change', 'destructiveHint'], ['send', 'destructiveHint'],
 ]) test(`listing hint ${hint} conflicts with ${kind} even after the row hint is updated`, async () => {
-  const row = { ...ROW, kind, hint: [...ROW.hint, hint] };
+  const row = { ...ROW, policy_kind: kind, hint: [...ROW.hint, hint] };
   const tool = listing().find((item) => item.slug === row.tool);
   tool.tags = [...row.hint];
   const { file } = files([tool]);
   const fixture = JSON.parse(readFileSync(file, 'utf8'));
   assert.deepEqual(findDrift([row], fixture.items), [{ id: row.id, reason: 'kind' }]);
-  assert.deepEqual(findDrift([{ ...row, kind: 'delete' }], fixture.items), []);
+  assert.deepEqual(findDrift([{ ...row, policy_kind: 'delete' }], fixture.items), []);
 });
 
 test('one report names each changed row and every kind of drift', async () => {

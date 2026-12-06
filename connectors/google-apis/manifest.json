@@ -13,6 +13,7 @@
         "run": {
           "description": "Run PageSpeed Insights on one public URL",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -73,6 +74,7 @@
         "text": {
           "description": "Translate one to 128 strings into a target language",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -125,6 +127,7 @@
         "synthesize": {
           "description": "Synthesize speech from plain text or SSML",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -219,6 +222,7 @@
         "list_voices": {
           "description": "List voices available for synthesis",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -248,6 +252,7 @@
         "recognize": {
           "description": "Recognize speech in audio and return a transcription",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -334,6 +339,7 @@
         "analyze": {
           "description": "Annotate text for sentiment, syntax, entities, classification, and moderation",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"

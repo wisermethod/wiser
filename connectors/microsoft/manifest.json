@@ -13,6 +13,7 @@
         "list_messages": {
           "description": "list messages",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -49,6 +50,7 @@
         "get_message": {
           "description": "get message",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -89,6 +91,7 @@
         "list_events": {
           "description": "List calendar events",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -134,6 +137,7 @@
         "get_event": {
           "description": "Read one calendar event",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -171,6 +175,7 @@
         "find": {
           "description": "Search OneDrive items",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -218,6 +223,7 @@
         "get": {
           "description": "Read one OneDrive item",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -267,6 +273,7 @@
         "list": {
           "description": "List SharePoint lists",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -303,6 +310,7 @@
         "get": {
           "description": "Read a SharePoint list by title",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -340,6 +348,7 @@
         "search": {
           "description": "Search Excel files",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -378,6 +387,7 @@
         "get_values": {
           "description": "Read an Excel worksheet range",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -430,6 +440,7 @@
         "list": {
           "description": "List joined teams",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -448,6 +459,7 @@
         "get": {
           "description": "Read a team from its group",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

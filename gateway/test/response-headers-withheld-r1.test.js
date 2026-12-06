@@ -38,7 +38,7 @@ function fixtureConnectors({ withFileOutput = false } = {}) {
   const dir = join(root, 'tube');
   mkdirSync(dir);
   const action = (extra = {}) => ({
-    description: 'invented', risk: 'low', confirmation: 'none', execution: { prefer: 'proxy' },
+    description: 'invented', risk: 'low', kind: 'read', confirmation: 'none', execution: { prefer: 'proxy' },
     input: { type: 'object', properties: {}, additionalProperties: false }, ...extra,
   });
   const loc = { response_headers: ['location'] };

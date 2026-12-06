@@ -17,10 +17,15 @@ export const AUTH_PROVIDERS = new Set(['catalog', 'local-file']);
 const SCHEMES = new Set(['OAUTH2', 'API_KEY', 'BEARER', 'BASIC']);
 export const PRIVILEGES = new Set(['read', 'write', 'admin']);
 const RISKS = new Set(['low', 'medium', 'high', 'destructive']);
+const ACTION_KINDS = new Set(['read', 'write', 'destructive']);
 const STANDING_APPROVAL_KINDS = new Set(['change', 'delete', 'send', 'pay', 'publish', 'grant_access']);
 const CONFIRMATIONS = new Set(['none', 'once', 'always']);
 const PREFERS = new Set(['proxy', 'catalog', 'local_http', 'first_party_mcp']);
 const FALLBACKS = new Set(['catalog', 'none']);
+
+export function isActionKind(kind) {
+  return ACTION_KINDS.has(kind);
+}
 
 /**
  * @param {string} file
@@ -86,6 +91,9 @@ function validateAction(action, file, field) {
   requireObject(action, file, field);
   if (!RISKS.has(action.risk)) {
     throw validationError(file, `${field}.risk`, 'must be low | medium | high | destructive');
+  }
+  if (!isActionKind(action.kind)) {
+    throw validationError(file, `${field}.kind`, 'must be read | write | destructive');
   }
   if (!CONFIRMATIONS.has(action.confirmation)) {
     throw validationError(file, `${field}.confirmation`, 'must be none | once | always');

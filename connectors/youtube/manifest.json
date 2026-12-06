@@ -13,6 +13,7 @@
         "mine": {
           "description": "Read the signed-in channel id, title, handle and channel status.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -39,6 +40,7 @@
         "upload": {
           "description": "Upload privately by default, or unlisted. Public requires videos.update. Accepts .mp4, .mov or .webm, 1 to 274877906944 bytes. Uses 3145728-byte resumable chunks; retries at most five consecutive 413, 5xx or transport refusals with a status query and waits of 1, 2, 4, 8 and 16 seconds. Returns only video_id, channel_id, privacy_status, upload_status, bytes, sha256, chunks, refusals and seconds. Tags: at most 50 and 500 code points including commas and two quotes for each tag containing a space. Titles exclude < and >; descriptions exclude < and > and are at most 5000 UTF-8 bytes. The absolute path must resolve to a readable regular file outside the gateway user-config directory, including hard-link identities, and must not resolve to a .env or .env.* file. Opens with O_NOFOLLOW and checks descriptor identity and size. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -108,6 +110,7 @@
         "get": {
           "description": "Read named video snippet, status, processing, file and content fields; file details are available only to the owner.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -129,6 +132,7 @@
         "update": {
           "description": "Read and preserve the current snippet and status, changing only named fields. At least one editable field is required. Tags: at most 50 and 500 code points including commas and quotes for spaces. Titles exclude < and >; descriptions exclude < and > and are at most 5000 UTF-8 bytes. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -220,6 +224,7 @@
         "set_thumbnail": {
           "description": "Set a .jpg, .jpeg or .png of at most 3145728 bytes. Requires channel status.longUploadsStatus allowed; otherwise returns vendor_error, reason channel_not_verified, field channel_id and verify_url https://www.youtube.com/verify without setting a thumbnail. The absolute path must resolve to a readable regular file outside the gateway user-config directory, including hard-link identities, and must not resolve to a .env or .env.* file. Opens with O_NOFOLLOW and checks descriptor identity and size. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "medium",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -264,6 +269,7 @@
         "insert": {
           "description": "Insert a published caption track with isDraft false, using multipart/related. Accepts .srt, .vtt or .sbv of at most 3145728 bytes; name at most 150 code points. The absolute path must resolve to a readable regular file outside the gateway user-config directory, including hard-link identities, and must not resolve to a .env or .env.* file. Opens with O_NOFOLLOW and checks descriptor identity and size. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -305,6 +311,7 @@
         "list": {
           "description": "List named caption track ids, language, names, kinds and status, plus next_page_token.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -338,6 +345,7 @@
         "create": {
           "description": "Create a playlist, private by default. Title at most 150 code points. Titles exclude < and >; descriptions exclude < and > and are at most 5000 UTF-8 bytes. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -377,6 +385,7 @@
         "list": {
           "description": "List the signed-in channel playlists with ids, titles and privacy, plus next_page_token.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -401,6 +410,7 @@
         "add_video": {
           "description": "Add a video to an owned playlist after checking both owners. Position must be nonnegative. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -436,6 +446,7 @@
         "list_items": {
           "description": "List playlist item ids, video ids, titles and positions, plus next_page_token.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -466,6 +477,7 @@
         "remove_item": {
           "description": "Remove a playlist item after checking its owner and the owner of its playlist. Checks the signed-in channel against channel_id before any write and checks ownership of existing resources.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"

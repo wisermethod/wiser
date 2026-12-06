@@ -13,6 +13,7 @@
         "export": {
           "description": "Export recent metrics",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

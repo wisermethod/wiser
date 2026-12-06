@@ -13,6 +13,7 @@
         "list_collections": {
           "description": "List curated collections",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -27,6 +28,7 @@
         "create_prediction": {
           "description": "Start a billed prediction",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "catalog"
@@ -51,6 +53,7 @@
         "get_prediction": {
           "description": "Read prediction status and output",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

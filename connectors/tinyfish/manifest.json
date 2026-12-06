@@ -13,6 +13,7 @@
         "search": {
           "description": "Search the web",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -59,6 +60,7 @@
         "fetch": {
           "description": "Fetch up to ten HTTPS URLs",
           "risk": "low",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"

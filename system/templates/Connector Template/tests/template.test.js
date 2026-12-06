@@ -74,6 +74,9 @@ test('template loads through the gateway after substituting placeholders in memo
   writeFileSync(join(dir, 'index.js'), indexSrc);
 
   const { gw, store, fake } = await createTestGateway({ connectorDirs: [root] });
+  assert.equal(gw.describeAction(`${service}.${module}.get`).kind, 'read');
+  assert.equal(gw.describeAction(`${service}.${module}.update`).kind, 'destructive');
+  assert.equal(gw.searchActions({ query: `${service}.${module}.get` }).actions[0].kind, 'read');
   await putActive(store, fake, { service, module, privilege });
   fake.catalog.setSlug(`${service}.${module}.get`, 'FAKE_ITEM_GET');
 

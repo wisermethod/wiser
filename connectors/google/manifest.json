@@ -13,6 +13,7 @@
         "query": {
           "description": "Read search analytics",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -145,6 +146,7 @@
         "sites": {
           "description": "List accessible sites",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -159,6 +161,7 @@
         "sitemaps": {
           "description": "List sitemaps",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -180,6 +183,7 @@
         "inspect": {
           "description": "Read Google's stored index state for one URL under the property; not a live fetch",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -209,6 +213,7 @@
         "get_sitemap": {
           "description": "Read one sitemap under the property",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -247,6 +252,7 @@
         "run_report": {
           "description": "Read an analytics report",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -293,6 +299,7 @@
         "list_account_summaries": {
           "description": "List account summaries",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -314,6 +321,7 @@
         "get_property": {
           "description": "Read a property",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -346,6 +354,7 @@
         "find_file": {
           "description": "Find files",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -370,6 +379,7 @@
         "get_file": {
           "description": "Read file metadata",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -393,6 +403,7 @@
         "create_file": {
           "description": "Creates an empty Google Doc, Sheet, Slides deck, or folder. kind document, spreadsheet, presentation, and folder map to application/vnd.google-apps.document, spreadsheet, presentation, and folder.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -433,6 +444,7 @@
         "upload_file": {
           "description": "Uploads bytes to Drive as a multipart file and imports them as a Google type unless convert is false. Text, Markdown, HTML, and Word become a Doc, CSV, TSV, and Excel become a Sheet, and PowerPoint becomes Slides. Exactly one of content and content_base64 is accepted, content is only for the five text types, and content_base64 must decode to the bytes it claims.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -501,6 +513,7 @@
         "rename_file": {
           "description": "Overwrites a Drive file name.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -528,6 +541,7 @@
         "move_file": {
           "description": "Moves a Drive file into folder_id by reading the file's parents, then adding the folder and removing the parents that read returned. These are two calls, so a parent added between them stays.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -566,6 +580,7 @@
         "list_events": {
           "description": "List calendar events",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -598,6 +613,7 @@
         "get_event": {
           "description": "Read one event",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -622,6 +638,7 @@
         "create_event": {
           "description": "Creates a calendar event, asking Google to email guests only when notify_guests is true. start and end are each a YYYY-MM-DD date or an RFC 3339 date-time; given together they must be the same kind, and an all-day end is exclusive. A date-time with no offset needs an IANA time_zone such as America/Denver, never a bare offset, and time_zone is accepted only with start or end. Google, not this connector, refuses an end that is not after start. notify_guests defaults to false and is sent as sendUpdates all or none; none asks Google not to email guests, which Google does not fully promise, and Google warns that guests outside Google Calendar may then not receive the event. calendar_id refuses a dot, a double dot and any slash. An attendee address follows the Gmail address rule, at most 254 characters and 254 bytes. add_google_meet is an optional boolean defaulting to false; true sends conferenceDataVersion=1 and a conferenceData Meet create request with a fresh UUID. With false or the field absent, neither conferenceDataVersion nor conferenceData is sent, and the request is the one sent before this field existed. With true the event keeps every original field and adds google_meet with status, link and video_entry_point. A pending result says Google is still creating the Meet link and names google.calendar.get_event to read it back; nothing retries or makes a second request.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "key_fields": [
             "summary",
@@ -701,6 +718,7 @@
         "update_event": {
           "description": "Patches only the given fields of a calendar event, replaces the attendee list when attendees is sent, and clears the date or date-time a changed start or end leaves behind. At least one of summary, description, location, start, end and attendees, or add_google_meet: true, is required; add_google_meet: false alone is not a change and is refused. start and end are each a YYYY-MM-DD date or an RFC 3339 date-time; given together they must be the same kind, and an all-day end is exclusive. A date-time with no offset needs an IANA time_zone such as America/Denver, never a bare offset, and time_zone is accepted only with start or end. Google, not this connector, refuses an end that is not after start. notify_guests defaults to false and is sent as sendUpdates all or none; none asks Google not to email guests, which Google does not fully promise, and Google warns that guests outside Google Calendar may then not receive the event. calendar_id refuses a dot, a double dot and any slash. An attendee address follows the Gmail address rule, at most 254 characters and 254 bytes. add_google_meet is an optional boolean defaulting to false; true sends conferenceDataVersion=1 and a conferenceData Meet create request with a fresh UUID. With false or the field absent, neither conferenceDataVersion nor conferenceData is sent, so Google's version-0 behaviour leaves any existing Meet link untouched. With true the event keeps every original field and adds google_meet with status, link and video_entry_point. A pending result says Google is still creating the Meet link and names google.calendar.get_event to read it back; nothing retries or makes a second request. On update_event, add_google_meet: true on an event that already has a conference asks Google for a new one; whether Google replaces the existing link is Google's behaviour, not verified here, so read the event with google.calendar.get_event first.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -820,6 +838,7 @@
         "delete_event": {
           "description": "Delete one calendar event. Use a calendar the connected account owns and an event it organizes. Google removes the event for every attendee when the organizer deletes it. A recurring series ID removes the whole series. This connector cannot restore a deleted event. notify_guests defaults to false and sends sendUpdates=none. True sends sendUpdates=all to notify all guests of the cancellation. Google may send some emails even with sendUpdates=none. calendar_id refuses a dot, a double dot and any slash. Google returns 404 when it cannot find or expose the event and 410 when the event is already gone. Both return vendor_error.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -863,6 +882,7 @@
         "list_messages": {
           "description": "List or search messages",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -905,6 +925,7 @@
         "get_message": {
           "description": "Read one message",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -934,6 +955,7 @@
         "create_draft": {
           "description": "Saves a message in Gmail Drafts and does not send it. Each recipient item is a single plain address with no display name, group or comment, at most 254 Unicode code points and 254 UTF-8 bytes. All input strings must be well-formed Unicode; lone surrogates are refused. Supply thread_id, in_reply_to and references together or omit all three. The last references entry must equal in_reply_to, the immediate parent's RFC Message-ID, not its Gmail resource id; match the parent's Message-Id header name from get_message case-insensitively. References are the ordered ancestor IDs including that parent last, at most 20 entries of at most 254 ASCII characters each; excluded Message-ID forms and longer ancestry must be reported, never rewritten or truncated. Google requires threadId to identify the existing thread, RFC 2822 compliant References and In-Reply-To, and matching Subject headers. Supply the existing subject unchanged; no Re: is added and no lookup verifies the thread, account, subject or parent. To/Cc/Bcc and RFC 2047 UTF-8 subjects are folded; text leaves use standard base64 wrapped at 76 characters and raw uses unpadded base64url. Local attachments require the local stdio gateway and 1 to 10 regular files totaling at most 2097152 bytes, counting duplicate paths once per occurrence. Omit attachments for no files. The gateway checks native absolute paths, actual byte sizes and integrity, refusing protected paths, environment files, memory ancestry, links including linked ancestors, multiply linked files, unreadable files and changes since approval; supply a real path. The module uses only prepared bytes, checks their count, metadata, length and SHA-256, and attaches them in the order the gateway prepared them, which is input order. Unknown extensions use application/octet-stream without content sniffing. With files MIME is multipart/mixed, body first, then attachments in input order; body_html, including empty HTML, makes a nested multipart/alternative. Attachment filenames use escaped ASCII or RFC 2231 UTF-8 parameters. No local path enters MIME. File bytes never appear in results; only selected Gmail resource fields are returned. A failed or malformed response is never automatically retried.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1057,6 +1079,7 @@
         "send_draft": {
           "description": "Send this saved draft only with the person's explicit go for this message. This action always asks for confirmation and cannot use a standing approval. The saved draft may have changed in Gmail since it was composed. The stop shows the draft id; it does not preview or bind remote draft bytes. Supply the Draft id, not a Message id. Sends the saved To/Cc/Bcc without a lookup, replacement message or retry, returning only selected Message resource fields.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1080,6 +1103,7 @@
         "send_message": {
           "description": "Send only with the person's explicit go for this message, or a standing approval the person granted for this action. A call naming local attachments always asks for confirmation and is never covered by a standing approval. Each recipient item is a single plain address with no display name, group or comment, at most 254 Unicode code points and 254 UTF-8 bytes. All input strings must be well-formed Unicode; lone surrogates are refused. Supply thread_id, in_reply_to and references together or omit all three. The last references entry must equal in_reply_to, the immediate parent's RFC Message-ID, not its Gmail resource id; match the parent's Message-Id header name from get_message case-insensitively. References are the ordered ancestor IDs including that parent last, at most 20 entries of at most 254 ASCII characters each; excluded Message-ID forms and longer ancestry must be reported, never rewritten or truncated. Google requires threadId to identify the existing thread, RFC 2822 compliant References and In-Reply-To, and matching Subject headers. Supply the existing subject unchanged; no Re: is added and no lookup verifies the thread, account, subject or parent. To/Cc/Bcc and RFC 2047 UTF-8 subjects are folded; text leaves use standard base64 wrapped at 76 characters and raw uses unpadded base64url. Local attachments require the local stdio gateway and 1 to 10 regular files totaling at most 2097152 bytes, counting duplicate paths once per occurrence. Omit attachments for no files. The gateway checks native absolute paths, actual byte sizes and integrity, refusing protected paths, environment files, memory ancestry, links including linked ancestors, multiply linked files, unreadable files and changes since approval; supply a real path. The module uses only prepared bytes, checks their count, metadata, length and SHA-256, and attaches them in the order the gateway prepared them, which is input order. Unknown extensions use application/octet-stream without content sniffing. With files MIME is multipart/mixed, body first, then attachments in input order; body_html, including empty HTML, makes a nested multipart/alternative. Attachment filenames use escaped ASCII or RFC 2231 UTF-8 parameters. No local path enters MIME. File bytes never appear in results; only selected Gmail resource fields are returned. A failed or malformed response is never automatically retried.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "key_fields": [
             "to",
@@ -1226,6 +1250,7 @@
         "search": {
           "description": "Search spreadsheets",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -1261,6 +1286,7 @@
         "get_values": {
           "description": "Read cell ranges",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -1310,6 +1336,7 @@
         "update_values": {
           "description": "Overwrites one spreadsheet range. value_input_option defaults to RAW, so text that begins with an equals sign is stored as text unless the caller asks for USER_ENTERED, and each cell must be a string of at most 5000 characters, a number, or a boolean, in 1 to 500 rows of 1 to 50 cells, and a range of . or .. is refused.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1369,6 +1396,7 @@
         "append_values": {
           "description": "Inserts rows at the end of a spreadsheet table with insertDataOption INSERT_ROWS and does not overwrite cells below the table. value_input_option defaults to RAW, so text that begins with an equals sign is stored as text unless the caller asks for USER_ENTERED, and each cell must be a string of at most 5000 characters, a number, or a boolean, in 1 to 500 rows of 1 to 50 cells, and a range of . or .. is refused.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1440,6 +1468,7 @@
         "search": {
           "description": "Search documents",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -1467,6 +1496,7 @@
         "get": {
           "description": "Read one document",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -1490,6 +1520,7 @@
         "create": {
           "description": "Creates an empty Google Doc with the given title.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1512,6 +1543,7 @@
         "edit": {
           "description": "Applies one ordered all-or-nothing batch of insert, replace, paragraph style, and list operations to a Google Doc. insert_text without an index writes at the end of the body, end_index must be greater than start_index, match_case defaults to true, bulleted maps to BULLET_DISC_CIRCLE_SQUARE and numbered to NUMBERED_DECIMAL_ALPHA_ROMAN, and required_revision_id is sent as writeControl.requiredRevisionId so an edit against a stale revision is refused. In a document with tabs, replace_text changes every tab and the indexed operations act on the first tab.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1686,6 +1718,7 @@
         "get": {
           "description": "Read one presentation",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -1710,6 +1743,7 @@
         "get_page": {
           "description": "Read one page",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

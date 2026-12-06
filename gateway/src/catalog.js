@@ -1,6 +1,7 @@
 // Catalog lists, searches and describes actions and owns the validated curated action snapshots.
 import { STATUS, statusObject } from './errors.js';
 import { readClassifierKey } from './paths.js';
+import { isActionKind } from './manifest.js';
 import { FIRST_PARTY_ACTIONS, firstPartyDef, parseActionId, resolveAction } from './resolve.js';
 
 /** The lowest classifier confidence at which a search pick is accepted. */
@@ -120,16 +121,17 @@ export function loadCuratedActions(catalogProvider, connectors = []) {
         const mod = connector?.manifest?.modules?.[module];
         if (!mod || mod.auth?.provider !== 'catalog' || mod.auth.per_install || mod.auth.toolkit !== row.toolkit) reason = 'module_auth_mismatch';
         else if (Object.hasOwn(mod.actions ?? {}, action)) reason = 'manifest_action';
-        else if (typeof row.kind !== 'string' || !Object.hasOwn(CURATED_KINDS, row.kind)) reason = 'invalid_kind';
-        else if (!(PRIVILEGE_LEVEL[mod.auth.privilege] >= PRIVILEGE_LEVEL[CURATED_KINDS[row.kind].privilege])) reason = 'insufficient_privilege';
+        else if (!isActionKind(row.kind)) reason = 'invalid_kind';
+        else if (typeof row.policy_kind !== 'string' || !Object.hasOwn(CURATED_KINDS, row.policy_kind)) reason = 'invalid_policy_kind';
+        else if (!(PRIVILEGE_LEVEL[mod.auth.privilege] >= PRIVILEGE_LEVEL[CURATED_KINDS[row.policy_kind].privilege])) reason = 'insufficient_privilege';
         else if (!supportsCuratedSchema(row.input_schema)) reason = 'unsupported_input_schema';
         else if (Object.keys(row.input_schema.properties ?? {}).some((field) => CURATED_FORBIDDEN_INPUT_FIELDS.has(field))) reason = 'forbidden_input_field';
         else if (typeof row.tool !== 'string' || !row.tool || typeof row.summary !== 'string' || !row.summary
           || !Array.isArray(row.key_fields) || row.key_fields.some((field) => typeof field !== 'string'
             || !Object.hasOwn(row.input_schema.properties ?? {}, field))
           || !Array.isArray(row.hint) || row.hint.some((hint) => typeof hint !== 'string')) reason = 'invalid_row';
-        else if ((row.kind === 'read' && row.hint.some((hint) => ['createHint', 'updateHint', 'destructiveHint'].includes(hint)))
-          || (row.hint.includes('destructiveHint') && row.kind !== 'delete')) reason = 'kind_hint_mismatch';
+        else if ((row.policy_kind === 'read' && row.hint.some((hint) => ['createHint', 'updateHint', 'destructiveHint'].includes(hint)))
+          || (row.hint.includes('destructiveHint') && row.policy_kind !== 'delete')) reason = 'kind_hint_mismatch';
         else if (typeof catalogProvider.toSlug !== 'function' || catalogProvider.toSlug(row.id) !== row.tool) reason = 'slug_mismatch';
       }
     } catch {
@@ -155,9 +157,10 @@ export function approvalPhrase(summary) {
 /** Reviewed changes and sends use the same grant checks as manifest actions. */
 export function curatedActionDefinition(row) {
   return {
-    ...CURATED_KINDS[row.kind],
-    ...(['change', 'send'].includes(row.kind)
-      ? { standing_approval: { kind: row.kind, summary: approvalPhrase(row.summary) } } : {}),
+    ...CURATED_KINDS[row.policy_kind],
+    kind: row.kind,
+    ...(['change', 'send'].includes(row.policy_kind)
+      ? { standing_approval: { kind: row.policy_kind, summary: approvalPhrase(row.summary) } } : {}),
     description: row.summary,
     execution: { prefer: 'catalog' },
     input: row.input_schema,
@@ -215,6 +218,7 @@ export function listActions(gateway, { query, service } = {}) {
           action: id,
           privilege: mod.auth.privilege,
           risk: act.risk,
+          kind: act.kind,
           confirmation: act.confirmation,
           description: description || null,
         });
@@ -247,6 +251,7 @@ export function listActions(gateway, { query, service } = {}) {
         action: id,
         privilege: def.privilege ?? null,
         risk: def.risk ?? null,
+        kind: def.kind,
         confirmation: def.confirmation ?? null,
         description: description || null,
       });
@@ -266,7 +271,7 @@ export function listActions(gateway, { query, service } = {}) {
       confirmation: def.confirmation,
       description: row.summary,
       curated: true,
-      kind: row.kind,
+      kind: def.kind,
       summary: row.summary,
     });
   }
@@ -352,6 +357,7 @@ export function describeAction(gateway, id) {
       module: parsed.module,
       privilege: found.auth.privilege,
       risk: act.risk,
+      kind: act.kind,
       confirmation: act.confirmation,
       execution: act.execution,
       input: act.input ?? null,
@@ -368,7 +374,7 @@ export function describeAction(gateway, id) {
       module: parsed.module,
       source: 'catalog',
       curated: true,
-      kind: curated.row.kind,
+      kind: curated.def.kind,
       summary: curated.row.summary,
       key_fields: [...curated.row.key_fields],
       privilege: found.auth.privilege,
@@ -411,6 +417,7 @@ export function describeAction(gateway, id) {
       module: parsed.module,
       privilege: def.privilege ?? null,
       risk: def.risk ?? null,
+      kind: def.kind,
       confirmation: def.confirmation ?? null,
       source: 'first_party_mcp',
       input: def.input ?? described.request ?? null,

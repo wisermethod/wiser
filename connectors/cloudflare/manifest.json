@@ -13,6 +13,7 @@
         "list_records": {
           "description": "List DNS records in a zone",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -31,6 +32,7 @@
         "get_record": {
           "description": "Get one DNS record",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -46,6 +48,7 @@
         "create_record": {
           "description": "Create a DNS record",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "once",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -66,6 +69,7 @@
         "update_record": {
           "description": "Update a DNS record",
           "risk": "medium",
+          "kind": "destructive",
           "confirmation": "once",
           "execution": { "prefer": "catalog" },
           "input": {
@@ -86,6 +90,7 @@
         "delete_record": {
           "description": "Delete a DNS record",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "catalog" },
           "input": {
@@ -101,6 +106,7 @@
         "export_zone": {
           "description": "Export a zone as a BIND file",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -115,6 +121,7 @@
         "import_zone": {
           "description": "Import a BIND zone file",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -131,6 +138,7 @@
         "batch": {
           "description": "Batch delete, patch, put, and post DNS records",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -162,6 +170,7 @@
           "description": "Read whether Email Sending is onboarded for the named domain in this zone and the DNS records Cloudflare reports, including any DMARC guidance.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "key_fields": ["domain", "zone_id"],
           "execution": { "prefer": "proxy" },
@@ -179,6 +188,7 @@
           "description": "Onboard Email Sending for the named domain. Adds five DNS records: on the host cf-bounce under the named domain, three MX records (route1.mx.cloudflare.net priority 99, route2.mx.cloudflare.net priority 5, route3.mx.cloudflare.net priority 100) and one SPF TXT (v=spf1 include:_spf.mx.cloudflare.net ~all). On the host cf-bounce._domainkey under the named domain, one TXT with Cloudflare’s generated DKIM public key. The domain’s existing MX, SPF, DKIM and DMARC records are not changed.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "key_fields": ["domain", "zone_id"],
           "execution": { "prefer": "proxy" },
@@ -196,6 +206,7 @@
           "description": "Remove the named domain from Email Sending. This deletes the five Email Sending DNS records: three MX and one SPF TXT on the host cf-bounce under the named domain, and one DKIM TXT on the host cf-bounce._domainkey under the named domain. Read the domain listing afterward to confirm absence.",
           "privilege": "write",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "key_fields": ["domain", "zone_id"],
           "execution": { "prefer": "proxy" },
@@ -212,6 +223,7 @@
         "list": {
           "description": "List every zone the connected token can see",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -229,6 +241,7 @@
         "get": {
           "description": "Get one zone",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -243,6 +256,7 @@
         "list_accounts": {
           "description": "List Cloudflare accounts the token can see",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -258,6 +272,7 @@
         "create": {
           "description": "Create a zone",
           "risk": "high",
+          "kind": "write",
           "confirmation": "once",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -274,6 +289,7 @@
         "delete": {
           "description": "Delete a zone",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "catalog" },
           "input": {
@@ -288,6 +304,7 @@
         "get_settings": {
           "description": "Read every setting on a zone. zone_id is 32 lowercase hex.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -302,6 +319,7 @@
         "get_setting": {
           "description": "Read one zone setting. setting_id is 1 to 64 characters of lowercase letters, digits, and underscores.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -317,6 +335,7 @@
         "update_setting": {
           "description": "Change one of ssl, always_use_https, security_header, min_tls_version, automatic_https_rewrites, email_obfuscation, or browser_cache_ttl. Reads the setting, PATCHes it, and reads it again. Returns setting_id, before, after, and applied. For ssl, always_use_https, min_tls_version, automatic_https_rewrites and email_obfuscation, give value: ssl is off, flexible, full, or strict; always_use_https, automatic_https_rewrites and email_obfuscation are on or off; min_tls_version is 1.0, 1.1, 1.2, or 1.3. For security_header (HSTS), give strict_transport_security instead, an object whose only keys are enabled, max_age, include_subdomains, preload, and nosniff; max_age is an integer from 0 to 31536000 and the rest are booleans; it is sent as { strict_transport_security }. For browser_cache_ttl, give browser_cache_ttl instead, an integer number of seconds from 0 to 31536000, 0 meaning Respect Existing Headers, sent as the value. Giving more than one of value, strict_transport_security and browser_cache_ttl, or one the setting does not take, is refused. applied is whether after equals what was sent; for security_header it compares after.strict_transport_security key by key. When the PATCH is accepted and the second read throws or returns success false, after and applied are null and reason is read after write failed.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -359,6 +378,7 @@
         "get_bot_management": {
           "description": "Read bot management for a zone.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -373,6 +393,7 @@
         "list_certificate_packs": {
           "description": "List certificate packs for a zone, including every status.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -387,6 +408,7 @@
         "list_workers_routes": {
           "description": "List Workers routes on a zone.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -401,6 +423,7 @@
         "list_access_apps": {
           "description": "List Access applications for an account, following page while result_info.total_pages says there are more, at 1000 per page. hostname, when given, keeps applications whose domain, any self_hosted_domains entry, or any destinations uri has a host part matching that hostname; a wildcard is matched generously (each * matches any run of characters, and *.x also covers x), and an application with a destination that has no uri is kept and named in unresolved. The host part is the text before the first slash, lowercased, without a trailing dot. Returns access_enabled true, filtered_by (the hostname, or null), and unresolved. When Cloudflare refuses the first page with 403 and 9999 as its only code, Access is not enabled on the account: the answer is success true, access_enabled false, an empty result and an empty unresolved, a reading that no Access application applies. Any other refusal, including a 403 without that code, with another code beside it, or after a page was read, is a vendor_error.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -432,6 +455,7 @@
           "description": "List an account's Access service tokens across counted pages. Returns only each token's id, name and expires_at when present. Use id as service_token_id in create_policy. Never returns client_id or accepts or returns a client secret. Refuses the whole listing if any row has a client_secret field, token-shaped text or an unusable id or name.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -453,6 +477,7 @@
         "create_app": {
           "description": "Create a self-hosted Access application for one hostname at Cloudflare's edge only; proxied DNS is needed for Access to see traffic. Other Worker addresses are not covered: workers.deploy_worker_release enables workers.dev, and the caller turns it off with workers.set_workers_dev after every deploy. The CRM wrapper refuses requests without a valid Access token on every address. Reads the organization and a counted application list (numeric total_count equal to rows read), refusing covering or unresolved applications. Checks policies before POST and again afterward, and reads the stored application with the get_app checker: the requested hostname and policy ids, self_hosted type, and no destination overrides. Optional boolean single_header sends read_service_tokens_from_header as Authorization when true and omits it when false (the default); the stored setting must match. A failed Cloudflare call is vendor_error carrying Cloudflare's numeric codes as provider_codes. Any validation failure removes the application and reads it absent, reporting the id and removal result. A missing id is reconciled by hostname, or removal is reported unconfirmed by hostname. Token-shaped text is refused.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -501,6 +526,7 @@
         "create_policy": {
           "description": "Create a reusable Allow policy with 1 to 50 emails, or a Service Auth (non_identity) policy with one existing service token id from list_service_tokens, exactly one shape. Reads the organization first, then verifies the stored policy by read-back: supported decision and includes, empty or absent exclude and require, reusable true, and exactly the submitted include. On failure deletes the policy and reads it absent; vendor_error names its id and whether removal was confirmed. Never creates a service token. Token-shaped text is refused.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -581,6 +607,7 @@
         "set_staff": {
           "description": "Add or remove exactly one email in a reusable Allow policy after reading the organization and policy; refuse the last email removal. Requires reusable true, explicit email includes, and empty or absent exclude and require. Checks unknown fields and supported policy shape before and after writing, including unchanged calls; any read-back mismatch refuses success. Returns actual emails before and after, preserving documented writable settings. Token-shaped text is refused.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -636,6 +663,7 @@
           "description": "Read the Access organization and one reusable Allow policy. Requires 1 to 50 explicit email includes, empty or absent exclude and require, and supported policy settings. Returns the policy id and email addresses in the order and case stored by Cloudflare. Token-shaped text is refused.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -662,6 +690,7 @@
         "set_single_header": {
           "description": "Set Authorization as the single service-token header for an existing self-hosted Access application, or turn it off. Reads the organization first, then reads the application with the get_app checker and refuses any non-null setting it cannot safely send back, so it never overwrites a secret. Writes the whole application back with only the single-header setting changed. Makes no write when the setting already reads as asked. Reads the application back after the write and puts back the earlier settings if the result differs from both the request and the original read or could not be read. Refuses an application whose attached policies lack distinct whole-number precedences. A failed Cloudflare call is vendor_error carrying Cloudflare's numeric codes as provider_codes when supplied, unless the read-back shows the requested setting with nothing else changed, since a write can land after its answer is lost.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -692,6 +721,7 @@
         "get_app": {
           "description": "Read a self-hosted Access application's hostname, policy ids, each attached policy's id and decision (allow or non_identity, from the live policy read), and audience tag using the same application checker as create_app. Refuses ambiguous or malformed applications and destination overrides. Returns single_header as true for Authorization (case-insensitive) or false for an absent, null, false or empty setting, and refuses any other setting. A failed Cloudflare call is vendor_error carrying Cloudflare's numeric codes as provider_codes. Reads every attached policy live even when embedded rules are present; both embedded rules and live policy must pass the supported-shape checks. A policy failure is vendor_error naming the policy and reason.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -730,6 +760,7 @@
           "description": "Read the account workers.dev subdomain without creating one.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -752,6 +783,7 @@
           "description": "Read the live deployment and binding names/types, retaining only D1 database_id. version_id is non-null only for a single version at 100 percent; split traffic or no deployment yields null, never a chosen rollback target. Record this id before the first upgrade write, including set_vars; list_versions is not this read.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -779,6 +811,7 @@
           "description": "Deploy one app from a signed Worker release admitted by release.json. See Wiser CRM release/FORMAT.md. App and version are identifiers. For format 3 use database_id for the selected app’s database and, for the CRM, give a distinct intake_database_id for its second binding. Use that same ID as database_id for intake. Both format 3 deploys need Account / D1 / Read to verify that the intake database records all signed intake migrations and none of the CRM’s. Supply peer_script_name to check the other Worker’s serving intake database. A first intake install may precede the CRM peer. Each version receiving traffic on the Worker being deployed must have a readable INTAKE_DB matching the requested ID. When there are no deployments, use the existing Worker’s settings bindings. A serving CRM version with its legacy DB and ASSETS bindings and no INTAKE_DB is eligible for the upgrade. Zero-traffic versions are skipped. The vars object supplies signed variable names and values, including the mail destination and sender for intake. The destination is also the send_email pin. ACCESS_TEAM_DOMAIN must be the whole address https://<team>.cloudflareaccess.com, with one lowercase team label, no port, path, or trailing slash. ACCESS_AUD must be nonempty and use only letters, digits, underscores, and hyphens. WISER_INSTANCE must be nonempty. The newer format 3 declaration set requires OWNER_EMAIL for the CRM. OWNER_EMAIL must be one plain email address with exactly one at sign, characters on both sides, and no whitespace, control characters, angle brackets, commas or semicolons. INTAKE_ORIGIN must match the submitted Origin header exactly and cannot be empty or the literal null. INTAKE_RETURN_URL must be nonempty and usable in a Location header. NOTICE_TO and NOTICE_FROM must be nonempty. INTAKE_MAX_PER_ADDRESS_PER_DAY and INTAKE_MAX_PER_HOUR, when supplied, must convert to positive safe integers. When the release declares them, BRAND_NAME is optional and sets the name shown beside Wiser CRM, BRAND_ACCENT is optional and sets the accent colour the CRM fits to readable tones, and NOTICE_FROM_NAME is optional and sets the notice email’s sender name. Trimmed BRAND_NAME must be 1 to 40 characters, with no control characters, angle brackets or line breaks. BRAND_ACCENT must be # followed by exactly six hexadecimal digits. Trimmed NOTICE_FROM_NAME must be 1 to 60 characters, with the same restrictions as BRAND_NAME plus no double quotes, commas, semicolons, colons, at signs or backslashes. The action checks supplied values before any Cloudflare call. Intake opens no assets session. This action does not run migrations.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -840,6 +873,7 @@
           "description": "Delete a Worker and read it back to confirm absence.",
           "privilege": "write",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -867,6 +901,7 @@
           "description": "Apply the selected app’s signed release migrations to database_id through D1 query after release verification. See Wiser CRM release/FORMAT.md. Format 3 refuses a database that records any of the other app’s migrations or holds application tables without a recorded migration for the selected app. For an existing CRM database, workers.d1_adopt records a matching baseline only when the database has no history table. Begin with an empty intake database. Format 3 rereads history after creating the history table and checks again for the other app’s migrations. D1 provides no transaction across requests. Uses the selected migration table and filenames in Wrangler order. Recorded names are skipped; other extra history is ignored and reported, unsafe non-filenames withheld by hash. Stops on success false with file and zero-based statement_index, a deliberate divergence from Wrangler. No SQL or provider diagnostic in answers. Each serialized query must fit 3 MiB. Stop app writes before migration; no cross-request rollback is promised.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -904,6 +939,7 @@
           "description": "Adopt the selected CRM release baseline without running it on the member database, after release verification. See Wiser CRM release/FORMAT.md. Requires 0001_baseline.sql first and default d1_migrations table, as adopt.mjs. Empty databases unchanged; existing history must be a nonempty lexical prefix and still pass baseline comparison. Columns, indexes and foreign keys must match; extra tables, columns and indexes allowed. Uses single SELECTs of sqlite_master and pragma table functions. Creates a wiser-adopt- random temporary D1 database only after reading its name absent; deletes and reads it absent on success, refusal and error. Unconfirmed cleanup is a failure naming the temporary database. No SQL in answers. Each serialized migration query must fit 3 MiB. Stop app writes before adoption.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -941,6 +977,7 @@
           "description": "Set a non-empty subset of the selected app’s signed plain-text variables on an existing Worker, without uploading code. Verify the release before any Cloudflare call. Changing the pinned mail destination requires a deploy. NOTICE_FROM_NAME can be updated here. vars obeys the deploy name and 512 Unicode-character bounds; unlisted names are refused without echoing keys or values. ACCESS_TEAM_DOMAIN must be the whole address https://<team>.cloudflareaccess.com, with one lowercase team label, no port, path, or trailing slash. ACCESS_AUD must be nonempty and use only letters, digits, underscores, and hyphens. WISER_INSTANCE must be nonempty. When supplied, OWNER_EMAIL must be one plain email address with exactly one at sign, characters on both sides, and no whitespace, control characters, angle brackets, commas or semicolons. INTAKE_ORIGIN must match the submitted Origin header exactly and cannot be empty or the literal null. INTAKE_RETURN_URL must be nonempty and usable in a Location header. NOTICE_TO and NOTICE_FROM must be nonempty. INTAKE_MAX_PER_ADDRESS_PER_DAY and INTAKE_MAX_PER_HOUR, when supplied, must convert to positive safe integers. When the release declares them, BRAND_NAME is optional and sets the name shown beside Wiser CRM, BRAND_ACCENT is optional and sets the accent colour the CRM fits to readable tones, and NOTICE_FROM_NAME is optional and sets the notice email’s sender name. Trimmed BRAND_NAME must be 1 to 40 characters, with no control characters, angle brackets or line breaks. BRAND_ACCENT must be # followed by exactly six hexadecimal digits. Trimmed NOTICE_FROM_NAME must be 1 to 60 characters, with the same restrictions as BRAND_NAME plus no double quotes, commas, semicolons, colons, at signs or backslashes. The action only checks supplied values and never echoes a refused value. Preserve every other binding by inheritance; refuse replacing a non-plain binding. Read back binding names and types, never values, and require every set key as plain_text. The answer contains keys_set and version_id only when a single version serves 100 percent of traffic after the update and it is not the version serving before it; otherwise report settings updated but unverified. Before PATCH, read the active deployment and complete version history; refuse unless a uniquely newest created_on version alone serves 100 percent, including after rollback or when newest timestamps tie. Cloudflare changes variables only on the newest deployed version; roll back to a recorded version or deploy a release instead. Failed PATCH adds integer-only provider_codes with no provider message. Record the read-only true update version_id as stopped N for failure recovery.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -998,6 +1035,7 @@
           "description": "Attach a Workers Custom Domain in the named zone. Read the hostname first and refuse an attachment to another Worker or non-production environment; refuse malformed or incomplete domain reads.",
           "privilege": "write",
           "risk": "medium",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1035,6 +1073,7 @@
           "description": "Read a Workers Custom Domain by hostname and id, refuse one attached to another Worker or non-production environment, detach it, and read back both id and hostname to confirm absence. An absent domain is refused; malformed or incomplete reads never authorize deletion.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1067,6 +1106,7 @@
           "description": "Set the Worker free and preview address flags as supplied. Read the account subdomain first and refuse enabling either flag when absent; never create an account subdomain.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1102,6 +1142,7 @@
           "description": "Read all Worker version ids and creation times only, paging 100 at a time. A malformed, repeated or incomplete page (1000-page cap) is a vendor error; no binding or value is returned.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -1129,6 +1170,7 @@
           "description": "Read only the current D1 Time Travel bookmark and bookmark_time, the local UTC time at the start of the read. Cloudflare and Wrangler return no server timestamp; bookmark_time is an observation checkpoint, not a verified bookmark timestamp. Only the documented hex bookmark spelling is returned.",
           "privilege": "read",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -1156,6 +1198,7 @@
           "description": "Restore to the bookmark at the supplied bookmark_time. Every change after that time is lost. In-flight queries are cancelled. window_days must be the account plan window, 7 or 30 days; a valid UTC bookmark_time (Z, at most millisecond precision) in the future or older than that window or the API's 30 days is refused before any call, naming its age. The account plan window remains a caller fact. Returns only new bookmark and previous_bookmark, which undoes this restore. After local time/window checks, resolve bookmark_time through Cloudflare and refuse without a restore POST unless its returned bookmark equals bookmark; POST only that returned bookmark.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1201,6 +1244,7 @@
           "description": "Deploy the required version_id at 100 percent, replacing whatever versions the live deployment carries. For failure recovery, use the stopped N id recorded from set_vars with WISER_READ_ONLY true. Verify restored data and that stopped version, then resume writes by rollback to get_worker's original N id recorded before any upgrade write, and verify it with get_worker. Never use set_vars to resume after rollback while N+1 remains newest. Never select a version from history. Read the live deployment back and return only its id when it matches at 100 percent; otherwise report rollback submitted but unverified. Cloudflare may block rollback after a secret change; no force override is used.",
           "privilege": "write",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -1245,6 +1289,7 @@
         "list_projects": {
           "description": "List Pages projects in an account",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1259,6 +1304,7 @@
         "get_project": {
           "description": "Get one Pages project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1274,6 +1320,7 @@
         "list_deployments": {
           "description": "List deployments for a Pages project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1289,6 +1336,7 @@
         "create_project": {
           "description": "Create a Pages project. name is lowercase letters, digits, and hyphens, 1 to 58 characters, with no leading or trailing hyphen.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1308,6 +1356,7 @@
         "add_domain": {
           "description": "Attach a domain to a Pages project. This does not create the DNS CNAME record. The domain stays pending until that record exists. The record is Zone Publisher's job.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1324,6 +1373,7 @@
         "remove_domain": {
           "description": "Detach a custom domain from a Pages project. The DNS record is left in place; removing it is Zone Publisher's job.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1346,6 +1396,7 @@
         "delete_project": {
           "description": "Delete a Pages project and every deployment in it. Reads the project first and refuses while any domain other than its own pages.dev subdomain is attached, and when the read carries no domain list; remove_domain comes first. Best effort: a domain attached between the read and the delete is not caught. Cloudflare may refuse a project with many deployments.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1364,6 +1415,7 @@
         "deploy": {
           "description": "Deploy a signed release payload to Pages production by Direct Upload. Replaces what production serves. Runs on the local gateway only. release_contract and release_signature are absolute paths in the platform's normal form with no symbolic link in their spelling: a static JSON release contract of at most 16 KiB and its detached 64-byte Ed25519 signature over the bytes wiser.pages-release.v1, a NUL byte, then the contract's exact bytes. The signature must verify against a key in pages-trust.json beside this connector, which is Pages-only and is never an input; a missing or malformed trust file, an unknown signer, any changed contract byte, a Workers release signature and an unsigned payload all refuse before any call. The contract's closed schema names its publisher, which must be the signer's, its release, the layout under its release root (the contract's own directory, whose name must be the signed root_name): the assets directory, an identity file and its version field, a build record and its time field, and a Function directory with its worker, routes, data and record file names; for a Function-capable contract, the approved worker sha256 and module name; the data container's base64 magic, version field and version; and the record's field names. Alternatively worker, data and record are all null, a required all-null set approving static assets only; mixed or missing fields refuse, and the full bounded layout still applies. Every relative path is 1 to 8 plain segments with no . or .., absolute, repeated or backslash separator, credential or working-folder name; roles may not overlap, and the contract and signature may not sit inside the payload or take a role's name. dir must be exactly the signed assets directory, absolute, normal and link-free, and not the home or credential directory or the filesystem root; neither it, its parent nor the release root may be a declared root, and its top may not hold AGENTS.md, CLAUDE.md, .git, .env, zArchive or memory. The identity file's version field must equal the signed release. Before the first Cloudflare call the deploy reads, through the gateway's release fetcher and only from the URLs pages-trust.json names on a pages.release_hosts host, every trusted publisher's layout catalog (at most 64 KiB) and its detached 64-byte Ed25519 signature over wiser.pages-layouts.v1, a NUL byte, then the catalog's exact bytes, by that publisher's keys; the catalog is closed (format 1, purpose cloudflare.pages.layouts, its publisher, 1 to 128 distinct root_name and assets pairs) and approves no code, and the contract's own root_name and assets must be listed in its signer's catalog. An unavailable, oversized, unsigned, untrusted or malformed catalog from any publisher refuses before any Cloudflare call; nothing is cached and there is no fallback. Refuses a tree whose root contains _worker.js or a functions directory, more than 20000 files, any file over 25 MiB, any file whose upload request alone would exceed 3 MiB (about 2.25 MiB on disk), any asset that is the same file as a release file, and a file that changes between hashing and upload. Skips node_modules, hidden names other than .well-known, names shaped like private keys or certificate bundles, .env files, _routes.json, and links that resolve outside dir, and lists every skip in the result. _headers and _redirects are sent with the deployment and are not assets. The upload token rides the proxy as an Authorization header on the asset calls, verified live 2026-09-25. When the signed Function directory is absent the deploy is static and the result's function is null. A static-only contract refuses its reserved Function path in any present, linked, non-directory or unreadable state and checks absence again before deployment; no unused build/data/record is read. In the Function-capable form, a present Function must be a real directory, reached through no link, holding exactly the four signed regular files; any other entry, a hidden name, a folder or a link refuses before any call. The worker is admitted only when its sha256 equals the signed fingerprint, so a record whose hashes match a changed worker still refuses. The record must hold exactly the eight signed fields: the three files' sha256, the signed release, a build time equal to the build record's, two string lists and a count. The routes are version 1 with only include and exclude, at most 100 rules, each starting with / and at most 100 characters. The data must start with the signed magic and a big-endian length of UTF-8 JSON whose signed version field holds the signed version; nothing else in it is interpreted. The connector builds the Worker bundle: metadata naming the signed module as main_module with no bindings, the worker as application/javascript+module and the data under its file name as application/octet-stream, within 2 MiB. The deployment request stays within the same base64 cap as deploy_with_functions, and over that cap the deploy is refused before any call and names how many entries the record carries. The contract, signature and identity, plus the build record and four Function files when a Function is carried, are re-read before the deployment is created; none is ever an asset, and functions-filepath-routing-config.json is not sent. The result's release names the publisher, release and key id; function reports the release, the fingerprint, the module name, the data size, the route-rule counts and the record's two lists. Every configured publisher catalog must match its independent exact SHA-256 pin as well as its signature on each call; a mismatch refuses before provider calls.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1382,6 +1434,7 @@
         "bind_d1": {
           "description": "Bind one D1 database onto a Pages project under one binding name. This can overwrite a binding of the same name. environments names production, preview, or both, and defaults to both when omitted. Duplicates are refused. The patch contains only the named environments and only that binding. collateral_changes lists the names of other settings the patch changed, never their values. A failed bind still reports collateral_changes.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1411,6 +1464,7 @@
         "deploy_with_functions": {
           "description": "Deploy static build output that is not a release payload, plus a Pages Functions bundle, to production by Direct Upload. Runs on the local gateway only. dir and functions_build are absolute paths in the platform's normal form, with no . or .. or repeated separator (on Windows, no /) and no symbolic link anywhere in their spelling. dir is not the home directory, not the credential directory, not the filesystem root, and not a release payload (a directory holding the payload marker kit.json, of any type, or any directory below one that does, refused before any download; or, checked after every other screen and before the first Cloudflare call, a directory whose real path is at or below the assets of a layout, under a directory named its root_name, that any trusted publisher's signed layout catalog lists, in any letter case; these go through cloudflare.pages.deploy). It reads every trusted publisher's catalog as cloudflare.pages.deploy does, and an unavailable or unverified catalog refuses the deploy. Its root must not contain functions, _worker.js, _worker.bundle, functions-filepath-routing-config.json, package.json, wrangler.toml, wrangler.json, or wrangler.jsonc, in any letter case; _worker.js, _worker.bundle or functions-filepath-routing-config.json anywhere below it stops the deploy, and package.json, package-lock.json or a wrangler config below its root is skipped and listed. functions_build is a separate absolute directory, not inside dir and not containing dir, whose entries are exactly the regular files _worker.bundle, _routes.json, functions-filepath-routing-config.json and build.json. build.json is a JSON object whose assets is dir, whose functions names by its real path a functions source outside dir, and whose sources lists each source file's sha256; a file in dir with a listed source's bytes stops the deploy. It is returned as provenance and never sent. The bundle is at most 2 MiB and must parse strictly as multipart: each part carries only Content-Disposition (form-data, a quoted name and an optional quoted filename equal to it) and Content-Type, each once, and part names are unique and plain ASCII (letters, digits, . _ - /); one metadata part of JSON naming a main_module part, with bindings absent or an empty array; module parts typed as Wrangler types modules. The bundle sent is rebuilt from what was screened. Bindings come from the project through cloudflare.pages.bind_d1, not from the bundle. _routes.json is version 1, include is a non-empty array of strings, exclude is an array of strings, together at most 100 rules, and every rule starts with /. functions-filepath-routing-config.json is a JSON object with a routes array. The deployment request is refused when its base64 length exceeds 3 MiB. A file that changes between screening and creation stops the deploy. The static walk applies the same screens as pages.deploy and lists every skip. Every configured publisher catalog must match its independent exact SHA-256 pin as well as its signature on each call; a mismatch refuses before provider calls.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1431,6 +1485,7 @@
         "deploy_static": {
           "description": "Deploy a static build output that is neither a release payload nor a site with Pages Functions to Pages production by Direct Upload. Runs on the local gateway only, because it reads local files. dir is an absolute path in the platform's normal form, with no . or .. or repeated separator (on Windows, no /) and no symbolic link anywhere in its spelling. It is not the home directory, not the credential directory, and not the filesystem root. A release payload is refused: a directory holding the payload marker kit.json, of any type, or any directory below one that does, refused before any download; and, after every other screen and before the first Cloudflare call, a directory whose real path is at or below the assets of a layout, under a directory named its root_name, that any trusted publisher's signed layout catalog lists, in any letter case: use cloudflare.pages.deploy. It reads every trusted publisher's catalog as cloudflare.pages.deploy does, and an unavailable or unverified catalog refuses the deploy. A declared root is a directory whose AGENTS.md is a regular file, not a link, opening with a line --- and closing that frontmatter with a line --- within the first 64 KiB, with a line between them matching root: or type:, ignoring a leading UTF-8 byte-order mark and allowing leading spaces or tabs on the key. An opening --- with no closing --- inside that scan, when the file is longer than the scan, is refused as unreadable. dir is refused when it is a declared root, and when its parent is one; an AGENTS.md at either place that exists but cannot be read is refused. Higher ancestors are not examined. At the root of dir, in any letter case, AGENTS.md, CLAUDE.md, .git (file or directory), zArchive, a directory named memory, .env, and any name starting .env. are refused as a working folder. Server code anywhere in dir, in any letter case, is refused: a file named _worker.js, _worker.bundle, or functions-filepath-routing-config.json, or a directory named functions; use cloudflare.pages.deploy_with_functions. package.json, wrangler.toml, wrangler.json, and wrangler.jsonc at the root are refused as not build output. Below the root, AGENTS.md, CLAUDE.md, .git of any type, zArchive, .env, and a name starting .env. are refused rather than skipped; a directory named memory below the root is walked and uploaded. The walk checks the root for working-folder markers again. A link is refused when any segment of its resolved path is a working-folder marker, and the reason names the link; a link whose resolved target is a server-code file or sits under a directory named functions is refused as server code. Each skipped hidden directory, each skipped node_modules, and each directory skipped for a key-shaped name is screened by name, not following links: a walk marker at any depth is refused, and so is a server-code file; more than 20000 entries across those directories is refused as too large to screen. Any directory the walk or that screening cannot read is refused as could not be screened. The walk skips node_modules, hidden names other than .well-known, names shaped like private keys or certificate bundles, package.json, package-lock.json, and wrangler configs below the root, _routes.json, and links that resolve outside dir or point at a directory, and lists every skip. _headers and _redirects are sent with the deployment and are not assets. Refuses an empty tree, more than 20000 files, any file over 25 MiB, any file whose upload request alone would exceed 3 MiB, a deployment request whose base64 length exceeds 3 MiB, and a file that changes between hashing and upload. The upload token is never returned. A non-empty web_analytics_token anywhere in the result is replaced with [redacted]; null and an empty string are left as they are. The same replacement applies to every pages result except a d1_ action. Every configured publisher catalog must match its independent exact SHA-256 pin as well as its signature on each call; a mismatch refuses before provider calls.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1450,6 +1505,7 @@
         "list_web_analytics_sites": {
           "description": "List Cloudflare Web Analytics sites in an account. Reads /rum/site_info/list 100 at a time, at most 50 pages. The list is complete when result_info.total_pages is a whole number and every page up to it was read, or, when total_pages is absent, when the first page returned fewer than 100 sites; a total_pages that is present and not a whole number is incomplete. Otherwise the action is vendor_error with reason site listing incomplete and returns no partial list. A page whose success is false or whose result is not an array is a vendor_error. Each site is returned as site_tag, host, auto_install, enabled, zone_tag, zone_name, rule_hosts, and created; a value that is absent is null and rule_hosts is the distinct string hosts of the site's rules. site_token and snippet are never returned.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1464,6 +1520,7 @@
         "enable_web_analytics": {
           "description": "Switch on Cloudflare Web Analytics for a Pages project, attaching the named site or creating one for the project's pages.dev host. The beacon is added to pages served by a deployment made after the switch. The site's token and snippet are never returned. Every pages result except a d1_ action replaces a non-empty web_analytics_token, at any depth, with [redacted]; null and an empty string are left as they are. already_on requires a non-empty web_analytics_tag and a non-empty web_analytics_token; the same site_tag or an omitted site_tag then reports already_on and nothing else is called. A tag with no token is repaired by reading that site and patching, and action is repaired. A different site_tag is refused and names the current site, whether or not the token is present. An unknown site_tag is refused. Creating a site requires the project's subdomain to be a string ending in .pages.dev, and posts exactly { host, auto_install: false }. The project is then patched with exactly build_config.web_analytics_tag and build_config.web_analytics_token. collateral_changes lists the names of other build_config settings the patch changed, and deployment_configs when it differs, never their values. A create whose answer carries a site_tag but no token is vendor_error on that POST with created_site_tag, and nothing is patched. Applied means the patch answer shows the tag sent and a web_analytics_token equal to the token sent. A patch answer whose success is false is analytics not applied, with created_site_tag when this call created the site. Any other answer that does not show both, and a thrown patch, re-read the project; the re-read counts only when it shows build_config with its web_analytics_tag key: success when it shows the tag and token sent, analytics not applied when it shows them otherwise, and analytics outcome unknown when the re-read fails or does not show that key. That last reason claims nothing about whether the project sends to a site this call created.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1483,6 +1540,7 @@
         "delete_web_analytics_site": {
           "description": "Delete a Web Analytics site and its history. Refuses while a Pages project in the account names the site in build_config.web_analytics_tag, and names those projects. The check is best effort: projects are read 10 at a time, at most 50 pages, and a project that starts naming the site after the listing is not caught. The listing is complete when result_info.total_pages is a whole number and every page up to it was read, or, when total_pages is absent, when the first page returned fewer than 10 projects. An incomplete listing, a total_pages that is present and not a whole number, or a row that is not an object or whose build_config is not an object is vendor_error with reason project listing incomplete and deletes nothing. A failed project listing deletes nothing. An unknown site_tag is refused. The site's token and snippet are never returned.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1498,6 +1556,7 @@
         "d1_list_databases": {
           "description": "List D1 databases in an account. name filters by database name. page, when given, is an integer of 1 or more. per_page, when given, is an integer from 1 to 10000.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1515,6 +1574,7 @@
         "d1_get_database": {
           "description": "Get one D1 database.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1533,6 +1593,7 @@
         "d1_create_database": {
           "description": "Create a D1 database. name is required. primary_location_hint, when given, is one of wnam, enam, weur, eeur, apac, oc.",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1552,6 +1613,7 @@
         "d1_query": {
           "description": "Run one read-only D1 query and return the vendor envelope. After leading whitespace, sql must open with SELECT followed by a character that is not a letter, digit, underscore or semicolon, and it may contain no semicolon except an optional one as the last non-whitespace character; the published pattern is that rule. D1 splits statements on semicolons with no regard for string literals, so the semicolon rule is absolute. sql is at most 100000 code points. params, when given, is an array of at most 100 strings. A statement that is not that single SELECT is refused; use cloudflare.pages.d1_execute.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1581,6 +1643,7 @@
         "d1_execute": {
           "description": "Run D1 SQL that is not limited to a single SELECT and return the vendor envelope. sql is at most 100000 code points. params, when given, is an array of at most 100 strings. D1 splits statements on semicolons with no regard for string literals.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1605,6 +1668,7 @@
         "d1_apply_migration": {
           "description": "Read one local .sql file and apply it on the local gateway only. Records a Wrangler-compatible d1_migrations row under the file's basename. A name already recorded is reported already_applied and nothing else runs. D1 splits on semicolons, so a semicolon inside a string literal or a trigger body is split too. Whether a failed statement rolls back earlier ones is D1's and is not promised. A file over 1 MiB (1048576 bytes) is refused; apply it with Wrangler: wrangler d1 migrations apply. The path must be absolute, must not contain a symbolic link, and must not be a credential file.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1624,6 +1688,7 @@
         "d1_delete_database": {
           "description": "Delete a D1 database and the data in it.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1642,6 +1707,7 @@
         "list_domains": {
           "description": "List custom domains on a Pages project.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1657,6 +1723,7 @@
         "get_domain": {
           "description": "Read one Pages custom domain, including its activation status.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1676,6 +1743,7 @@
         "retry_domain_validation": {
           "description": "Ask Pages to validate a custom domain again. PATCH with no body.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1707,6 +1775,7 @@
         "create": {
           "description": "Create a ruleset",
           "risk": "high",
+          "kind": "write",
           "confirmation": "once",
           "execution": { "prefer": "catalog" },
           "input": {
@@ -1726,6 +1795,7 @@
         "get": {
           "description": "Get a ruleset",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "catalog" },
           "input": {
@@ -1743,6 +1813,7 @@
         "delete": {
           "description": "Delete an empty redirect ruleset, and nothing more. Reads the ruleset first. Refuses unless phase is http_request_dynamic_redirect on zones or http_request_redirect on accounts (invalid_arguments, field ruleset_id, reason not a redirect ruleset, with the phase read). Refuses unless rules is empty or absent (field ruleset_id, reason ruleset not empty, with rule_count). A read that throws propagates and nothing is deleted. A read with success false or no result is vendor_error and nothing is deleted. The empty check is best effort: it uses the read just before the DELETE, and a rule someone else adds in between is deleted with the ruleset.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1759,6 +1830,7 @@
         "list": {
           "description": "List rulesets on an account or a zone, following result_info.cursors.after until it is absent, and return every row in one envelope.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1774,6 +1846,7 @@
         "get_phase_entrypoint": {
           "description": "Read the entrypoint ruleset for any phase in the enum, which is Cloudflare's ruleset phase list. A 404 is exists false with result null, not an error. Any other thrown error propagates. A phase outside the enum is invalid_arguments. Writing a phase stays on put_phase_entrypoint, which accepts only the two redirect phases.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1818,6 +1891,7 @@
         "list_page_rules": {
           "description": "List Page Rules on a zone.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1832,6 +1906,7 @@
         "list_lists": {
           "description": "List account filter lists.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1846,6 +1921,7 @@
         "list_list_items": {
           "description": "List every item in an account filter list, following result_info.cursors.after until it is absent, and return every row in one envelope.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1861,6 +1937,7 @@
         "get_bulk_operation": {
           "description": "Read one bulk list operation.",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1876,6 +1953,7 @@
         "put_phase_entrypoint": {
           "description": "Replace the entrypoint rules for a redirect phase. phase must be http_request_dynamic_redirect when accounts_or_zones is zones, or http_request_redirect when it is accounts. rules is a non-empty array of at most 100 objects, and each rule action must be redirect. A rule object that has a position key is refused on field rules. expected_version is required: the string none only when no entrypoint exists, or the current version string. none when an entrypoint exists is refused with reason entrypoint exists, current_version, and rule_count. A version that is absent or different is refused with reason version mismatch and current_version. The expected_version check is best effort: it compares against the read taken just before the PUT, a write by anyone else in between is overwritten, and the guard does not make the replace atomic. Otherwise PUT { rules, description }. If that PUT throws a 404 and the entrypoint was absent, POST a ruleset named default with kind zone or root. Returns the envelope plus created_with put or post.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1935,6 +2013,7 @@
         "add_rule": {
           "description": "Add a redirect rule to a ruleset. The rule action must be redirect. A position key on the rule object is refused on field rule. zones requires zone_id and refuses account_id. accounts requires account_id and refuses zone_id. position, when given, is an object with exactly one of before, after, or index. before and after are strings and may be empty. index is an integer of 1 or more. Reads the ruleset first and refuses unless its phase is http_request_dynamic_redirect on zones or http_request_redirect on accounts (invalid_arguments, field ruleset_id, reason not a redirect ruleset, with the phase read). A read that throws propagates. A read with success false or no result is vendor_error and nothing is written.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1972,6 +2051,7 @@
         "update_rule": {
           "description": "Replace a redirect rule. Reads the ruleset first and refuses unless its phase is http_request_dynamic_redirect on zones or http_request_redirect on accounts (field ruleset_id, reason not a redirect ruleset, with the phase read), and unless rule_id is one of rules[].id (field rule_id, reason rule not in ruleset). A read that throws propagates. A read with success false or no result is vendor_error and nothing is written. The PATCH body is the rule. A position key on the rule is refused on field rule. The rule action must be redirect.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -1996,6 +2076,7 @@
         "reorder_rule": {
           "description": "Move a rule inside a redirect ruleset. Reads the ruleset first and refuses unless its phase is http_request_dynamic_redirect on zones or http_request_redirect on accounts (field ruleset_id, reason not a redirect ruleset, with the phase read), and unless rule_id is one of rules[].id (field rule_id, reason rule not in ruleset). A read that throws propagates. A read with success false or no result is vendor_error and nothing is written. The PATCH body is { position } only. position has exactly one of before, after, or index. before and after are strings and may be empty. index is an integer of 1 or more.",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -2022,6 +2103,7 @@
         "remove_rule": {
           "description": "Remove a rule from a redirect ruleset. Reads the ruleset first and refuses unless its phase is http_request_dynamic_redirect on zones or http_request_redirect on accounts (field ruleset_id, reason not a redirect ruleset, with the phase read), and unless rule_id is one of rules[].id (field rule_id, reason rule not in ruleset). A read that throws propagates. A read with success false or no result is vendor_error and nothing is deleted.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -2039,6 +2121,7 @@
         "create_list": {
           "description": "Create an account redirect list. kind is always redirect. name is 1 to 50 characters of lowercase letters, digits, and underscores. description, when given, is at most 500 characters.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -2055,6 +2138,7 @@
         "add_list_items": {
           "description": "Add redirect items to a list. The POST body is the items array itself. Each item is exactly { redirect: { source_url, target_url, status_code, preserve_query_string, include_subdomains, subpath_matching, preserve_path_suffix } } with source_url and target_url required non-empty strings and the flags optional. status_code, when given, is 301, 302, 307, or 308. From 1 to 1000 items. Returns operation_id and one read of that bulk operation. A thrown status read, or an envelope with success false, keeps operation_id, sets operation to null, and sets operation_read to vendor_error. http_status is copied from the thrown signal, and is null otherwise. A successful envelope with no result sets operation to null.",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -2096,6 +2180,7 @@
         "remove_list_items": {
           "description": "Remove items from a list. DELETE body is { items: [{ id }, ...] }. item_ids is 1 to 1000 ids of 1 to 64 letters, digits, underscores, or hyphens. Returns operation_id and one read of that bulk operation. A thrown status read, or an envelope with success false, keeps operation_id, sets operation to null, and sets operation_read to vendor_error. http_status is copied from the thrown signal, and is null otherwise. A successful envelope with no result sets operation to null.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {
@@ -2117,6 +2202,7 @@
         "delete_list": {
           "description": "Delete an account filter list.",
           "risk": "destructive",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": { "prefer": "proxy" },
           "input": {

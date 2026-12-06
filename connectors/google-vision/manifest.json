@@ -13,6 +13,7 @@
         "detect_faces": {
           "description": "Run billed face detection",
           "risk": "medium",
+          "kind": "write",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"

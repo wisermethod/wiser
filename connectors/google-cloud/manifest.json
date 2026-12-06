@@ -13,6 +13,7 @@
         "get": {
           "description": "Read one Google Cloud project by project id",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -35,6 +36,7 @@
         "search": {
           "description": "Search Google Cloud projects the grant can reach",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -60,6 +62,7 @@
         "get_iam_policy": {
           "description": "Read IAM policy for a named Google Cloud project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -102,6 +105,7 @@
         "list": {
           "description": "List services on a named Google Cloud project; filter such as state:ENABLED limits the vendor's default of every known service",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -135,6 +139,7 @@
         "get": {
           "description": "Read one service on a named Google Cloud project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -163,6 +168,7 @@
         "enable": {
           "description": "Enable the named service on the named Google Cloud project",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -191,6 +197,7 @@
         "get_operation": {
           "description": "Read a Service Usage long-running operation",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -225,6 +232,7 @@
         "list": {
           "description": "List API keys on a named Google Cloud project",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -258,6 +266,7 @@
         "get": {
           "description": "Read one API key on a named Google Cloud project, without key material",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"
@@ -286,6 +295,7 @@
         "create": {
           "description": "Create a restricted API key on the named Google Cloud project",
           "risk": "high",
+          "kind": "write",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -351,6 +361,7 @@
         "patch": {
           "description": "Patch restrictions on the named API key in the named Google Cloud project",
           "risk": "high",
+          "kind": "destructive",
           "confirmation": "always",
           "execution": {
             "prefer": "proxy"
@@ -413,6 +424,7 @@
         "get_operation": {
           "description": "Read an API Keys long-running operation, without key material",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "proxy"

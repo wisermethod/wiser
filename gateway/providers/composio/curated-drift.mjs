@@ -181,9 +181,9 @@ export function findDrift(rows, tools) {
       if (canonicalJson(schema) !== canonicalJson(row.input_schema)) drift.push({ id: row.id, reason: 'input_schema' });
     }
     const selectedHints = (hints) => [...new Set(hints.filter((hint) => HINTS.has(hint)))].sort();
-    if (Array.isArray(tool.tags) && ((row.kind === 'read'
+    if (Array.isArray(tool.tags) && ((row.policy_kind === 'read'
       && tool.tags.some((hint) => ['createHint', 'updateHint', 'destructiveHint'].includes(hint)))
-      || (row.kind !== 'delete' && tool.tags.includes('destructiveHint')))) {
+      || (row.policy_kind !== 'delete' && tool.tags.includes('destructiveHint')))) {
       drift.push({ id: row.id, reason: 'kind' });
     }
     if (!Array.isArray(tool.tags) || tool.tags.some((hint) => typeof hint !== 'string')

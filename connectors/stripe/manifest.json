@@ -13,6 +13,7 @@
         "list_customers": {
           "description": "list customers",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -40,6 +41,7 @@
         "get_customer": {
           "description": "get customer",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -62,6 +64,7 @@
         "list_charges": {
           "description": "list charges",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
@@ -89,6 +92,7 @@
         "get_charge": {
           "description": "get charge",
           "risk": "low",
+          "kind": "read",
           "confirmation": "none",
           "execution": {
             "prefer": "catalog"
