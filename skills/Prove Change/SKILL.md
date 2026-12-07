@@ -3,7 +3,7 @@ name: Prove Change
 type: skill
 category: system
 description: "A recorded proof of a change: checks run against its committed text, every control shown able to fail, and a verdict naming the commit it tested and saying what passed, what failed, what could not be checked, and what stays unverified"
-version: 0.3.0
+version: 0.3.1
 ---
 
 # Prove Change
@@ -47,13 +47,13 @@ No row fits: Prove a change alone carries the claim. You cannot tell which evide
 
 ## Prove a change
 
-1. What must this run prove? `<acceptance>` states it: prove that. Before registering cases or thresholds, apply every item in `cases.md` Acceptance. When the plan names a riskiest piece, prove that piece before anything that depends on it, per Risk First in `standards/playbook.md`. `<acceptance>` states nothing the run could fail: ask, and do not run. Before each probe, write down what its answer would change; nothing: do not run it, and name what the claim rests on instead, and judge that on its own. Does the work show that the acceptance must change, because it names a case it did not foresee? Write the amended acceptance beside the original, with the reason, before scoring anything, and score against what was written before the run; never replace the original after the run. Does the acceptance register an expected value for a system's output? Yes: before registering it, read the rule that produces that output, its own title and scope, in the system's source, and derive the expected value for the whole of what that rule computes, not only the part the case is about; the derivation comes from the specification, per step 6, not from the source's formula. Its source cannot be read: take the rule's scope from the system's own published specification, and record that the expected value rests on it. No: go on. Does the acceptance register a population size, or a search of sources the run must not read? Yes: first count each named source's qualifying yield and list it in the record with each case's evidence route, and dry-run the search on a known case from the same kind of source, with the tools that will run it; register only what that showed is reachable. No: go on.
+1. To settle what the run proves, apply step 1 of `proof-procedures.md`, in this skill's directory, before registering acceptance or running any probe, stopping to ask if `<acceptance>` states nothing the run could fail.
 
 2. Is another session writing `<target>`? No: prove against `<target>`. Yes, and the proof can run without changing `<target>`: prove in the plan's own evidence directory, leave `<target>` untouched until that writer stops, and do not start the rest of the planned change on `<target>`; that placement is an Execution Model, per `standards/playbook.md`. Yes, and the proof needs `<target>` itself changed: wait for that writer to stop, or work only in paths the plan assigns to this work alone. You cannot tell: ask, and do not write `<target>`. Before chaining runs on one artifact, apply every item in `cases.md` Chained runs.
 
 3. Is the text under test committed, and can you name that commit by its hash? Yes: test that hash, and name it in whatever the run writes; a commit that left out part of the change, such as a path withheld because another session had edited it, does not test the change, so name what it lacks and ask. Not yet committed, and not yet run: commit it through the owning root's mechanism first, by `skills/Commit and Release/`, then test that hash; you are not authorized to commit it: ask, and do not run. Already run on an uncommitted tree: say the tested text is unrecoverable, and do not name the nearest commit; record that run's results as resting on unrecoverable text and go to Record the verdict, and to prove the change now, commit it and start again at this step. A fix is a new commit, tested again by its own hash; the earlier record keeps the hash it tested. Before a fix changes a file other work reads, name those readers, per the constitution's Behavioral Core. Select the plugin with `cases.md` Branch contracts.
 
-4. Does the run write anything besides the record? No: do not create a directory, and do not remove a previous run's directory. Only scratch, made and removed inside one run by a committed script: it is not a run directory and may be removed when that run ends, provided the record names the script's commit, the tested hash and every count read; anything a record cites, or a later reader needs to re-check a result, is not scratch. Never remove a directory this run did not create. Yes, and step 3 named a hash: Give each run a fresh directory named for its hash rather than removing the last, and add a run identifier to the name, so a second run of the same hash never reuses the first one's directory; a directory of that name already exists: choose another identifier, never write into it. Yes, and the tested text is unrecoverable: do not remove the last directory, and name the new one with a run identifier that cannot be read as a commit. When step 2 moved the proof, that directory sits inside the plan's evidence directory.
+4. When deciding whether the run needs a directory for its record, scratch or other writes, apply step 4 of `proof-procedures.md`, in this skill's directory.
 
 5. Is the acceptance that a caller invokes a capability? Yes: take the callers `<acceptance>` names, and Test the skill-driven path that issues a call, the real caller's own path, not only that the capability exists. `<acceptance>` names no caller: ask. No: test the accepted behavior on `<target>`. Choose inputs and check written records with every item in `cases.md` Real inputs.
 
@@ -65,12 +65,8 @@ No row fits: Prove a change alone carries the claim. You cannot tell which evide
 - None of these: go on to step 7.
 
 7. For each control: has it been shown able to fail, by a failure it was built to catch? Yes: keep it, and name that failure in the record. No: is the control needed for a claim? Needed: rebuild it until it can fail. Not needed: discard it, and narrow the claim to what the remaining controls carry. Before building or citing a control, apply every item in `controls.md`. Building or rebuilding one, apply every shape below that fits; a control that fits none is held to the same question.
-- Any control shown able to fail by changing the text under test: make the change reproducible, by a committed script or patch applied to the tested commit, and run the control from it. A change made by hand and restored is unrecoverable, and a control resting on it is not evidence until it is rebuilt that way.
-- A mutation control: build both sides with the baseline's serializer, assert an unmutated round trip compares equal, and check the fixture can express the mutation. Show each injected defect changed the output, driven on inputs that reach the path, and discard a control that changes nothing.
-- A null control: it proves only refusal; the load-bearing control is a partial input built to pass named rows and fail others, named before the run and checked after.
-- An exception test: pair it with the nearest case that must be refused, and count the refusal.
-- A new test: one that guards behavior this change adds or repairs fails against the parent commit before it is trusted; one that covers behavior already correct on the parent is shown able to fail by a defect injected as the first bullet requires.
-A test that asserts several things in order shows only its first failing assertion able to fail: give each later assertion a defect that passes the earlier ones and reaches it. The named rows do not match the result, a new test did not fail where its bullet requires, or an injected defect changed nothing: that control is not evidence; go back to the question above.
+
+Before building or rebuilding a control, apply the control shapes and assertion checks in `proof-procedures.md`, in this skill's directory, returning to step 7's control question when that passage sends you back.
 
 8. Does the probe run real code, and does it rest on one example? Apply each that fits.
 - Real code: the probe refuses, through a checker separate from its generator, any input it does not model, and judges a mutation only after an accepted baseline, else records it unmeasured. Do not call an unmeasured mutation disproved.
@@ -78,40 +74,26 @@ A test that asserts several things in order shows only its first failing asserti
 - Neither: go on to step 9.
 
 9. Which of these is the test? Apply each that fits. Choose its fixtures with every item in `cases.md` Fixtures.
-- A guard: any condition the change adds or alters that selects a path, and any call the change adds that can fail. Test each guard with one independent fixture per arm, a guard with a single refusal arm included, and the arm where a call the change adds fails or answers malformed.
-- An instrument with fixtures: run it against the real objects at least once, those it must accept included, deriving its discriminator from the real population and checking the fixture against it.
-- A boundary of a rule: test where the rule's two branches diverge, and where a conforming neighbor is refused on both branches the test is only re-proving that neighbor, so move the test to the divergence.
-- A disagreement between two sides: Run the repaired side against the unrepaired other and check it reproduces the population's failure, not a third answer.
-- A write boundary: write directly, rather than through a producer that refuses either way, load the governing document rather than referencing it, and include an authority that would otherwise permit the write.
-- None of these: go on to step 10.
+
+Before going to step 10, apply the fixture rules for each matching test in `proof-procedures.md`, in this skill's directory.
 
 10. Which of these is in front of you? Apply each that fits.
-- The instrument reimplements the rule it judges: count its lines against that rule's lines and say the ratio. A real tree exists and the procedure can be run on it: replay it. No real tree exists, or the procedure cannot be run on the one that does: keep the instrument, as the next item requires.
-- A second scorer will remain: declare it a test double, with an owner for reconciling it at the end of review. No owner: do not leave the second scorer.
-- The evidence is a real session: before using it as evidence about a clause, count that clause's distinctive sentences in the transcript against a control; a delivered but unread file is not non-delivery.
-- A probe failed to fire: re-read the clause's own locus before narrowing it.
-- The rule says the test is reading: use no mechanical check.
-- None of these: go on to step 11.
+
+Before going to step 11, apply the rules for instruments, scorers, sessions, probes and reading in `proof-procedures.md`, in this skill's directory.
 
 11. Does the change copy, insert, replace or carry text? Apply each that fits.
-- Copied: prove the words identical after collapsing whitespace, block by block, with a negative control. It did not fail: repair the comparison until it does, and run it again before citing it.
-- Inserted into markdown by a script: the file's structure decides where text lands, not the placement prose. Count fence openers up to the insertion point and assert parity, unwrap a hard-wrapped block to the destination's shape, and place a sentence that names its own context, such as a gate above, where that holds.
-- Replaced, with before and after known and identical everywhere: back up each file to scratch, assert exactly one stale and no current occurrence per file, write the same replacement bytes in each, assert a one-line diff and an unchanged line count each, and compare every file in full with the bytes expected.
-- Several edits by one script: write after each, or re-read and assert the new text is present.
-- Carried into new wording: before the source is deleted, a context that did not write the destination compares each source item whole with where it landed. An item that lost a qualifier keeps its source until the destination carries it and the comparison runs again.
-- None of these: go on.
+
+Before performing or proving an applicable text change, apply its rules in `proof-procedures.md`, in this skill's directory.
+
 Did any insertion land in the artifact after the run you would cite? Yes: re-run it. No: cite the run.
 
 12. Is the proof a hash of a tree? Yes: hash it from a null-delimited, sorted listing, such as `find "<tree>" -type f -print0 | sort -z | xargs -0 -r shasum -a 256 | shasum -a 256`; treat the empty-input sha256 as a red flag. Record file count, byte total, path prefix and invocation with a directory hash. The hash is the empty-input sha256, or you cannot reproduce it from the recorded prefix and invocation: do not make the preservation claim. No tree hash: go on.
 
-13. Before checking or reading chained runs, apply every item in `cases.md` Chained runs. Run the checks against the hash step 3 named, and read each result. Which of these is each check? Apply each that fits.
-- A test suite: read the test count, not the exit status alone, with colour switched off or its control codes stripped. First run with the code in a staging copy: run it again where the code ships, and replace any assertion only that location makes true with one that holds wherever the code ships. A test that hides a tool sets `PATH` empty, never to the interpreter's own directory. Apply every item in `suites.md`.
-- A check a shell runs: run it under the shell that will run it in use. First apply `shell.md` Every shell. Is that shell zsh or dash? Yes: apply each trap `shell.md`, in this skill's directory, lists for it. No: go on.
-- A check that reads a side effect of a command: take the exit status of the command whose effect you read, and do not report the previous state as a finding when that command did not run.
-- None of these: read the outcome it states.
+13. Before running any check or reading its results, apply step 13 of `proof-procedures.md`, in this skill's directory, for test suites, shell checks, side effects and other checks.
+
 Did a check fail? Yes: report the failure, leave the tested commit unchanged, and do not carry a later step on a result that did not return; what a failing check yields is the constitution's Behavioral Core. No: hold the pass for Record the verdict.
 
-14. Does the record report a list of what moved, a total, or a fixture count? Count the population outside any total too, so the two sum to the whole. A list and a total: Compute a list of what moved with the same function as the totals, filtering on the acceptance rule's output rather than a raw label. A list alone: compute it by filtering on the acceptance rule's output, never a raw label. A total alone: compute it from the population under test by the acceptance rule, never carried from an earlier count. Fixture counts against live content: Derive fixture counts from the copy under test, top fixtures up to a target, and never add a fixed number to live content. A fixture count with no live content: derive it from the copy under test, and do not add a fixed number to anything you did not count. None of these: go on.
+14. When the record reports a list of what moved, a total or a fixture count, apply step 14 of `proof-procedures.md`, in this skill's directory.
 
 ## Sweep files
 
@@ -120,24 +102,16 @@ Did a check fail? Yes: report the failure, leave the tested commit unchanged, an
 2. Is the population named, member by member? Yes: sweep that population. A reader opens a target by a computed path: a literal-name search misses it, so read the readers, the scripts and skills that take a path. The population is a directory, a pattern, or "whatever mentions this name": list its members first, those readers included, then sweep the list.
 
 3. What did the search actually show? Do all of the following, then take the branch that matches.
-Sweep by stem plus an entity anchor rather than a list of expected wordings, and accept the larger count.
-A grep locates candidates; read each for polarity, and read claims about what a run concluded rather than count them.
-Use `command grep` with a hitting control.
-A zero-hit search proves only that it ran: re-read by what each passage does, sweep whitespace-insensitively, stop only at zero, and open any line that says a fact is carried elsewhere.
-Read the exit status for what it means: for grep, 0 is matches found, 1 is none found, and 2 or more is an error. The hitting control hit, and the population search ended 0 or 1: its count is a result about the population. The hitting control missed, or either search ended in an error: the search proved nothing; fix it and run it again, and do not record that zero as a pass.
+
+Before taking the branch for the search result, apply the passage beginning “Sweep by stem” in `sweep-procedures.md`, in this skill's directory.
 
 4. What shows the sweep read the bytes? Do all of the following.
-A sweep's control term comes from the exact bytes swept; a negative control plants the pattern into a copy.
-A validator asserts the exact expected population, its header, its column count and its full key set, first and as loudly as the property.
-Is the check bounded by time? Yes: scope it to session start, with a liveness control, a file certainly written inside the window, and a discrimination control that returns nonzero where it should. No: do not add a time bound to make the check pass.
-A sweep that fails prints `SWEEP FAILED`, never `echo clean`: a sweep fails on an execution error or when the property does not hold, and grep's status 1 on a clean absence search is neither.
-Collapse wrapped prose, print the population and byte counts, check a quoted count a second way, and say whether a count is of lines or hits.
-The negative control did not fire, the population assertion failed, or the two ways of checking a quoted count disagree: the sweep is not evidence; fix the failing part and sweep again.
+
+Before treating the sweep as evidence, apply the passage beginning “A sweep's control term” in `sweep-procedures.md`, in this skill's directory.
 
 5. Can the checker see its own pattern?
-Write a checker so a sweep over the checker itself fires: build a planted character by a call such as `chr()` rather than by typing it, keep alternations as raw strings or otherwise unescaped, and probe every pattern against a string it must match before trusting a zero.
-When the enforcement under test refuses the detector, that is the mechanism working: assemble or escape the pattern.
-The self-sweep did not fire, and the enforcement did not refuse the detector: do not trust a zero from that checker.
+
+To check whether the checker can see its own pattern, apply the passage beginning “Write a checker” in `sweep-procedures.md`, in this skill's directory.
 
 6. Cross-check a scripted sweep with a differently-shaped command.
 Do the two shapes agree? Yes: record both. No: the sweep is not done; find which shape read the bytes before recording either.
@@ -171,11 +145,8 @@ Do the two shapes agree? Yes: record both. No: the sweep is not done; find which
 1. Apply Prove a change step 7 to the new check.
 
 2. What keeps the check from going stale? Apply each sentence that fits the runner.
-Ship a ratchet: known failures in a baseline, and a test that fails on a failure not listed and on a listed row that no longer fails.
-A generator that writes what it measures is not a ratchet: it refuses a new row and exits non-zero.
-The runner is Node: `node --test` runs every file under `test/`, so a generator there rewrites the baseline: keep generators outside `test/`. On Node 25, `node --test` on a directory loads the directory as a module and tests nothing: pass a glob of test files.
-The runner is not Node: the ratchet sentences still hold. Read the suite by Prove a change step 13.
-A listed row no longer fails and the ratchet stayed green, or a new failure was written into the baseline by the thing that measured it: the ratchet is not a ratchet; fix it before trusting it.
+
+Before writing or running the durable check, apply the ratchet rules in `proof-procedures.md`, in this skill's directory.
 
 3. Is the check a refusal guard? Yes: run it read-only against the real neighbors of the input it must accept, its parent and its siblings, and add the marker that separates them. The parent or a sibling is accepted and must not be: the guard is not done. The guard refuses the input it must accept: the marker is wrong; do not ship it. Not a refusal guard: go on.
 

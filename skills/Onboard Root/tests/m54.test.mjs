@@ -5,11 +5,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { readSkillInstructions } from './read-skill-instructions.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), plugin = resolve(here, '../../..');
 const read = path => readFileSync(join(plugin, path), 'utf8');
 const harness = read('skills/Onboard Root/gates.sh').replace('MEM="$ROOT/memory"', 'MEM="$ROOT/shelf"');
-const skill = read('skills/Onboard Root/SKILL.md'), full = read('skills/Onboard Root/full-path.md');
+const skill = readSkillInstructions(join(plugin, 'skills/Onboard Root/SKILL.md')), full = read('skills/Onboard Root/full-path.md');
 function gate(id, files, fails = false) {
   const root = mkdtempSync(join(tmpdir(), 'm54-fixture-'));
   try {

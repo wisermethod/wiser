@@ -3,7 +3,7 @@ name: Onboard Plugin Root
 type: skill
 category: system
 description: Create a domain plugin beside wiser or adopt a placeholder repository into declared plugin layout, producing its constitution, families and catalog, scored clause by clause, and closed by writing every boundary still owed to a person into the root itself
-version: 0.3.6
+version: 0.3.7
 ---
 
 # Onboard Plugin Root
@@ -73,41 +73,17 @@ Only where no verdict exists at all is a judgment owed, and this skill does not 
 
 What comes back is read by the same three branches above, and a verdict that cannot be obtained at all is a **Refusal** under the completion contract, with nothing written.
 
-4. **Create or adopt.** On an adopt, read the existing constitution first and carry its standing constraints forward into the replacement verbatim; they are decided inputs, not draft text. Name anything the adopt would drop before dropping it, per `wiser/AGENTS.md` Irreversibles. **A paragraph the template already states in a section of its own is not a constraint to carry, and carrying it duplicates the constitution rather than preserving a decision.** Read each one against the template before transplanting it: where the template says the same thing, cite the template's heading and name the paragraph as not carried, so a person sees the drop and can reverse it; otherwise carry it forward verbatim. Where the adopt would change a constraint's wording, name the change, keep the original verbatim in the tree, and let a person decide. Do not write the changed wording in this run. Four domain plugins shipped with the composition rule restated under `## Standing constraint` because every placeholder had filed it there and this step carried it faithfully. **Settle every directory already under the destination before writing.** Where the person keeps no roster, or the roster has no row for a directory, stop for a person to give it one, and write nothing until they do. One the roster marks non-shipping is kept out of what publishes; one whose row says it ships stays in the tree; one the roster records no disposition for stops for a person to give it one. Do not guess.
-
-**What publishes has two doors and they do not exclude the same files.** A harness pointed at a **git source** takes the commit, so an ignore rule keeps a directory out. A harness pointed at a **directory source** copies the working tree, where an ignore rule means nothing at all. Kept out of what publishes therefore means kept out of the tree, not merely out of the commit: a non-shipping directory that must stay on disk stays outside the destination, and one that cannot move is reported to a person as shipping, because saying it is ignored would be true of one door and false of the other. A large research or source directory inherited with a placeholder is the ordinary case, and a disposition guessed either publishes material that was never meant to ship or drops material nobody agreed to lose.
-
-**Only once nothing above can still stop the run, and where step 2 found the destination unversioned, write the archives**, per `standards/conventions.md` Archives, which owns where one lands and what it is called. Writing them last is what keeps every stop above free of a file it left behind.
-
-**On an adopt the archive lands outside the destination, and that overrides the convention's placement.** `standards/conventions.md` puts a `zArchive/` beside the file, which is inside a tree that is about to publish; by both doors above it would ship. Worse, the file being archived is a placeholder constitution, and a placeholder's constitution ordinarily cites the build ledger that authorizes its stand-up, which C4 scores misfiled in a shipped file. So the adopt would publish the one file guaranteed to break the clause it just scored present. Write the archive outside the destination, say in the report exactly where it went, and give it a `## Handover` line. Where the person has named an archive home, it goes there; where they have not, it goes beside the destination rather than inside it, which needs no question. Stop only where nothing outside the destination can be written at all.
-
-**No scorer would have caught it.** C1 reads the root's own `AGENTS.md` and not a copy, C2 governs only the children of family directories, C9 lists user-root material, and C4 is the one that does, which is why the sweep at step 7 runs over the whole tree and not over the part that looks like the product.
+4. Before producing the tree on a create or an adopt, apply `create-or-adopt.md`, in this skill's directory.
 
 5. **Produce the tree** from `system/templates/Plugin Root Template/`, its `claude-plugin.template/` becoming the root's `.claude-plugin/` with each `.json.template` file renamed to `.json`, as `system/templates/AGENTS.md` states: the constitution with its `root:` id, plugin class, write mode and composition declaration, and the family directories the brief calls for, each with its index. The constitution's family table carries one row per directory produced and none for a family this tree does not ship, which `{{FAMILIES}}` in the template is for. Add `apps:` beside `root:` in the constitution's frontmatter, its items the apps the brief names, asked for where it names none, and write the README's Install section as its projection, both under `standards/plugin-root.md` C10. Then place the license that the declared plugin class entails, which is C8's check and not a second declaration of class.
 
 6. **Write what is still owed into the root, before scoring it.** Every human boundary this run reached goes into the produced `AGENTS.md` as a `## Handover` section, one line each. It is written here rather than at the close so that the score at step 7 reads the file a person will actually read; a section appended after scoring ships bytes no clause ever saw.
 
-It is the constitution's **last** section, after `## Layout`: it is transient where everything above it is not, and a block that is plainly appended is one a person can remove cleanly when it empties.
-
-The section carries its own closing rule, because the session that closes a line is not this one and will not have read this file:
-
-```
-## Handover
-
-Stood up <date> by `wiser/skills/Onboard Plugin Root/`. Each line is owed to a person and names what closes it. Strike a line when its boundary closes; when the last line goes, delete this section.
-
-- <boundary>: owed (<who>; waits on <what>)
-```
-
-A boundary that did not fire takes no line, and no line is written for work this run completed itself.
-
-**One line is owed wherever this root was described before it existed, and it is the one most easily missed.** Producing the tree makes every description of it as unbuilt, reserved or unscoped false, wherever those live: a parent constitution, a roster, a build ledger, a README in another tree. This skill opens one root and cannot reach them, which is why it writes the line rather than the repair. Name it `descriptions of this root`, owed to whoever keeps them, when the roster, the brief, `<context>`, or anything the operator handed this session describes this root as unbuilt, reserved, or unscoped. Where none of those does, write no such line. A create usually has none. Do not search a tree this skill does not open.
-
-**A missing section is not a claim.** A tree produced before this step existed carries none either, and nothing in a produced tree distinguishes the two, so absence is read as no information rather than as nothing owed. What the section does is carry what is owed while it is owed. The section binds no key and declares no user-root identity, and it names the roster the way this file already does, as the operator's repository roster, because `standards/plugin-root.md` C4 governs what a shipped file may name.
+Before writing the Handover section, apply `handover-record.md`, in this skill's directory.
 
 7. **Score the produced tree** against `standards/plugin-root.md`, clause by clause, and report every clause with the value it took: present, absent, misfiled or N/A. A clause you cannot decide is reported undecided; it is never reported present.
 
-**A value measured by a search is reported with the search that measured it**, and three things make that search worth believing. It **states its exact invocation**, so a reader can run it again. It runs with **no exclusions** over the whole population the clause names, because an exclusion written by the person being checked decides the result before the check does. And it carries a **control that fires**: a string the population certainly contains, counted by the same command in the same run, proving the search can report a hit at all. A search whose control returns zero measured nothing, whatever its own count was, and its clause is reported undecided rather than present. **Then quote the produced `README.md`'s claims about what this repository holds, verbatim, beside the score.** C10 reaches behaviour claims, so a description of skills, experts or tools the tree does not carry is caught by no clause at all, and a tree can reach a clean score while its README describes a bench it holds none of. Quoting is not scoring: the clause values stand as measured, and the person reading decides whether the description is true.
+Before measuring or reporting the score, apply `scoring-evidence.md`, in this skill's directory.
 
 8. **Stamp only on a clean score.** `standards/plugin-root.md` C1 fixes when a tree becomes stamp-eligible and what happens once it is; read the order there rather than from this file. What it yields for this step is that the stamp is written last and never alongside production, and that the completion contract below names the one outcome that writes it. **Where it goes is here**, because the template carries no slot for it and a value two producers spell differently is not a stamp: add `layout:` to the constitution's frontmatter beside `root:` and `apps:`, its value the bare integer C1 names as the current tree version.
 
@@ -117,26 +93,7 @@ A boundary that did not fire takes no line, and no line is written for work this
 
 A refusal writes nothing.
 
-| Attempted | Outcome |
-|-----------|---------|
-| No `<authorization>` | Refuse, naming the missing input |
-| An `<authorization>` recording no grant for this phase and target | Refuse, saying which of grant, phase or target is missing |
-| A grant naming a different root than `<destination>` | Refuse. One authorization names one root |
-| A grant withdrawn, paused or narrowed since it was recorded | Refuse. The grant must be effective, not merely recorded |
-| A create, or an adopt the roster carries no row for, whose verdict cannot be obtained | Refuse. Nothing has judged that this plugin should exist, and producing it would make that judgment by default |
-| An ordinary, in-use write to installed `wiser` | Refuse. The constitution's Writes and Irreversibles are the authority |
-| An ordinary, in-use write to an installed domain plugin | Refuse, on the same authority. `standards/plugin-root.md` C5 settles what a session that has loaded more than one plugin constitution may write to each; read it there. What it yields here is that an installed domain plugin is no more writable in ordinary use than the base, and that one authorization still names the single root this skill opens |
-| A `<destination>` inside `wiser/` | Refuse and relocate. A plugin root is produced beside `wiser`, never within it |
-| A `<destination>` that is a declared user root | Refuse and route to `skills/Onboard Root/` |
-| A populated, undeclared `<destination>` with no adoption request | Stop for a scope decision before any write |
-| `memory/`, a Provides block, or any bound-memory binding | Refuse. A plugin root has no bound memory. What a score does about bound memory is C9's, which distinguishes looking for it from finding it; read the values there rather than from this row |
-| A user-root `type:` or Onboarding keys | Refuse. These are what keep the two lanes apart |
-| `system/templates/User Root Template/` | Refuse. Wrong template and wrong population |
-| A constitution emitted with no composition declaration | Refuse to emit. C4 requires both of its parts, and a domain plugin that cannot resolve the arrow cannot reference the base |
-| Copying a `wiser` primitive into the domain plugin | Refuse. Duplicating a base primitive is the defect; referencing it is the pattern |
-| Making `wiser` reference the domain plugin | Refuse. The arrow runs one way, and a reverse dependency breaks every install that has `wiser` alone |
-| Naming a build-workspace path in any shipped file | Refuse. The reader of an installed plugin has never seen that directory |
-| Adding the domain plugin to `wiser`'s catalog | Refuse. `wiser` is not this run's destination, and this skill opens only the single root its authorization names |
+When testing the negative boundary, apply `refusal-cases.md`, in this skill's directory.
 
 ## The four honest stops
 

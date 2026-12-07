@@ -3,7 +3,7 @@ name: External Research
 type: skill
 category: research
 description: Gather and credibility-tag sources on a question, surfacing contradictions, returning an evidence package to a calling expert or skill or a verified, confidence-rated brief to a user asking directly
-version: 0.2.14
+version: 0.2.15
 ---
 
 # External Research
@@ -53,90 +53,13 @@ For each query:
 3. **Read and extract** through Fetch the content in each selected source that bears on the query; inspect successes and failures separately so a partial fetch never makes an unread source appear read. Each extracted claim carries the supporting excerpt, copied not paraphrased. Fetch, including `tinyfish.web.fetch`, may return a stale copy without identifying it as cached or summarized. Before the gate, check every proposed quote and supporting excerpt with Quote check below against a direct copy of its source, raw page text or a PDF fetched with `curl` and read with `pdftotext`, never the Fetch answer itself. Found there: quote it and keep the per-quote results for the gate. Missing: correct or drop it, never tag it `direct`. The source refuses direct fetch, including HTTP 403 or a browser challenge: quotes may rest on the fetch tool alone, labelled as such with currency unverified. Direct fetching unavailable for another reason: name that limit and keep currency unverified. Only search excerpts are readable: label them search excerpts and leave the page unread. No readable excerpt: leave it unread and quote nothing. Orchestrated mode returns the supporting excerpt with the claim so the caller can verify; omitting it is a bug.
 4. **Tag** each source with the eight metadata fields below. A source behind a paywall or that will not resolve is recorded with its liveness and left unread; its content is never fabricated, per the evidence labels in `standards/conventions.md`. A source is `redirect` only when the text read is a different page from the one asked for, such as a home page, a sign-in page or another article; the same document reached at another address, including the host given as its numeric address, `http` for `https`, `www` added or dropped, a trailing slash, or a DOI resolving to the document it names, is `live`.
 
-Source metadata, structural throughout, read from observable signals and not from domain expertise:
-
-| Field | Value |
-|-------|-------|
-| `url` | the source URL as fetched |
-| `title` | page title, from the title element or first heading |
-| `author` | byline, author meta tag, or structured-data author, else null |
-| `publication` | site name from the domain, site-name metadata, or masthead, else null |
-| `date` | publication date if detectable, absolute per `standards/conventions.md`, else null |
-| `source_type` | structural classification, per the rules below |
-| `liveness` | one of `live`, `dead`, `redirect`, `paywall`, `unchecked` |
-| `provenance` | the original source URL an aggregator cites, else null |
-
-For a paper, retain the same eight fields: its URL and title in `url` and `title`, authors extracted from the fetched page in `author`, venue extracted from the fetched page in `publication`, and publication year in `date` when no fuller date is available, preserving that precision. Assign `source_type` from the signals below, `liveness` from the read, and `provenance` from any cited original. Missing values remain null. If the fetched page states a citation count, carry it as extra `citation_count` metadata; do not infer one or treat it as independent corroboration.
-
-When the request named a date window, screen each source's `date` here, after it is tagged. A source whose date falls outside that window stays in the index as out-of-scope and is not used as support for a claim inside the window. If that drops the usable set below the Select cap, take replacements from unused hits of the same Search, Fetch and Tag them the same way, and stop when the cap is met or those hits are exhausted. Do not run a new Search. If none remain, name the shortage as a gap.
-
-Source type, by the strongest observable signal, the first matching row from the top of the table:
-
-| Signal | `source_type` |
-|--------|---------------|
-| government or educational origin, official documentation, original research, a body's press release about its own data | `primary` |
-| a recognized publication or peer-reviewed journal with an editorial byline | `established_publication` |
-| a named author with verifiable credentials on a non-promotional site | `expert_author` |
-| content built from others' work: "according to" framing, roundups, listicles | `aggregator` |
-| no author, no citations, promotional or affiliate patterns, thin content | `anonymous_promotional` |
-| none of the signals above is observable | `unknown` |
-
-**Provenance and duplication.** When a source is an aggregator, trace the original it cites and record that URL in `provenance`. No original, or none of several presented as the original: `provenance` is null and every cited URL is named in the duplication note. One of several presented as the original: record that URL and name the others. A source that is not an aggregator has `provenance` null. After a query's sources are gathered, flag any that trace to the same original: several copies of one wire report are one data point, not several, and must not read later as independent corroboration.
-
-Null values are stated explicitly, never omitted; a field that could not be determined reads as "not identified", so an absent field is always a bug and never a shrug.
+Before finishing Gather step 4, apply `source-metadata.md`, in this skill's directory.
 
 ### Quote check
 
 Is there an owning root? Yes: use a separate record directory per source under its work directory. No: use the host's ephemeral scratch and return the check's inputs and results with the output for the gate; no writable scratch means Gather step 3's unavailable branch. Save directly fetched HTML as `direct.html`, or plain text or `pdftotext` output as `direct.txt`, and proposed quotes as a JSON string array in `quotes.json`. Run this check with that source filename as its first argument, retaining the inputs and results for the gate; after a correction, run it again. A missing direct copy takes Gather step 3's unavailable branch, never a pass.
 
-```sh
-python3 - direct.html quotes.json <<'PY'
-import json
-import sys
-from html.parser import HTMLParser
-from pathlib import Path
-
-class PageText(HTMLParser):
-    blocks = set("p div br hr h1 h2 h3 h4 h5 h6 li ul ol table tr td th section article header footer main aside nav blockquote pre dl dt dd figure figcaption".split())
-    hidden_tags = {"script", "style", "template"}
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.parts, self.hidden = [], 0
-
-    def handle_starttag(self, tag, attrs):
-        if tag in self.hidden_tags:
-            self.hidden += 1
-        if not self.hidden and tag in self.blocks:
-            self.parts.append(" ")
-
-    def handle_endtag(self, tag):
-        if tag in self.hidden_tags:
-            self.hidden = max(0, self.hidden - 1)
-        if not self.hidden and tag in self.blocks:
-            self.parts.append(" ")
-
-    def handle_data(self, data):
-        if not self.hidden:
-            self.parts.append(data)
-
-normalize = lambda value: " ".join(value.split())
-source_path = Path(sys.argv[1])
-source = source_path.read_text(encoding="utf-8")
-if source_path.suffix.lower() in {".html", ".htm"}:
-    page = PageText()
-    page.feed(source)
-    page.close()
-    source = "".join(page.parts)
-source = normalize(source)
-quotes = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-if not isinstance(quotes, list) or any(not isinstance(q, str) or not q.strip() for q in quotes):
-    raise SystemExit("quotes must be an array of nonempty strings")
-results = [{"quote": i, "found": normalize(q) in source} for i, q in enumerate(quotes, 1)]
-print(json.dumps(results))
-sys.exit(0 if all(row["found"] for row in results) else 1)
-PY
-```
+After saving the source and proposed quotes, run the check in `quote-check.md`, in this skill's directory.
 
 ### Counter-Evidence (both modes, required wherever search runs)
 

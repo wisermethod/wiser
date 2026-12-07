@@ -8,13 +8,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { personalStarter } from '../scripts/starter.mjs';
+import { readSkillInstructions } from './read-skill-instructions.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const plugin = resolve(here, '../../..');
 const prefix = 'system/templates/User Root Template/';
 const scriptPath = 'skills/Onboard Root/scripts/starter.mjs';
 const skillPath = 'skills/Onboard Root/SKILL.md';
-const skill = readFileSync(join(plugin, skillPath), 'utf8');
+const skill = readSkillInstructions(join(plugin, skillPath));
 const step = skill.split('### Step 1: Copy\n')[1].split('### Step 2: Voice\n')[0];
 const blocks = [...step.matchAll(/```(?:sh)?\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const fill = blocks.find(block => block.includes("folder='<folder name>'"));
@@ -88,6 +89,7 @@ function cli(root, args, env = process.env) {
 function checkoutCopy(t) {
   const root = scratch(t);
   writeFiles(root, new Map([...trackedTemplate()].map(([path, bytes]) => [prefix + path, bytes])));
+  // Keep Step 1 self-contained so fixture mutations reach its full text.
   writeFiles(root, new Map([[scriptPath, readFileSync(join(plugin, scriptPath))], [skillPath, Buffer.from(skill)]]));
   // Borrow only the existing tracked-file index; never stage or create a commit.
   const gitDirectory = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: plugin, encoding: 'utf8' }).trim();
@@ -143,6 +145,7 @@ test('C16 pin refuses a coordinated template, stored-copy and starter-metadata c
   mkdirSync(testDirectory, { recursive: true });
   writeFileSync(join(testDirectory, 'approved-always-section.txt'), changed);
   writeFileSync(join(testDirectory, 'starter.test.mjs'), readFileSync(fileURLToPath(import.meta.url), 'utf8').replaceAll(expectedId, updatedId));
+  copyFileSync(join(here, 'read-skill-instructions.mjs'), join(testDirectory, 'read-skill-instructions.mjs'));
   // Length is unchanged, and both starter ids now agree. Run only the byte
   // approval test: a nonzero result must be the pin, not unrelated metadata.
   const childEnv = { ...env };

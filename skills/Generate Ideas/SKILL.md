@@ -3,7 +3,7 @@ name: Generate Ideas
 type: skill
 category: research
 description: Return idea cards on a topic for a research hypothesis, a business, product, or strategy idea, a content angle, or a general idea, each with a prior-work label and its bounds or a not-checked statement, ranked as a first sort the member finishes
-version: 0.3.1
+version: 0.3.2
 memory:
   - about
 ---
@@ -88,22 +88,7 @@ Is the topic too unclear to name a field?
 
 A general run skips this step and skips step 4.
 
-Run `skills/Deep Research/` by name on the topic. Hand it what its Inputs declare, and do not restate its phases. Its Scope phase plans the workspace inventory through `skills/Internal Research/` wherever the owning root could hold work on the topic, so this skill does not scan the workspace itself. Do not set a gathering depth; its Inputs own the default. Name this skill as the consumer, so the return is the structured artifact its Reference, The report, gives a downstream skill. Do not restate that shape. Ask for the bottlenecks in order of how much each holds the field back, each with its basis, so step 4 can keep the first five. The question and where the result is going are named with the request, as those Inputs require.
-
-```xml
-<research_request>
-  the topic, and the ask: the field's current state; its open bottlenecks, in order of how much each holds the field back, each with its basis; the assumptions the field holds; its open questions; and where it is heading
-</research_request>
-<scope>
-  consumer: skills/Generate Ideas/
-  constraints: from the member, when any
-  question: the field's current state, its open bottlenecks in order, the assumptions it holds, its open questions, and where it is heading
-  where it is going: the field map for this skill's deep run
-</scope>
-<source_material>
-  what the member supplied, when any
-</source_material>
-```
+Before mapping the field in step 3, apply the Deep Research handoff in `research-handoffs.md`, in this skill's directory.
 
 What did Deep Research return?
 
@@ -128,24 +113,7 @@ Is there a field at that distance that serves the purpose?
 - Yes: name it.
 - No field known to serve it: leave that distance empty, and say so. Do not invent a field to fill it.
 
-Run `skills/External Research/` by name once per bottleneck kept, at Standard depth, as its Depth table defines that depth, with one query per named field for the mechanisms that work in it: at most three queries a run. Hand each run what its Inputs declare. A structured request is the shape that selects orchestrated mode, so the package returns to this caller. Do not restate Gather, tagging, or the Depth table.
-
-```xml
-<research_request>
-  queries: one per named field: which mechanisms serve the bottleneck's purpose in that field
-  depth: Standard
-  question: which mechanisms work in the near, middle, and far fields for the purpose the bottleneck named
-  where it is going: this skill's neighbour-field map
-</research_request>
-<scope>
-  depth: Standard
-  in: mechanisms that work in the three named fields
-  constraints: from the member, when any
-</scope>
-<source_material>
-  the bottleneck as the map stated it, when the map stated one
-</source_material>
-```
+Before researching a bottleneck's fields, apply the Standard-depth External Research handoff in `research-handoffs.md`, in this skill's directory.
 
 What did a bottleneck's run return for each of its fields?
 
@@ -166,23 +134,7 @@ What did the member do with the fields?
 
 A deep run does not take this look. The map is its research.
 
-Run `skills/External Research/` by name once on the topic, at Quick depth, as its Depth table defines that depth. One invocation. Hand it one structured request, the shape that selects orchestrated mode, so the package returns here, with the member's constraints in `<scope>` and what the member supplied in `<source_material>`. Where the constraints confine the run to the supplied material, the look reads that material and searches nothing. Its sources are tagged as External Research tags them. Do not restate that tagging. This look is not a check of any idea, and the delivery says so.
-
-```xml
-<research_request>
-  queries: one query, the topic
-  depth: Quick
-  question: what is in view on this topic, as background for ideas, not a check of any idea
-  where it is going: this skill's general-run delivery
-</research_request>
-<scope>
-  depth: Quick
-  constraints: from the member, when any
-</scope>
-<source_material>
-  what the member supplied, when any
-</source_material>
-```
+Before taking the general run's look, apply the Quick-depth External Research handoff in `research-handoffs.md`, in this skill's directory.
 
 What did the look return?
 
@@ -191,15 +143,7 @@ What did the look return?
 
 ### 5. Generate through separate operators
 
-Five operators. Each produces several candidates at once, at least three, distinct from each other. Each candidate states its purpose, its mechanism, its setting and audience, which are the topic's, and how its success is judged, and names by address each source in the pack it drew on. Each operator receives the same pack and does not receive another operator's output. The pack is the framed topic, the types, the constraints, and either the map with the neighbour fields (deep run) or the one look (general run).
-
-The operators are:
-
-- a, transfer. Transfer a mechanism that works in a neighbour field to a bottleneck in the topic.
-- b, connect. Connect two bodies of work that serve the same purpose and rarely meet.
-- c, invert. Invert an assumption the field holds.
-- d, extend. Extend where the field is heading one step further than it has gone.
-- e, recombine. Recombine parts of existing approaches into one not yet tried.
+Before generating candidates, apply the passage beginning “Five operators” in `research-handoffs.md`, in this skill's directory, to assemble the pack and assign the operators.
 
 Where no neighbour field, named in step 4 or added at the stop, returned anything, operator a says so and produces no candidates; the other four still run. A general run applies the same five to what its one look and the model already know. It does not search again in this step. Operator a, on a general run, transfers a mechanism the look returned, or one the model already knows, from a field other than the topic.
 
@@ -231,19 +175,7 @@ Do the member's constraints confine the run to the material they supplied, or fo
 - Yes: run no Prior Art Check, since it searches the web. Deliver every idea as not checked, with the constraint as the reason, in the words the card template gives for that case.
 - No: go on.
 
-Run `skills/Prior Art Check/` by name on each surviving idea. Hand it what its Inputs declare: the idea, its type, and as `<source_material>` what the member supplied, with every source the idea named in step 5 as drawn on: its excerpt where the map or the package returned one, and otherwise its address, which External Research then reads as a supplied source. A work this run already read is compared rather than lost. The labels are that skill's. Their meaning is its `## The Label`. Do not define them here. The result comes back to this skill as the caller, per that skill's Delivery, and this skill carries it to the one gate in step 8.
-
-```xml
-<idea>
-  the surviving idea, in the words the merge kept
-</idea>
-<idea_type>
-  research hypothesis, business, content angle, or general
-</idea_type>
-<source_material>
-  the member's source material, when any was supplied, and the sources the map and the neighbour packages read that this idea drew on, each with its excerpt or, where none was returned, its address
-</source_material>
-```
+For each surviving idea the cap allows you to check, apply the Prior Art Check handoff in `research-handoffs.md`, in this skill's directory.
 
 At most 10 Prior Art Check runs in one deep run, re-checks included. Take surviving ideas across the operators in turn, so each operator's ideas reach the check: the first surviving idea of a, then of b, c, d and e, then the second of each, and so on. An idea the merge kept under two operators takes the turn of the first of them.
 
@@ -293,11 +225,7 @@ Present the ranking as a first sort the member finishes. Let the member pick. Do
 
 Deliver in the response. A file is written only when the member asks for one, and then it goes to the owning root's work directory per `standards/conventions.md`.
 
-The cards, in ranked order, then the first sort. Then the fields explored on a deep run, or the one look's sources on a general run, and the operator each idea came from. Then the ideas dropped as found, and each idea reworked after a found label with the card it became, each with its label, the work found and the bounds, as returned. Then the ideas left out for a constraint or a type. Then the gaps. Then the notes: a run calibrated from the request alone, a destination not named, a review the member declined. Then the date. Then the next steps, by path.
-
-Where any Prior Art Check ran, the gaps name both declared gaps of `skills/Prior Art Check/` once, in the words its bounds use: patents not searched; academic work searched through web search's paper results only. A general run, or a deep run whose checks did not run, says instead: prior work was not searched. A card that carries returned bounds may already contain those words. The gaps section does not define them again.
-
-The date is absolute, `YYYY-MM-DD`, per Dates in `standards/conventions.md`. Any quote, and any fact about a person, carries its source and its register per Sourcing Registers in `standards/conventions.md`. A figure is labeled per Evidence Labels in `standards/conventions.md`. A figure, or a cited paper, that no run of this skill read is not stated.
+Before choosing the next step, apply the delivery requirements beginning “The cards, in ranked order” in `idea-delivery.md`, in this skill's directory.
 
 Which next step fits? Name each that fits, by path.
 
@@ -305,56 +233,7 @@ Which next step fits? Name each that fits, by path.
 - The member picks an idea: `experts/Problem Solver/`.
 - The idea was not checked: `skills/Prior Art Check/`. Where this run was general, also name a deep run of this skill.
 
-The card, one per idea, the same fields in the same order. Fill the placeholders. Do not add a field, and do not drop one. The prior-work field is exactly one of the five fillings.
-
-```markdown
-## Idea
-<one or two plain sentences>
-## Origin
-Field: <the field the idea came from>
-Operator: <a transfer, b connect, c invert, d extend, e recombine; both names when the merge kept two>
-## Why it is not obvious
-<plain reason; do not call the idea novel or new>
-## Prior work
-<checked deep run: the label, the bounds and the Unread list, copied unchanged as skills/Prior Art Check/ returned them; where that return includes a cited work, copy it unchanged between the label and the bounds>
-<deep run past the cap: Not checked. The cap of 10 Prior Art Check runs in one deep run, re-checks included, was reached before this idea.>
-<deep run whose return matched no label: Not checked. The return matched no label. Quote the return, and do not apply a label.>
-<deep run confined by the member: Not checked. The member's constraints confined this run to their own material, and the check searches the web.>
-<general run, this sentence and nothing else: Not checked against prior work. The look at the topic was not a check of this idea.>
-## Cheapest test
-<the cheapest test that would tell the member something; this skill does not run it>
-## What would kill it
-<the condition that would kill the idea>
-```
-
-The delivery after the cards:
-
-```markdown
-# Generate Ideas
-Run: <deep or general>
-Topic: <topic>
-## Cards
-<cards in ranked order>
-## First sort
-<a first sort the member finishes, one per type in the order asked, each placement judged from a read text or marked Estimated: judgment; the member picks>
-## Fields
-<deep: fields explored, and the operator each idea came from>
-<general: the one look's sources, tagged as skills/External Research/ tagged them, the operator each idea came from, and the sentence: The look at the topic was not a check of any idea.>
-## Dropped as found
-<each dropped idea, and each idea reworked after a found label with the card it became, with its label, the work found and the bounds, copied unchanged as returned, or none>
-## Left out
-<each idea dropped for a constraint or a type, with that reason, or none>
-## Gaps
-<where a check ran: patents not searched; academic work searched through web search's paper results only>
-<general, or no check ran: prior work was not searched>
-<any further gap this run hit, or none>
-## Notes
-<a run calibrated from the request alone, a destination not named, a review the member declined, or none>
-## Date
-<YYYY-MM-DD>
-## Next
-<each path from the next-step decision>
-```
+When writing cards in step 7 and assembling the delivery in step 8, apply the templates beginning “The card, one per idea” in `idea-delivery.md`, in this skill's directory.
 
 Who receives it. Before the delivery is given to the member, hand the delivery, with the topic and where it is going, to `experts/Research Expert/` in a second context that did not produce it, unless the member declines the review. The delivery is a deliverable whether or not the member named a destination: where none was named, the brief and the delivery say so. The context is the one Behavioral Core requires for a review. Hand that expert what its Inputs declare: the delivery, the topic, and where it is going. What the gate returns, and what a declined review changes, is the gate paragraph in `skills/External Research/` Steps, Standalone mode, the paragraph that begins "Then the gate". Load that paragraph and follow it. On a return, run the closing steps the verdict names that are this skill's, or a skill's it runs, and hand the corrected delivery to the gate again; a return is not a question for the member. A verdict that names `skills/Prior Art Check/` for a card past the cap is answered by the cap: the card stays not checked with the cap as its reason, and no run past the cap is made. After a second return, tell the member what the verdict says and ask whether they decline the review; run no third round unless they ask for one. Do not restate `experts/Research Expert/` Jobs.
 

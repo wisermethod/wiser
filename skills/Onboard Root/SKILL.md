@@ -3,7 +3,7 @@ name: Onboard Root
 type: skill
 category: onboarding
 description: Create a user root from the unified template, adopt a populated folder, or bring an existing folder, declared or not, up to current specs by running only missing shelves, identity, and memory work, with a personal short path and a full path for other types, and, on the ask onboard project, set up the one open empty folder as a personal root under that folder's name
-version: 0.50.14
+version: 0.50.15
 gaps:
   - judgment on whether a recorded competitor set names a competitor rather than describing one
 ---
@@ -60,13 +60,7 @@ A personal root whose owner later signs work for an organization does not change
 
 ## The personal path
 
-Five rules bind it. The full set of standing rules in `full-path.md` binds the full path; these five are the ones a personal root needs, and each ends with what it prevents.
-
-1. **Nothing enters a memory file that this person did not say or a supplied file does not say.** A sentence about a real person that nobody in the workspace said is a fabrication with its source line missing. Build Voice's `## Personality` read in `about.md` is carried as the person's own answers, firsthand, each citing its question number, and Step 4 checks it against them. Prevents: a plausible role, employer, or location written from the model's own knowledge.
-2. **Every claim carries its source in place.** A fact the person told you in this conversation is `(Firsthand: <their name>)`. A fact read from a file they supplied names the file in parentheses at the end of the sentence: `(bio.md)`. A heading nothing answers takes one of the four evidence labels from `standards/conventions.md`, written in square brackets where the answer would have been, never a sentence of invention and never a fifth label. Prevents: a memory file a later session cannot tell apart from a guess.
-3. **The read-back is a separate pass.** After the files are written, read each claim back against what the person said or the file it names, in a pass distinct from the one that wrote it. A claim the pass cannot find becomes `[Unverified: requires confirmation]` in place. Prevents: a transcription slip bound as a fact.
-4. **A credential's value never enters the conversation, a file, or a log.** Account access is the gateway: do not write a vendor token into this root, and do not create a secrets file here. A credential the person mentions is recorded under Key Facts in `about.md` by name, with who can revoke it at the platform, never by value: the standing fact is that this root reaches that platform through the gateway, and who can end that. What one rotation or change of access did is an event rather than a standing fact, and `experts/IT Expert/` files that in the owning root's work directory. A value pasted into the conversation is treated as compromised: have the person revoke it at the platform and issue a new one. Prevents: a key living in a memory file that every session loads.
-5. **Ask only what cannot be inferred.** The person's name as they spell it and the destination are asked when they are not already given, in the words Step 1 gives, and `skills/Set Up Wiser/`'s hand-over, or the one open empty folder under the named ask **onboard project**, gives both; an open empty folder Step 1 can take is used without asking. The fixed lines this path says to the person are the ones quoted in Two paths and Steps 1, 2, 3 and 5; a line you compose, such as a read-back question, never says root, path or destination, and says folder only after Step 1 has explained it. Nothing else is asked before the files exist; then the voice coach in Step 2 asks its own questions, and the read-back pass produces the sharper ones. Prevents: an interview that outlasts the person's patience before a file exists.
+Before starting the personal path, apply `personal-path-rules.md`, in this skill's directory.
 
 ### Step 1: Copy
 
@@ -74,52 +68,11 @@ Where `skills/Set Up Wiser/` handed over the folder and the name, take both: the
 
 Use the established empty destination, never inside this plugin. Which destination is established? Where the person named one, it is that one, under the person's real name, spelled as they give it, beside the workspace's other user roots. Where they named none and the only folder this session has open is one the Destination discriminator above classes `empty`, that sits inside neither this plugin nor another root, and whose name passes the Names rules in `standards/conventions.md`, that folder is the established destination, without asking: the person opened it and asked to be set up, and the copy is new, so a wrong guess costs a move. It is the root itself, under its own name: copy into it, and make no folder for the person's name inside it. Where no folder is open, more than one is, or the one open fails those tests, ask: "Where should I keep it? Name a place on your computer, like your Desktop or Documents, and I'll make a folder there called <your name>."
 
-The three ways below copy only into an empty destination. A destination that already holds working files is never copied into by any of them, and the template is never laid over what it holds. Where the person approved making such a folder this root, which is an adoption request, the Destination discriminator sends it to `existing-root.md`, which builds the root around what is there, creating the template files the folder lacks, each only where no path stands, from this computer's template where the plugin is installed, so it needs no download.
-
-Make the copy by the first of three ways that fits, and say nothing to the person about any of them unless the copy ends in a stop. The destination must already exist: where it does not, make that one folder first with `mkdir`, never `mkdir -p`. Where the commands cannot reach the destination at all, copy nothing until the person has allowed this session to reach it. Each way writes over a file an earlier try left, so delete nothing first.
-
-Can the commands that write the destination open the files under `system/templates/User Root Template/` in this plugin and read their bytes now? Yes: copy that template whole, hidden files included, into the destination. Set `type: personal` in the copy's `AGENTS.md`. Copy the template's `prompts/personal/about.md` and `design.md` over the copied `memory/about.md` and `memory/design.md`; then remove the copied `prompts/` directory, which is copy-time input only.
-
-No, but this session's file tools can open those files: write to the destination the bytes those tools read from that template, each file as read, and nothing they did not read there, ending with the same three changes.
+Before choosing a copy method, apply `personal-copy-methods.md`, in this skill's directory.
 
 No, and no tool of this session can open them, because no Wiser plugin is installed here and this skill came through the connector, or because the plugin is where this session cannot reach: get the file set `starter-personal` by `tools/DELIVERY.md`, unpacked into the destination. It is the same files, already set for a personal root, so set nothing and remove nothing after it. Nothing more is read from that set, so finish that page, its Step 6 included, before the fill below. Where that page ends in its stop line, say it with "your folder isn't set up yet" in its bracket, adding "It may hold some of the starter files; they are safe to leave." where the page said the folder may hold part of the set, and stop.
 
-Where the first or the second way fits and its copy fails partway, make the copy by the next way that fits; where none is left, say `tools/DELIVERY.md`'s stop line as the third way does, and stop. Never write a starter file from memory or from this skill's own text, since the folder's rules must match the template exactly.
-
-Write the destination as its full path, with `~` and any variable already expanded, since nothing inside single quotes is. Quote the destination and each name in single quotes, writing every `'` as `'\''`. Run the commands below as fixed text, filling in only those quoted values.
-
-After the copy, by any of the three ways, run this fill once. It writes the root's folder name for `[name]` in `AGENTS.md`, and the person's name, spelled as they give it, in `memory/about.md`, `memory/design.md` and `memory/voice.md`, leaving every other byte, trailing newlines included, as it was. The folder's name and the person's name are two answers: a folder's name that was supplied, or that it already has, never stands in for the person's, except under the named ask **onboard project** as above. Where the person's name is not given and the run is unattended, as Step 2 defines it, so nobody can be asked, fill `the folder owner` as the person's name, never the folder's name or a guess:
-
-```sh
-(
-  cd '<destination>' || exit 1
-  folder='<folder name>'
-  person='<person name>'
-  token='[name]'
-  for file in AGENTS.md memory/about.md memory/design.md memory/voice.md; do
-    text=$(cat "$file" && printf '.') || exit 1
-    text=${text%.}
-    case "$file" in AGENTS.md) name=$folder ;; *) name=$person ;; esac
-    {
-      while [ "${text#*"$token"}" != "$text" ]; do
-        printf '%s%s' "${text%%"$token"*}" "$name"
-        text=${text#*"$token"}
-      done
-      printf '%s' "$text"
-    } > "$file" || exit 1
-  done
-)
-```
-
-The fill reads all four files, so it fails where the copy is incomplete: make the copy again by the same way, then run the fill again; where it fails a second time, say `tools/DELIVERY.md`'s stop line with "your folder isn't set up yet" in its bracket, and stop. The frontmatter `root:` matches the folder name. The directory tree projects `standards/user-root.md`; only phases that run produce records. Confirm with one command that no `[name]` survives:
-
-```
-grep -rn '\[name\]' '<the root>'; s=$?; [ "$s" -eq 1 ] && echo none; [ "$s" -le 1 ]
-```
-
-Where that command prints `none` and nothing else, continue. Where it fails, it could not read the root: correct the path or its quoting and run it again, and never read a failure as none. Where every hit is inside a name the fill wrote, because the name itself holds `[name]`, continue too, and never run the fill again on those files. Where it prints any other hit, replace those remaining `[name]` tokens by hand, the root's folder name in `AGENTS.md` and the person's name in the memory files, and run the command again. Do not start Step 2 while any such hit remains.
-
-Then confirm this session loads the new root. Three states are told apart, and what a run reports names the one the root reached, never a later one: the scaffold is installed when the copy and the fill above pass; the host is attached when a session loads the folder, as this paragraph confirms; and the owner is onboarded only when Step 5 closes. A root on disk that no session loads is installed, not onboarded. A root that is a folder this session already has open is loaded: the folder a person attached in Claude Cowork, picked in ChatGPT for desktop's Work mode, or added to the project this chat runs in in the ChatGPT desktop app, the folder an editor has open, or the working directory of a command-line session. Say nothing to the person about adding it anywhere, because there is nothing to add. Where `skills/Set Up Wiser/` handed it over, say nothing about opening it either: that skill's next step makes the project that loads it. Where the root is not one of those folders and the host keeps a workspace file this session can edit, add the root there. Otherwise hand the person that one step: "One step for you: each time you work with me, open your <name> folder in <app>, so I can find your work." Never describe it as adding the folder to Wiser, which keeps no workspace of its own.
+After attempting the copy, apply `personal-copy.md`, in this skill's directory.
 
 ### Step 2: Voice
 
@@ -133,11 +86,7 @@ What did Build Voice return? Complete: the person kept its first piece, and the 
 
 ### Step 3: Fill about and design
 
-`memory/about.md` has four headings: Who, Key Facts, Relationships, Current Focus, and after Step 2 it may carry `## Personality`, which Build Voice owns and this step leaves as written. Fill `about.md` from what the person said, from the run's answers file and from any file they supplied, under rules 1 and 2. A fact from the answers file is the person's own answer, so it carries `(Firsthand: <their name>, W1)` with its question number. Each prompt line in the template, a whole line beginning and ending with `*`, is replaced with content or with a label; none survives. A heading the person has not addressed gets `[Not available: not yet supplied]`, and the file is still usable.
-
-What they do and what people come to them for (W1) fills `## Key Facts`; where a later answer in the run corrects it (A2, A3 or A5), the later answer is the one written and cited. Current Focus fills from F2a where the person told the coach about something they are working on, and carries the date they said it; otherwise it takes its label like any heading.
-
-`memory/design.md` takes its headings, optional headings included, from the template's `prompts/personal/design.md` sheet. After filling `about.md` and before filling `design.md`, say **"Next up is building a design look for you."**, then ask once, as taps where the app offers a question tool, the way Two paths asks the type, in these words: **"Do you already have a look you'd like me to record, or shall we build one together?"** Where the request already answers it, take that answer and ask nothing. Ask these Build Brand entry taps on the app's question tool, following `skills/Build Voice/paths/coach.md` How you ask; where it has none, ask one question per message with lettered options. Do not send these taps through a form.
+Before filling about or asking about design, apply `personal-about.md`, in this skill's directory.
 
 - **I have a personal brand. I'll give it to you to record.**
 - **I want to build a personal look and feel for my work.**
@@ -155,42 +104,11 @@ A stopped sitting leaves the provisional `design.md` it wrote byte for byte, wit
 
 ### Step 4: Read back
 
-Rule 3. Except for a sitting's locked or stopped provisional `design.md`, handled below, in a separate pass take every claim in `about.md` and `design.md` and find it in what the person said, in the file it names, or in the run's answers file under the question number it cites. Found: it stands. Not found, or found saying something else: `[Unverified: requires confirmation]` in place, and the question goes to the person. `## Personality` is Build Voice's paraphrase of the person's own answers, each line cited by its question number: check each against the answer it cites like any other claim, and where it says something else, correct it to what the answer says; it is not relabeled or asked. This pass is the interview: what it could not find is what you ask, and nothing the coach already asked is asked again.
-
-A stopped sitting's provisional `design.md` is left byte for byte, including its prompt lines and labels. Where Build Brand's completed full sitting ran, read its locked `design.md` back without editing or stamping `[Unverified: requires confirmation]` into it: `skills/Build Brand/lock.md` Verification and state already checked every claim by source-field read-back. Wording or a claim the person questions goes back to Build Brand, which reassembles and locks again with `lock.mjs --replace --caller` as its checked-wording correction requires. Where its brief path ran, read the finished `design.md` back against the design answers file it returned and the supplied files it cites. A transcription slip against a confirmed answer is corrected to that answer; ask only what those sources do not settle, never again what Build Brand already confirmed. Where its simple path ran, check `design.md` against the parts its answers file records and the person's answer that asked for it; ask nothing that answer settles, since it asked for a brand made for them.
+Before closing, apply `personal-read-back.md`, in this skill's directory.
 
 ### Step 5: Close
 
-Rewrite the `## Onboarding` section of the root's `AGENTS.md`. The template ships it saying the root is not onboarded and every key blocked. At close it reads:
-
-```
-## Onboarding
-
-Onboarded <date> on the personal path of `skills/Onboard Root/`. A deliverable that loads a provisional or blocked key waits until that key closes; one that loads only complete keys proceeds.
-
-- about: complete
-- voice: complete
-- design: complete
-```
-
-Where the voice coach did not finish, the voice line reads `- voice: provisional (the voice coach has not finished; owner: <the person>; say "build my voice")`. The personal path makes no competitors offer, so the section carries no competitors line: `full-path.md` writes `competitors: unbound` only where the offer was made, and the line `standards/user-root.md` C15 includes follows that grammar.
-
-Which design ending did Step 3 return? Set its line accordingly:
-
-- The brief path's `complete` with no `waitsOn`: `- design: complete`.
-- The brief path's `complete` with a `waitsOn`: `- design: provisional (<its waitsOn>; owner: <the person>)`. Labeled headings alone do not change a complete return.
-- The full sitting's `locked`: `- design: complete`.
-- The simple path's `complete`: `- design: complete`.
-- Let's do this later: `- design: provisional (every heading labeled; owner: <the person>; waits on "build my brand")`, or `- design: complete` where the fill from a supplied guide meets the definition below.
-- `stopped`: `- design: provisional (<its waitsOn>; owner: <the person>)`.
-
-A key is **complete** when every heading is answered or labeled, at least one is answered, and every claim survived the read-back. It is **provisional** when the file is usable and a named gap remains, with an owner and what it waits on in the same line; a file whose every heading is a label is provisional, not complete, with the person as owner. It is **blocked** when the file is not usable, with the blocker named on the line as `person:`, `credential:` or `capability:` followed by who or what; the form is `blocked (person: <who>; waits on <what>)`. For a completed sitting, design's read-back is the lock's source-field check, so its state stays `- design: complete`. A key that cannot pass its applicable read-back is provisional or blocked, never closed complete.
-
-The section holds the close line, the state lines and nothing else but notes that point, per `standards/user-root.md` C15. Where a session must read something before writing from these files, write a note after the state lines, never itself a `- <key>:` line, naming the file and the entry in it, such as `memory/about.md` `## Key Facts`, never the fact itself. Nothing in the section is deleted; a later session updates a state line when a key closes, and `skills/Housekeeping/` rewrites a note that restates a fact into pointers on the person's approval, per C15.
-
-Where this session has the Wiser endpoint's `finish_first_run` tool, and neither the request nor its caller keeps this run off the network, call it to record that the person's setup is done; where it has none, the run is kept off the network, or the call fails, go on without it and say nothing of it. A run that stopped before this close never calls it.
-
-Say one of the lines below. Called any other way than by `skills/Set Up Wiser/`'s hand-over, open it with "You're all set."; under that hand-over leave that out, since that skill's project steps come next. Which design ending is being closed? **The recorded look complete, by the brief path or a completed sitting:** say "In your <name> folder I've saved how you write, a little about you, and how your work should look. Your look is recorded." **The simple brand:** say "In your <name> folder I've saved how you write, a little about you, and a simple look for your work, made from what you told me. Say "build my brand" any time to make it your own." Then show the one-page look at the path Build Brand returned as `look`; where it returned none, the line stands alone. **Let's do this later:** say "In your <name> folder I've saved how you write, a little about you, and a page for how your work should look. Say "build my brand" whenever you have time for it." **Any other provisional or stopped ending:** say "In your <name> folder I've saved how you write, a little about you, and a page for how your work should look," and follow it with one short sentence saying what that page still needs, as the state line records. Where the voice key is complete, add: "Whenever you have something you wrote and like, bring it to me and ask me to tune your voice using it." Where it is provisional, the line's list leaves out "how you write" and its comma, so it reads "I've saved a little about you and how your work should look", "a little about you and a simple look for your work", or "a little about you and a page for how your work should look", and you add: "Your writing voice isn't finished yet. Say "build my voice" whenever you like." In these lines `<name>` is the root's folder name, which on an open folder is that folder's own name, not the person's. No run record, no close report, no operating file: the state lines are the record.
+To close personal onboarding, apply `personal-close.md`, in this skill's directory.
 
 ### The optional check
 

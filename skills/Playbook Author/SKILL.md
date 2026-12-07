@@ -3,7 +3,7 @@ name: Playbook Author
 type: skill
 category: authoring
 description: Create, instantiate, resume, review, hand off at a session's end, or close out a WISER Playbook for work that spans sessions, and, on the ask wrap up, end the session, Playbook or not, with its hand-over message
-version: 0.4.2
+version: 0.4.3
 ---
 
 # Playbook Author
@@ -68,7 +68,7 @@ Follow the Review Process in `standards/instruction-quality.md`. The stress test
 
 Runs whole when a session working a Playbook ends: the owner asks for the wrap up or says the session stops. A stop-and-tell checkpoint is where a measurement or an Execution Mode guardrail stops the work until the owner decides, an unattended run's stop included; a routine confirmation is not one. It is not an ending: steps 1 to 4 run there as step 2 says, and step 5 and the hand-over block do not. Words you cannot tell are a stop end nothing: away from such a checkpoint, ask whether the session stops.
 
-1. Where this session was an unattended run, before treating the run as stopped, follow Execution Mode in `standards/playbook.md` for what an unattended run does before it stops. Say briefly, in plain language, what this session finished and what is left, each checked against disk; at an ending, say nothing of it until the hand-over block, where what finished is Done and what is left is Next. Tell the owner when no outcome row covers a pass that is unusable.
+1. Before reporting the session's state, apply `unattended-handoff.md`, in this skill's directory.
 2. Where a Playbook names an open decision, say what you would do and why, put each option's cost beside that recommendation, and leave the choice; at an ending, say it once, in the hand-over block. At a stop-and-tell checkpoint, report the measurement, what it blocks and each option's cost, declaratively, in this report and in Progress and Next action, with no options menu and no clarifying questions. Is the session ending, as the opening line defines? Yes: Hand Off runs whole. No, or you cannot tell: run step 3 without the hand-over block, then step 4, and end the turn there, without step 5, letting the decision arrive in the owner's next message. A short go-ahead in reply to that report is not a choice among its options where one of them drops a planned piece: put that choice as a question with its reasons before acting on it. A review question to the owner asks whether a finding is real, the repair wanted and worth its cost, never whether text reads correctly. Treat pushback as the reading; translate an inherited item into the owner's words rather than relaying it. Prepare sensory review questions per Questions in `standards/playbook.md`.
 3. Reconcile every Playbook this session worked, per the session-end protocol in `standards/playbook.md`, writing only what you can attest to and marking the rest unverified — after those answers where they come, and otherwise on the verified state, naming the open decision as a gate, with the recommendation and each option's cost beside it. Add this session to the front of each Playbook's `Last worked` line, keeping the sessions already there: `<date>, <the name the host shows for this session>`, then `, from <that Playbook's title>` where this session worked it from another Playbook, then a full stop before any note; never guess a name. A session's name runs from its date's comma to the next comma, colon or full stop. A path in this step and in the block is relative to the project's folder where this session runs in an app's project, such as Claude Cowork or the ChatGPT desktop app, and absolute otherwise. A Playbook this session cannot write gets instead the reconciliation it still needs, every open gate included, for whoever can write it. Where a distribution step was not planned as a task of the build, name it open at this handoff, per Create. Apply Transfers in `handoff.md` before settling Next.
 
@@ -81,50 +81,11 @@ Next actions that name one another round a ring keep every entry, and Waiting on
 
 4. Capture lessons, then route the inbox. Apply Lesson intake in `handoff.md` before capturing a finding as a lesson. Do both in this step, before the commit, and never in a separate pass.
 
-Would a later session on different work act on a lesson this session learned? No: leave it where this run recorded it. Yes: where does it belong, and can this session write that place?
-
-- The work it concerns is a part this session can edit. Write the lesson there as the rule, not the incident that taught it: a skill's step, an expert's pitfall, a tool's documentation, or a standard.
-- It is a fact about the owning root. Write it the same way, into the documentation of the part it concerns, such as a mechanism's own; a file every session reads takes only what every session acts on, and points to the rest.
-- Which part is arguable. Put the lesson in the owning root's inbox, the `inbox/` shelf of `standards/user-root.md` C5 or the inbox that root's `AGENTS.md` names, and name its candidate homes.
-- The part cannot be edited, such as an installed plugin. Write a local note in that inbox holding the suggested change and its forwarding status: not sent, sent (with where), or not needed. It goes upstream by the plugin's issue route where a connector for it is attached, or by the support address the plugin names.
-
-Must the lesson fire every time? Yes, and its home is one this session can write: make it a check or a script rather than text, and do not leave the prose as a second copy. Yes, and it cannot write that home: say so in the suggested change. No: the text in its home is the lesson.
-
-A lesson moved out of a file is removed from that file, so it has one home.
-
-Does an inbox item now have a home this session can write? Yes: write it there as the bullets above say, and take it out of the inbox. Its home is one this session cannot write, such as an installed plugin: keep the note and its forwarding status in the inbox until an installed update carries the change or its status reads not needed, then take it out. No home yet: leave it, and keep its candidate homes named.
+Before the commit, apply `lesson-routing.md`, in this skill's directory, to capture lessons and route the inbox.
 
 5. Did this session write a repository? No: the reply is the hand-over block. Yes: ask whether to finish here, in plain words and nothing else in that message, unless the named ask **wrap up** already answered it. On yes, for each repository this session wrote, commit the changes this run made through `skills/Commit and Release/`, handing it the repository, the paths this run changed, and the message. Recheck whatever step 3 or step 4 wrote that the commit has changed. Hand it a commit, not a push and not a release. The push is the requester's. Then the reply to the yes, the session's final message, is the hand-over block. On no, the block is the reply where the session still stops; an answer that goes on with the work, or that you cannot tell, is not an ending, and the block waits for the next one, which is the block, without asking again. A question the owner never answers leaves the block unprinted, and the next session resumes from the reconciled Playbook.
 
-**The hand-over block** is the session's final message at an ending, in plain words and in this layout, a part with nothing in it left out except Next:
-
-````markdown
-**Done:** <what this session finished>
-**Changed:** <each file this session wrote>
-**Waiting on you:** <one line for each thing only the owner can do>
-**Next:**
-<the next session's name>
-<Workspace: or Project: and its name>
-<what that session will do, in one line>
-
-Resume Prompt:
-```
-<the resume line>
-```
-````
-
-- **Done** says, in one or two sentences, what the work now has that it did not, never how the Playbook was reconciled.
-- **Changed** names each file by what it is rather than its file name, with its folder only where two share a name. Where step 5 committed, it gives one line per repository: its name, its files, the commit's short hash, and the whole unpushed range, or that it has no remote and the commit stays on this machine.
-- **Waiting on you** holds each open decision from step 2, with the recommendation, why, and each other option's cost; each wait step 3 settled, in its Playbook's own words, with that Playbook's path; the push of a commit step 5 made, where the repository has a remote; a path Commit and Release withheld, or an absorption it reported, in its words, and nothing else of its result; a sign-in or a connection to renew; a standing approval granted this session that is still in force; and a preference only where `skills/Save Preference/` says to offer one.
-- **Next** holds, in the shape above, one entry for each that step 3 settled, and every resume prompt the message gives is there and nowhere else.
-  - **The name** is the latest name on the Playbook's `Last worked` line not marked `from`, with the number that ends it one higher, or `session 2` added where none does; a Playbook with none takes its title, short and in capitals, with `session 1`. Where an entry's name would be this session's own or another entry's, the Playbook this session started from keeps its name, and each other takes its title with `session 1`.
-  - **The place** is `Project: <name>` where this session runs in an app's project, as step 3's path says, and `Workspace: <name>` otherwise, each named as the host or its launcher names it, or else after the folder this session works in.
-  - **The purpose** is one line saying what that session will do, from its Playbook's next action.
-  - **The prompt** is `Resume the Playbook at <path>`, adding a line only for a fact the files lack, and fixing the document if they lack one.
-
-  Nothing for the owner to start: one sentence saying so, and no entry.
-
-Where this session wrote no repository, nothing Hand Off says, a checkpoint report included, uses a word of committing: commit, push, repository, branch, unpushed.
+When Step 5 calls for the hand-over block, apply `handover-block.md`, in this skill's directory.
 
 The named ask **wrap up** runs all five steps with step 5's answer already given, so its final message is the hand-over block. A Resume Instructions line that says the ask enters at a numbered step was written for an earlier numbering: the ask still runs all five steps, the lesson capture included. Where the session worked no Playbook, it runs step 4, commits as step 5 says, and ends with the hand-over block, whose Next says so where no work is left, and otherwise holds one entry: named after this session as the host shows it, its number plus one or session 2 where it has none, or else after the work, short and in capitals, with no number; its prompt naming by path the files this session wrote, the next action, and anything else the next session needs that no file holds. Where that work would take a Playbook, by the test in `standards/playbook.md` Context, Waiting on you offers to start one.
 

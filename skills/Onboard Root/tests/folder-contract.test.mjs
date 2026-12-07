@@ -5,13 +5,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { readSkillInstructions } from './read-skill-instructions.mjs';
 
 // These are instruction-contract checks, not a Housekeeping executor. The
 // varied before/plan/after fixtures are kept by the build that requested them.
 // An explicit override lets that build run these same checks on old text.
 const root = process.env.WISER_INSTRUCTION_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = path => readFileSync(join(root, path), 'utf8');
-const house = read('skills/Housekeeping/SKILL.md');
+const house = readSkillInstructions(join(root, 'skills/Housekeeping/SKILL.md'));
 const adoption = read('skills/Onboard Root/existing-root.md');
 const standard = read('standards/user-root.md');
 
@@ -247,7 +248,7 @@ test('contract row 3 owes the Work Directories cell, never the first-use router 
 });
 
 test('a populated destination is adopted around what is there, never copied over', () => {
-  const entry = read('skills/Onboard Root/SKILL.md');
+  const entry = readSkillInstructions(join(root, 'skills/Onboard Root/SKILL.md'));
   assert.match(entry, /The three ways below copy only into an empty destination\. A destination that already holds working files is never copied into by any of them, and the template is never laid over what it holds\./);
   assert.match(entry, /the Destination discriminator sends it to `existing-root\.md`, which builds the root around what is there, creating the template files the folder lacks, each only where no path stands/);
   const step4 = adoption.split('4. **Declare.**')[1].split('5. **Rebuild memory')[0];
@@ -257,14 +258,14 @@ test('a populated destination is adopted around what is there, never copied over
 });
 
 test('the folder name and the person name stay two answers, and installed, attached and onboarded are told apart', () => {
-  const step1 = read('skills/Onboard Root/SKILL.md').split('### Step 1: Copy')[1].split('### Step 2: Voice')[0];
+  const step1 = readSkillInstructions(join(root, 'skills/Onboard Root/SKILL.md')).split('### Step 1: Copy')[1].split('### Step 2: Voice')[0];
   assert.match(step1, /The folder's name and the person's name are two answers/);
   assert.match(step1, /fill `the folder owner` as the person's name, never the folder's name or a guess/);
   assert.match(step1, /the scaffold is installed when the copy and the fill above pass; the host is attached when a session loads the folder[^;]*; and the owner is onboarded only when Step 5 closes\. A root on disk that no session loads is installed, not onboarded\./);
 });
 
 test('an unattended run stops at template-pending and silence is no answer', () => {
-  const entry = read('skills/Onboard Root/SKILL.md');
+  const entry = readSkillInstructions(join(root, 'skills/Onboard Root/SKILL.md'));
   const step2 = entry.split('### Step 2: Voice')[1].split('### Step 3')[0];
   assert.match(step2, /Is this run unattended, because the request or its caller says no person will answer during it\? Yes: stop here, at template-pending\./);
   assert.match(step2, /Do not run the coach, Step 3's design question, the read-back or the close, and do not call `finish_first_run`\./);
