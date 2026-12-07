@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "wiser": {
+      "serverUrl": "https://account.wisermemory.com/mcp"
+    }
+  }
+}

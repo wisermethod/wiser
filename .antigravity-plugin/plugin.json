@@ -1,0 +1,20 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "wiser",
+  "displayName": "Wiser",
+  "description": "Skills that work together in your own voice, on files you own, with experts that check the work.",
+  "version": "2026.12.06",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Set up Wiser in this folder",
+    "Write this up in my voice",
+    "Research this question and cite every source"
+  ],
+  "author": {
+    "name": "Wiser Memory",
+    "email": "support@wisermemory.com",
+    "url": "https://wisermemory.com"
+  },
+  "homepage": "https://wisermemory.com",
+  "repository": "https://github.com/wisermethod/wiser"
+}
