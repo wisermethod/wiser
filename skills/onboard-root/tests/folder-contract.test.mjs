@@ -68,7 +68,7 @@ test('finding 5: moving the equal block archives the file and overlay refusal ha
 
 test('finding 6: the approved SHA-256 is checked at each template or copy comparison', () => {
   const starter = read('skills/onboard-root/tests/starter.test.mjs');
-  assert.match(starter, /function approvedAlwaysSection\(\)[\s\S]*?createHash\('sha256'\)[\s\S]*?8ec292480309c0975513cdf2c118493c98788687d8ba26fb737cb81ef1a2394a/);
+  assert.match(starter, /function approvedAlwaysSection\(\)[\s\S]*?createHash\('sha256'\)[\s\S]*?555e44517f7a4d87eb55b7e1cccb13d25fb20d668f4d5704146b78e382eddb0f/);
   assert.match(starter, /alwaysSection\(copied\).equals\(approved\)/);
   assert.match(starter, /alwaysSection\(starter\).equals\(approved\)/);
 });

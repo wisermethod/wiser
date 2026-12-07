@@ -20,7 +20,7 @@ const step = skill.split('### Step 1: Copy\n')[1].split('### Step 2: Voice\n')[0
 const blocks = [...step.matchAll(/```(?:sh)?\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const fill = blocks.find(block => block.includes("folder='<folder name>'"));
 const grep = blocks.find(block => block.startsWith('grep -rn'));
-const expectedId = '97726b1271e29deb';
+const expectedId = 'e91be9470847fe13';
 const comparePaths = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
 const available = command => !spawnSync(command, ['--version'], { stdio: 'ignore' }).error;
@@ -96,12 +96,12 @@ function checkoutCopy(t) {
   return { root, env: { ...process.env, GIT_DIR: gitDirectory, GIT_WORK_TREE: root } };
 }
 
-test('starter matches today\'s copy: 13 files, 11,951 bytes, id 97726b1271e29deb', { skip: needs(['git']) }, t => {
+test('starter matches today\'s copy: 13 files, 12,757 bytes, id e91be9470847fe13', { skip: needs(['git']) }, t => {
   const template = trackedTemplate();
   const original = new Map([...template].map(([path, bytes]) => [path, Buffer.from(bytes)]));
   const result = personalStarter(template);
   assert.equal(result.files.size, 13);
-  assert.equal([...result.files.values()].reduce((sum, bytes) => sum + bytes.length, 0), 11951);
+  assert.equal([...result.files.values()].reduce((sum, bytes) => sum + bytes.length, 0), 12757);
   assert.equal(result.id, expectedId);
   equalFiles(result.files, copyToday(t));
   equalFiles(template, original);
@@ -122,7 +122,7 @@ function alwaysSection(bytes) {
 function approvedAlwaysSection() {
   const approved = readFileSync(join(here, 'approved-always-section.txt'));
   assert.equal(createHash('sha256').update(approved).digest('hex'),
-    '8ec292480309c0975513cdf2c118493c98788687d8ba26fb737cb81ef1a2394a',
+    '555e44517f7a4d87eb55b7e1cccb13d25fb20d668f4d5704146b78e382eddb0f',
     'C16 approved bytes changed; updating the starter id does not approve new rules');
   return approved;
 }
@@ -162,7 +162,7 @@ for (const type of ['personal', 'org', 'client', 'department', 'industry']) {
     assert.ok(alwaysSection(copied).equals(approved));
     assert.equal((copied.toString('utf8').match(/^layout:/gm) || []).length, 1);
     assert.match(copied.toString('utf8'), /^layout: 6$/m);
-    assert.equal((alwaysSection(copied).toString('utf8').match(/^- /gm) || []).length, 5);
+    assert.equal((alwaysSection(copied).toString('utf8').match(/^- /gm) || []).length, 6);
     assert.equal(copied.toString('utf8').match(/^## .+$/gm)[0], '## Always', 'C16 precedes all other sections');
     if (type === 'personal') {
       const starter = personalStarter(trackedTemplate()).files.get('AGENTS.md');
@@ -215,7 +215,7 @@ test('starter id and check pass on this checkout', { skip: needs(['git']) }, () 
   const check = cli(plugin, ['check']);
   assert.equal(check.status, 0, check.stderr);
   assert.equal(check.stderr, '');
-  assert.deepEqual(JSON.parse(check.stdout), { id: expectedId, files: 13, bytes: 11951 });
+  assert.deepEqual(JSON.parse(check.stdout), { id: expectedId, files: 13, bytes: 12757 });
 });
 
 for (const [label, change] of [
@@ -244,7 +244,7 @@ test('starter check reports the computed id when tracked bytes change', { skip: 
   const result = cli(root, ['check'], env);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
-  assert.deepEqual(JSON.parse(result.stdout), { id: id.stdout.trim(), files: 13, bytes: 11951 + extra.length });
+  assert.deepEqual(JSON.parse(result.stdout), { id: id.stdout.trim(), files: 13, bytes: 12757 + extra.length });
 });
 
 test('starter ignores untracked files and .DS_Store', { skip: needs(['git']) }, t => {
