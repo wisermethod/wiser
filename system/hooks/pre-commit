@@ -295,4 +295,19 @@ if [ -n "$delivery_paths" ] && {
   fi
   "$DELIVERY" "$ROOT" || exit 1
 fi
+
+# The Antigravity package, measured on the whole working tree, in a root that
+# ships one: its manifest's Marketplace fields and version, its connector file,
+# its rule, and the 24,000 bytes Antigravity loads of a skill. A root with no
+# .antigravity-plugin/ directory ships no such package and is not measured.
+antigravity_paths=$(printf '%s\n' "$copy_paths" | $GREP -E '^(skills/[^/]+/SKILL\.md$|rules/|\.antigravity-plugin/|mcp_config\.json$|CHANGELOG\.md$|assets/)')
+if [ -n "$antigravity_paths" ] && { [ -d "$ROOT/.antigravity-plugin" ] || printf '%s\n' "$copy_paths" | $GREP -q -E '^\.antigravity-plugin/'; }; then
+  ANTIGRAVITY=$(gate_path antigravity-package.sh)
+  if [ ! -x "$ANTIGRAVITY" ]; then
+    echo "pre-commit: $ANTIGRAVITY is missing or not executable, so the" >&2
+    echo "Antigravity package check could not run. That is a failure to measure and not a pass." >&2
+    exit 1
+  fi
+  "$ANTIGRAVITY" "$ROOT" || exit 1
+fi
 exit 0

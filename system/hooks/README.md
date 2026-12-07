@@ -109,3 +109,10 @@ From the plugin root, run the gate against the tree or its temporary fixtures.
 
     sh system/gates/delivery.sh .
     sh system/gates/delivery.sh --self-test
+
+## The Antigravity package check
+
+In a root that ships `.antigravity-plugin/`, a commit that stages a `skills/<name>/SKILL.md`, anything under `rules/`, `.antigravity-plugin/` or `assets/`, `mcp_config.json` or `CHANGELOG.md` runs `system/gates/antigravity-package.sh` over the whole working tree. It refuses a manifest without the fields Antigravity's Marketplace asks for, a manifest version that is not the newest release `CHANGELOG.md` names, a missing connector file or rule, and a rule or a SKILL.md over 24,000 bytes, which is all Antigravity loads of one. A release that adds its `CHANGELOG.md` entry raises the manifest's `version` in the same commit.
+
+    sh system/gates/antigravity-package.sh .
+    sh system/gates/antigravity-package.sh --self-test
