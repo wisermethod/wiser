@@ -4,6 +4,12 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.07, December 7, 2026
+
+- Every skill now has one name, lowercase with hyphens, and its folder carries the same name: `skills/Onboard Root/` is `skills/onboard-root/`, and the skill your app lists as `Onboard-Root` is listed as `onboard-root`. All 58 skills are renamed this way. What each skill does is unchanged, and asking in plain words works as before. On the Wiser endpoint the old names and paths keep working until March 31, 2027. Experts and tools keep their names. (8667fc43, d55ec7ec, f900983f, 17c04caf)
+- Update root finds the old skill paths written in your folder's own files and proposes the new path for each. It changes nothing until you approve the list, and it reports, without rewriting, the ones in your about, voice and design files, in files another skill keeps, and in your folder's onboarding line. (30eda6ce, 23ae9c68)
+- Wiser carries a plugin package for Google Antigravity beside the one for Claude: its manifest, its connector file and one always-on rule. Antigravity loads at most 24,000 bytes of a skill, so the 17 skills longer than that now keep their detail in reference files each skill names at the step that uses it, word for word. (24827275, 4c1b599c, fd2b2d90, 0369c053, f18a2bed, 82e4ba88, cc9bb38e, 5d6f1329)
+
 ## v2026.12.06, December 6, 2026
 
 - Wiser now runs connector actions through three tools in place of one: one for reading, one for adding or sending, one for changing or removing. Every connector still does everything it did. Your app can now tell what kind of action is coming before it asks you, and every tool has a title. Your connections, approvals and saved preferences are unchanged. (7c1e3746, b7b52378, cdcefd6e, 9f0b7118)
