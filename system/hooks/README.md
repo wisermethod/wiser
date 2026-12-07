@@ -116,3 +116,9 @@ In a root that ships `.antigravity-plugin/`, a commit that stages a `skills/<nam
 
     sh system/gates/antigravity-package.sh .
     sh system/gates/antigravity-package.sh --self-test
+
+## Skill rename table
+
+`system/skill-renames.tsv` is generated and never hand-edited.
+Exclude it from the skill-folder rename tool so the `old` column keeps
+the original names.
