@@ -159,7 +159,13 @@ require_matching_index() {
     # spelling still resolves, to the renamed file, which is measured under
     # its own path. The caller may run git with literal pathspecs, which this
     # one lookup must not inherit.
-    if [ -z "$index_blob" ] && [ -n "$(GIT_LITERAL_PATHSPECS=0 git ls-files --cached -- ":(icase,literal)$f" | head -n 1)" ]; then continue; fi
+    # Only where the disk file under the old spelling is, byte for byte,
+    # the staged file under the new one: anything else is a deletion still
+    # on disk and is refused below.
+    if [ -z "$index_blob" ] && [ -f "$ROOT/$f" ] && [ ! -L "$ROOT/$f" ]; then
+      twin=$(GIT_LITERAL_PATHSPECS=0 git ls-files --cached -- ":(icase,literal)$f" | head -n 1)
+      if [ -n "$twin" ] && [ "$(git rev-parse --verify ":$twin" 2>/dev/null)" = "$(git hash-object --no-filters -- "$ROOT/$f")" ]; then continue; fi
+    fi
     disk_blob=
     if [ -f "$ROOT/$f" ] && [ ! -L "$ROOT/$f" ]; then
       disk_blob=$(git hash-object --no-filters -- "$ROOT/$f") || return 1

@@ -83,17 +83,17 @@ Every action declares its `kind`. A `read` changes nothing and costs nothing. A 
 
 ## Placement
 
-`skills/<Name>/SKILL.md`, `experts/<Name>/EXPERT.md`, `tools/<Name>/TOOL.md`.
+`skills/<name>/SKILL.md`, `experts/<Name>/EXPERT.md`, `tools/<Name>/TOOL.md`.
 
 - Those three directories are flat. Category is frontmatter metadata, never a folder tier: a primitive is identified by its declaration, not by where it sits.
 
 ## Names
 
-A primitive's name is unique within its root, across all three types, compared case-insensitively: `Draft` and `draft` are one name, and no tool may take a skill's name. A name is how a user and a router reach a primitive, and one name with two answers is a routing failure.
+A primitive's name is unique within its root, across all three types, compared case-insensitively: `Draft` and `draft` are one name, and no tool may take a skill's name. A name is how a router reaches a primitive, and the words a user says are matched to it; one name with two answers is a routing failure.
 
 A skill's name is one to 64 characters of lowercase ASCII letters, digits and single hyphens. A hyphen may not lead, trail or follow another hyphen. The frontmatter `name:` equals the skill's directory name exactly. Experts and tools keep their existing naming under `conventions.md` Names.
 
-In prose, write the skill's readable title, with a space for each hyphen and each word capitalised as in its title. A skill named `content-author` is written “Content Author”. A path, a `name:` value, an index cell, an `Owns:` line and any other form a machine reads use the name itself.
+In prose, write the skill's readable title, which is the level-1 heading of its `SKILL.md`. A skill named `content-author` is written “Content Author”; the title is read from the heading and never derived from the name, since `3d-scene` is “3D Scene” and `seo-assets` is “SEO Assets”. A path, a `name:` value, an index cell, an `Owns:` line and any other form a machine reads use the name itself.
 
 ## Frontmatter
 

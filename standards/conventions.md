@@ -42,6 +42,8 @@ Every file and directory name must survive case-insensitive filesystems and driv
 
 A name that already violates these rules: report it; do not rename on sight, names have consumers.
 
+A skill's directory takes the narrower rule in `primitives.md` Names.
+
 ## Working Files
 
 Intermediate outputs (drafts, scratch analysis, generated data, logs) go to the active work directory in the owning root; the root's AGENTS.md declares which directories those are, and Root Layout below governs where a file sits inside one. Quick captures with no home yet go to that root's `inbox/`.

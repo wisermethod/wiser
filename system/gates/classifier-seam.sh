@@ -503,6 +503,15 @@ size_of() {
     commit)   G cat-file -s "$HEADC:$1" ;;
   esac
 }
+# same_name_respelled <old path> <new path>: the two directory names are one
+# name once letter case is folded and each run of spaces or hyphens is one hyphen.
+same_name_respelled() {
+  local a b
+  a=${1#*/}; a=${a%/*}; b=${2#*/}; b=${b%/*}
+  a=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
+  b=$(printf '%s' "$b" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
+  [ "$a" = "$b" ]
+}
 skill_name_matches() {
   "$AWK" -v folder="$1" '
     { sub(/\r$/, "") }
@@ -512,7 +521,7 @@ skill_name_matches() {
       n++
       sub(/^name[ \t]*:[ \t]+/, "")
       sub(/[ \t]+$/, "")
-      if ($0 ~ /^"[^"]+"$/) $0 = substr($0, 2, length($0) - 2)
+      if ($0 ~ /^"[^"]+"$/ || $0 ~ /^'"'"'[^'"'"']+'"'"'$/) $0 = substr($0, 2, length($0) - 2)
       matches = ("x" $0 == "x" folder)
     }
     END { exit !(closed && n == 1 && matches) }
@@ -579,6 +588,11 @@ for i in "${!SRC[@]}"; do
       missing)   VIOL+=("$p: added since base and its Context carries no \`Classifier seam:\` line") ;;
       nocontext) VIOL+=("$p: added since base and has no \`## Context\` section to carry the declaration") ;;
     esac
+  elif [ "$old" != "$p" ] && ! same_name_respelled "$old" "$p" && { [ "$form" = missing ] || [ "$form" = nocontext ]; }; then
+    # Git pairs a new file with a deleted one at half their lines alike. Only
+    # a folder whose name is the old one respelled carries the old file's
+    # standing; any other pairing is a new primitive and declares its seam.
+    VIOL+=("$p: paired by git with $old, whose name it does not respell, so it is read as added, and its Context carries no \`Classifier seam:\` line")
   elif [ "$form" = missing ] || [ "$form" = nocontext ]; then
     G show "$BASEC:$old" > "$W/base.file" || die "could not read $old from base $BASEC"
     previous=$(check_text "$kind" < "$W/base.file") || die "the checker failed on $old at base"
