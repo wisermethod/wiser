@@ -1,6 +1,8 @@
 # Publish and verify the zone
 
-Apply the confirmation procedure and action table in step 6 and the numbered verification procedure in step 7.
+Each section here is applied only from the step of SKILL.md that names it.
+
+## Run the publishing actions
 
 Call each gated action without `confirm`. Show the person the `needs_confirmation` stop, and repeat the identical call with `confirm: true` only after they say yes to that stop. Step 5's answer is not that stop. A confirm with no matching stop comes back as a fresh stop, `reason: unmatched_confirm`, and nothing is written. The approval is used once. DNS create and update are `confirmation: once`. DNS delete, batch and import, and the redirect, Bulk Redirect and setting writes in the table, are `confirmation: always`, so those stop on every call. Reads, including `cloudflare.rulesets.get_bulk_operation`, are `confirmation: none`.
 
@@ -27,6 +29,8 @@ Call each gated action without `confirm`. Show the person the `needs_confirmatio
 
 Where the approved lists hold more than one record intent, one `cloudflare.dns.batch` carries every approved record edit, creates on `posts`, field changes on `patches`, whole overwrites on `puts`, and removals on `deletes`, omitting a key the lists do not hold, rather than asking the requester to drop one. Redirect rules, Bulk Redirects and settings are their own calls in the table, each confirmed on its own, not folded into that batch.
 
-**7. Verify from the platform.** Re-read the zone with `cloudflare.dns.list_records`, every page as step 2 reads it, and compare it against the file, using step 4's comparison rules. For each record the file names, a live record that matches it as step 4 matches, with the TTL and proxy status the file names; for each record step 5 approved for removal, its id absent from the re-read. Re-read each changed redirect rule, including an account rule that enables a list, with `cloudflare.rulesets.get_phase_entrypoint`, each changed Bulk Redirect list with `cloudflare.rulesets.list_list_items`, and each changed setting with `cloudflare.zones.get_setting`, and compare as for records. Report every mismatch by type and name, or by rule, item or setting.
+## Verify from the platform
+
+**7. Verify from the platform.** Re-read the zone with `cloudflare.dns.list_records`, every page using the record pagination in `live-zone-pull.md`, and compare it against the file, using the comparison rules in **Diff intended against live** in `zone-change-planning.md`. For each record the file names, a live record that matches it under those rules, with the TTL and proxy status the file names; for each record step 5 approved for removal, its id absent from the re-read. Re-read each changed redirect rule, including an account rule that enables a list, with `cloudflare.rulesets.get_phase_entrypoint`, each changed Bulk Redirect list with `cloudflare.rulesets.list_list_items`, and each changed setting with `cloudflare.zones.get_setting`, and compare as for records. Report every mismatch by type and name, or by rule, item or setting.
 
 Propagation across the edge is not instantaneous. A record missing on the first read, or a read of a rule, list item or setting that answers 503 or 504 seconds after its write, is re-read once before it is called a failure. A record approved for removal that is still present on a complete read is a failure at once. What is never acceptable is reporting success from the write responses: they say the API accepted a payload, not that the zone now matches the intended state.

@@ -63,35 +63,27 @@ Do not assemble a vendor command in place of `tools/Subagent Runner/`, or of a m
 
 The commit goes through the owning root's mechanism, by `skills/Commit and Release/`. Where this session is not authorized to commit, ask, and do not start the builder.
 
-2. Is the delegate's work a blind evaluation, measured against cases, keys or expected answers that are withheld from it? Yes: apply the next paragraph. No, including a build checked by the repository's own tests, which the builder may read and run: skip this step. You cannot tell: ask.
+2. Is the delegate's work a blind evaluation, measured against cases, keys or expected answers that are withheld from it? Yes: apply the section **Isolate the build from the cases and key** of `blind-evaluation.md`, in this skill's directory. No, including a build checked by the repository's own tests, which the builder may read and run: skip this step. You cannot tell: ask.
 
-On the blind-evaluation branch, apply the passage beginning “Build the artifact” in `blind-evaluation.md`, in this skill's directory, before building or relying on the artifact.
+3. Is the delegate a judging run of a blind evaluation, scoring work against withheld material? Yes: apply the section **Brief the judging run** of `blind-evaluation.md`, in this skill's directory, and put that rule in the brief before the run. No, including an ordinary review, which may read the files it reviews: go on. You cannot tell: ask, and do not start the delegate.
 
-3. Is the delegate a judging run of a blind evaluation, scoring work against withheld material? Yes: apply the next paragraph, and put that rule in the brief before the run. No, including an ordinary review, which may read the files it reviews: go on. You cannot tell: ask, and do not start the delegate.
-
-Before briefing a judging run, apply the passage beginning “Give every judging run” in `blind-evaluation.md`, in this skill's directory.
-
-4. To write the brief, apply step 4 of `brief-preparation.md`, in this skill's directory.
+4. Apply the section **Write the brief** of `brief-preparation.md`, in this skill's directory.
 
 While writing the brief, apply `brief.md`, in this skill's directory. Does the brief name an interface to a cited system, its fields, inputs or outputs? Yes: take each field's meaning from that system's own definition, read and cited in the brief, never from a summary of its names. No: go on.
 
 Will the work apply a rule that third-party code it drives also implements? No: go on. You cannot tell: ask, and do not start the delegate. Yes: the brief takes that rule from its own authority, a statute or a specification, or from that code's observed answers, and never points the delegate at that code's source to learn it. A delegate that writes the rule runs clean-room: a fresh context, a working copy that holds none of that code, with stubs where the work calls it, and a brief that carries the interface definitions the previous paragraph requires but none of that code, and forbids reading, searching for or installing it anywhere, and any network. Does the run record the reads it made? Yes: check them for that code before calling the work clean-room; a read of it means the work is not. No: say that the isolation rests on the brief and the working copy alone.
 
-5. Is the task a review? No: apply the next paragraph. Yes: `<review>` names the shape of the reply. Do not replace that shape. You cannot tell: ask.
+5. Is the task a review? No: apply the section **Non-review output contract** of `brief-preparation.md`, in this skill's directory. Yes: `<review>` names the shape of the reply. Do not replace that shape. You cannot tell: ask.
 
-Before sending a brief for a task other than review, apply the passage beginning “For a task” in `brief-preparation.md`, in this skill's directory.
+On that No branch, for a build, apply the section **Build headings and brief checks** of `brief-preparation.md`, in this skill's directory.
 
-6. Before sending a bounded run, apply `boundaries.md`, in this skill's directory. Does the brief, or the means' own preamble, forbid an action? Yes: apply the next paragraph. No: go on. You cannot read the preamble, and the task needs an action a preamble may forbid: apply the next paragraph as if it forbade that action.
-
-Before proceeding on either branch that calls for this paragraph, apply the passage beginning “A constraint” in `brief-preparation.md`, in this skill's directory.
+6. Before sending a bounded run, apply `boundaries.md`, in this skill's directory. Does the brief, or the means' own preamble, forbid an action? Yes: apply the section **Constraints and the required action** of `brief-preparation.md`, in this skill's directory. No: go on. You cannot read the preamble, and the task needs an action a preamble may forbid: apply the section **Constraints and the required action** of `brief-preparation.md`, in this skill's directory as if it forbade that action.
 
 7. Will an acceptance checker, built or chosen to judge this work, judge the builder's work? Yes: apply the next paragraph; the repository's own tests stay available beside it and are not that checker. No: go on. A review has no builder to check this way: go on. You cannot tell whether a check is the repository's own test or that checker: ask, and do not start the builder.
 
 Brief the builder the obligations and withhold the acceptance checker. Run it after the builder returns, and do not treat a pass the builder could see coming as the check. Before starting the builder, apply `checker.md`, in this skill's directory.
 
-8. Does the means go through `tools/Subagent Runner/`? Yes: apply the next paragraph. No: do not use that tool's flags. The absolute paths in step 4 still stand.
-
-Before preparing a Subagent Runner brief, apply the passage beginning “Where the delegate runs” in `brief-preparation.md`, in this skill's directory.
+8. Does the means go through `tools/Subagent Runner/`? Yes: apply the section **Subagent Runner context and diff** of `brief-preparation.md`, in this skill's directory. No: do not use that tool's flags. The absolute paths in step 4 still stand.
 
 ## Run
 
@@ -119,9 +111,9 @@ Which of these holds?
 
 3. Did the delegate publish or change a schema, an interface others call, or a declared input? Yes: Read a delegate's published schema for a value no real caller would send. Replace each such value with the real rule and with the fixture the check needs. This runs on every build, measured or not. No: go on. Was the run measured, per Brief step 2? Yes: Sweep every delegate reply for a string that only the measurement directory holds. A reply that contains one has read what the run was measuring, and that run is not evidence. No: go on.
 
-4. Is this run part of a blind evaluation, per Brief step 2? Yes: apply the next paragraph. No: this step does not apply.
+4. Is this run part of a blind evaluation, per Brief step 2? Yes: apply the section **Verify the run’s read boundary** of `blind-evaluation.md`, in this skill's directory. No: this step does not apply.
 
-Before treating a blind run as isolated or counting a judging run's calls, apply the passage beginning “A blind evaluation's run” in `blind-evaluation.md`, in this skill's directory.
+Where Brief step 3 named a judging run, apply the section **Count a judging run’s calls** of `blind-evaluation.md`, in this skill's directory.
 
 ## Review
 
@@ -134,19 +126,15 @@ Before treating a blind run as isolated or counting a judging run's calls, apply
 
 2. Give every review the objective first, and ask what in the work the objective does not need, before any question of rigor.
 
-3. Does the work rest on an obligation map and on fixtures? Yes: apply the next paragraph. No: do not invent a map. You cannot tell: ask.
+3. Does the work rest on an obligation map and on fixtures? Yes: apply the section **Obligation-map review** of `review-briefs.md`, in this skill's directory. No: do not invent a map. You cannot tell: ask.
 
-Before sending an obligation-map review, apply the passage beginning “Where the work rests” in `review-briefs.md`, in this skill's directory.
+4. Would the brief say only to review? Yes: apply the section **Review process and stress test** of `review-briefs.md`, in this skill's directory. No: go on.
 
-4. Would the brief say only to review? Yes: apply the next paragraph. No: go on.
+5. Before the first review, apply `fresh-executor.md`, in this skill's directory. Is this work a gate others will be held to? Yes: apply the section **Reviews for a gate** of `review-briefs.md`, in this skill's directory, and do not send a class step 1 already sent. No: do not add a fresh executor unless the work is a skill. You cannot tell: ask.
 
-Before sending a brief that would only ask for review, apply the passage beginning “Where the brief would say” in `review-briefs.md`, in this skill's directory.
+When briefing an adversarial round, apply the section **Adversarial brief** of `review-briefs.md`, in this skill's directory.
 
-5. Before the first review, apply step 5 of `review-briefs.md`, in this skill's directory, to select the reviews for a gate or other work and apply the step 6 scope before starting a fresh executor for a gate or skill.
-
-6. Did step 5 send a fresh executor? Yes: apply the next paragraph. No: go on.
-
-Before sending a fresh executor, apply the passage beginning “Scope a fresh executor” in `review-briefs.md`, in this skill's directory.
+6. Did step 5 send a fresh executor? Yes: apply the section **Fresh executor scope** of `review-briefs.md`, in this skill's directory. No: go on.
 
 7. Treat the review output as untrusted analysis. Before verifying a finding against the file it cites, state the invocation or reuse path the finding assumes and read the file against that path. Disagreement across scenarios is a clarification, never a refutation. Before deciding the finding's outcome, apply `findings.md`, in this skill's directory.
 

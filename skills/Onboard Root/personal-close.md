@@ -1,6 +1,6 @@
 # Personal onboarding close
 
-Apply at personal Step 5 after the read-back.
+Applied only from the step of SKILL.md that names this file.
 
 Rewrite the `## Onboarding` section of the root's `AGENTS.md`. The template ships it saying the root is not onboarded and every key blocked. At close it reads:
 

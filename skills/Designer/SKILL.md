@@ -78,9 +78,7 @@ State five things:
 - **Color mood and typographic voice.** Warm or cool, saturated or muted, light or dark; geometric or humanist, sharp or rounded, condensed or wide. This is direction for the Phase 3 skills to work from, not values decided here.
 - **Signature.** The single element this design will be remembered by, and the one place boldness is spent, with everything around it quiet and disciplined. Take one real aesthetic risk the brief can justify; where it justifies none, still name one signature, say the brief did not justify it, and confirm it with the direction. A design with no memorable anchor reads as templated, so declining the risk is itself a risk.
 
-When the direction must be read back from shipped work, apply the Brand extraction section of `artifact-methods.md`, in this skill's directory, before the transfer check.
-
-Where the direction already exists in work that shipped but was never written down, a live site or a codebase, read it back first (Reference: Brand extraction), naming the register it shipped in. Apply Creative Director's Context Registers transfer check before treating it as this direction and Phase 3's existing tokens. State the direction before proceeding, and confirm before proceeding where the request was ambiguous or names no direction, or where it contradicts the extraction.
+Where the direction already exists in work that shipped but was never written down, a live site or a codebase, read it back first by applying the section **Brand extraction** of `artifact-methods.md`, in this skill’s directory, naming the register it shipped in. Apply Creative Director's Context Registers transfer check before treating it as this direction and Phase 3's existing tokens. State the direction before proceeding, and confirm before proceeding where the request was ambiguous or names no direction, or where it contradicts the extraction.
 
 ### 3. Foundation
 
@@ -98,9 +96,9 @@ Where the deliverable is a single component or one page rather than a system, th
 
 ### 4. Compose
 
-When composing a wireframe or style guide or extracting an existing system, apply the matching section in `artifact-methods.md`, in this skill's directory, before producing the artifact.
-
 The brand row below is Context's direct route. For every other deliverable, build the artifact on Phase 3's foundations, routed by what is being made. Each of those handoffs carries the same three things, in whatever input wrappers the receiving skill declares: Phase 1's brief, Phase 2's direction and register, and Phase 3's tokens. A receiver that declares no token wrapper takes the tokens inside `<source_material>`, stated as the foundations to build on, so no receiving skill regenerates values Phase 3 already produced.
+
+During composition, apply the section **Intentional Choice Check** of `validation-checks.md`, in this skill's directory. During composition, apply the section **Distinctiveness Check** of `validation-checks.md`, in this skill's directory.
 
 | Deliverable | Produced by |
 |-------------|-------------|
@@ -111,11 +109,13 @@ The brand row below is Context's direct route. For every other deliverable, buil
 | A still picture that explains or illustrates: an illustration, an infographic, a spot illustration or a diagram drawn as a picture | `skills/Illustrator/` |
 | A brand built or rebuilt from the person's own answers, ending in the root's `design.md` | `skills/Build Brand/` directly, without running Phase 3 first or choosing foundations here |
 | A design system or token set | `skills/Design System/` |
-| A structural wireframe | This skill (Reference: Wireframes) |
-| A style guide documenting a system | This skill (Reference: Style guides) |
-| A system extracted from existing work | This skill (Reference: Brand extraction), feeding `skills/Design System/` |
+| A structural wireframe | This skill (apply the section **Wireframes** of `artifact-methods.md`, in this skill's directory) |
+| A style guide documenting a system | This skill (apply the section **Style guides** of `artifact-methods.md`, in this skill's directory) |
+| A system extracted from existing work | This skill (apply the section **Brand extraction** of `artifact-methods.md`, in this skill's directory), feeding `skills/Design System/` |
 
 Two things this root does not compose, each said plainly rather than approximated. A brand mark or logo is out of this skill's scope (Context): asked for one, the session makes it with the host's own ability, as the constitution says of a gap, and says once that no Wiser primitive covers it; it is the session's work and no skill's, and it becomes the bound design's mark only on the person's word. An application screen, a dashboard, a settings view, an admin panel, is composed by no skill here: `skills/Component Design/` produces the parts and declines the page, and `skills/Marketing Page Design/` declines anything that is not a persuasion page. Say so, deliver what this root does produce, the brief, the direction, the foundations, a wireframe of the screen, and each component through `skills/Component Design/`, and name the assembly as the part that was not composed.
+
+For the wireframe of that screen, apply the section **Wireframes** of `artifact-methods.md`, in this skill's directory.
 
 What ships from this phase is code that renders in a browser. Where the user needs a static image instead, produce it rather than handing over the steps: `tools/render/` `html` for an HTML artifact, `tools/render/` `svg` for an SVG, `tools/render/` `url` for a page already live at an address.
 
@@ -123,7 +123,9 @@ What ships from this phase is code that renders in a browser. Where the user nee
 
 Three checks the producer runs, then one review, then delivery. The first two run during composition and not only at the end: a default caught while composing costs a line, and the same default caught at the end costs the section.
 
-Apply the Intentional Choice Check, the Distinctiveness Check and the Accessibility pass in `validation-checks.md`, in this skill's directory, before review, with the first two checks running during composition.
+- Apply the section **Intentional Choice Check** of `validation-checks.md`, in this skill's directory.
+- Apply the section **Distinctiveness Check** of `validation-checks.md`, in this skill's directory.
+- **Accessibility pass** (apply the section **Accessibility pass** of `validation-checks.md`, in this skill's directory).
 
 Then the review, by surface (ship-gate routing):
 
@@ -134,7 +136,7 @@ Then the review, by surface (ship-gate routing):
 | Taxonomy, direction, and Context Registers | `experts/Creative Director/` owns those in its direction mode; the same expert's verdict mode is the UI ship gate |
 | A single component composed only through `skills/Component Design/` | No expert ship gate unless the caller requests one; mid-work consult to Creative Director for density or type judgment stays optional |
 
-Is the artifact a page the owner will decide from? Yes: before showing it, apply the page-decision gate in `experts/Creative Director/EXPERT.md` `## Context`, requesting `## Verdict: the Review`. No: use the pre-ship gate above. Hand a UI or page artifact to `experts/Creative Director/` for that verdict, with Phase 1's brief plus Phase 2's direction and register as its `<brief>`, so any axis a deliberate choice already fixed is judged as fixed, and work the findings before delivering; a finding that reorders or replaces a region so another element's place would no longer exist as composed sends the affected work back through Phase 4 and re-runs this phase, and any other finding is worked in place. Where a Phase 4 skill already ran its own pre-ship design review, work those findings first so the expert judges a revised artifact rather than a draft, and never run the same review twice. Where the expert is absent from the workspace, say the review degraded and stand on the three checks above.
+Is the artifact a page the owner will decide from? Yes: before showing it, apply the page-decision gate in `experts/Creative Director/EXPERT.md` `## Context`, requesting `## Verdict: the Review`. No: use the pre-ship gate above. Hand a UI or page artifact to `experts/Creative Director/` for that verdict, with Phase 1's brief plus Phase 2's direction and register as its `<brief>`, so any axis a deliberate choice already fixed is judged as fixed, and work the findings before delivering; a finding that reorders or replaces a region so another element's place would no longer exist as composed sends the affected work back through Phase 4 and re-runs this phase, and any other finding is worked in place. Where a Phase 4 skill already ran its own pre-ship design review, work those findings first so the expert judges a revised artifact rather than a draft, and never run the same review twice. Where the expert is absent from the workspace, say the review degraded and stand on the Intentional Choice Check, Distinctiveness Check and Accessibility pass in Phase 5 of `SKILL.md`.
 
 Delivery states, beside the artifact: which phases ran and which were already settled, which skill produced each foundation and each composed piece, and anything Phase 4 named as unproduced.
 
@@ -142,8 +144,13 @@ Delivery states, beside the artifact: which phases ran and which were already se
 
 Methods for the artifacts this skill produces itself.
 
-Apply the Wireframes, Style guides or Brand extraction section of `artifact-methods.md`, in this skill's directory, when the phase routes to that method.
-For the Accessibility pass, apply `validation-checks.md`, in this skill's directory.
+Apply the section **Wireframes** of `artifact-methods.md`, in this skill's directory.
+
+Apply the section **Style guides** of `artifact-methods.md`, in this skill's directory.
+
+Apply the section **Brand extraction** of `artifact-methods.md`, in this skill's directory.
+
+Apply the section **Accessibility pass** of `validation-checks.md`, in this skill's directory.
 
 ## Pitfalls
 

@@ -59,7 +59,7 @@ The constraints under each, where losing one costs something on a live site:
 
 **Redirect map.** Permanent unless the requester names a reason for a temporary one. The old address is the exact path served, and the target is the one live page that covers what the old address covered: a blanket redirect to the homepage turns every inbound link into nothing. Chains are collapsed to their endpoint and loops are named. An address with no equivalent is listed with none and said to have none.
 
-**Content brief.** Settle the intent before writing the brief; one written over an ambiguous query produces a page that satisfies neither reading. Format and length are calibrated from the pages actually ranking for the query, read through the SERP row in Evidence, never from a word-count rule; only where that route is missing in this harness, as the ledger in `experts/Webmaster/seo-readings.md` says, and never where the route is unconnected, whose next step is the connection turn, or where a stated spend limit or a declined gateway stop ruled it out, is the reading taken by hand, and it carries `Estimated: manual review`. Separate what every ranking page covers from what none of them does, since the second is the only reason the new page wins.
+**Content brief.** Settle the intent before writing the brief; one written over an ambiguous query produces a page that satisfies neither reading. Format and length are calibrated from the pages actually ranking for the query, read through the “SERP for a brief's query” row of `evidence-readings.md`, in this skill’s directory, never from a word-count rule; only where that route is missing in this harness, as the ledger in `experts/Webmaster/seo-readings.md` says, and never where the route is unconnected, whose next step is the connection turn, or where a stated spend limit or a declined gateway stop ruled it out, is the reading taken by hand, and it carries `Estimated: manual review`. Separate what every ranking page covers from what none of them does, since the second is the only reason the new page wins.
 
 **Competitive documents.** The change list between two snapshots is computed by `tools/sitemap/` `diff` and never read off sitemap markup by eye, at any size: where the tool is present it is always used, and where it is absent the change list is not produced by eye instead: say the comparison cannot run and what it would have shown. A change list that arrives already made, from a source that had no such tool, is evidence rather than production and carries `Estimated: manual review`. Gaps are classified and reported; which to pursue, and in what order, arrives as a finding. A roadmap schedules an order it was given and never creates one.
 
@@ -69,7 +69,7 @@ The constraints under each, where losing one costs something on a live site:
 
 ## Evidence
 
-When pulling and filing evidence in Step 2, apply `evidence-readings.md`, in this skill's directory, for the reading routes and hand-offs.
+When pulling and filing evidence in Step 2, apply `evidence-readings.md`, in this skill's directory.
 
 ## Steps
 
@@ -87,7 +87,7 @@ Then settle three things before any evidence is pulled, because each decides wha
 
 ### Step 2: Pull the evidence once
 
-Take each reading from its row in Evidence, into files in the owning root's work directory, and take it once: every tool there reads from a file, so one pull serves every artifact in the run and a second pull spends quota to produce a number that might not match the first.
+Take each reading from its row in `evidence-readings.md`, in this skill’s directory, into files in the owning root's work directory, and take it once: every tool there reads from a file, so one pull serves every artifact in the run and a second pull spends quota to produce a number that might not match the first.
 
 Under the constitution's Behavioral Core, `needs_connect` stops the affected reading; `skills/Connect Account/` is the next human turn for that grant. This run degrades: label the missing reading per `standards/conventions.md` and continue with the available evidence. Availability is what a call actually returns; it is never inferred from a credential file, which is never opened.
 

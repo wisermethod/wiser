@@ -1,6 +1,6 @@
 # Quote check command
 
-Apply this reference at Quote check after saving the direct copy and proposed quotes.
+Applied only from the step of SKILL.md that names this file.
 
 ```sh
 python3 - direct.html quotes.json <<'PY'

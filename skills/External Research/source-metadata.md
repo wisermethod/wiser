@@ -1,6 +1,6 @@
 # Source metadata
 
-Apply this reference at Gather step 4 to tag and screen sources.
+Applied only from the step of SKILL.md that names this file.
 
 Source metadata, structural throughout, read from observable signals and not from domain expertise:
 

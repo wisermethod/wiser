@@ -88,7 +88,7 @@ Is the topic too unclear to name a field?
 
 A general run skips this step and skips step 4.
 
-Before mapping the field in step 3, apply the Deep Research handoff in `research-handoffs.md`, in this skill's directory.
+Apply the section **Deep Research handoff** of `research-handoffs.md`, in this skill's directory.
 
 What did Deep Research return?
 
@@ -113,7 +113,7 @@ Is there a field at that distance that serves the purpose?
 - Yes: name it.
 - No field known to serve it: leave that distance empty, and say so. Do not invent a field to fill it.
 
-Before researching a bottleneck's fields, apply the Standard-depth External Research handoff in `research-handoffs.md`, in this skill's directory.
+Apply the section **Standard-depth External Research handoff** of `research-handoffs.md`, in this skill's directory.
 
 What did a bottleneck's run return for each of its fields?
 
@@ -126,7 +126,7 @@ This is the one stop in a deep run. Show the member the map and the neighbour fi
 
 What did the member do with the fields?
 
-- The member changes them: a removed field is dropped, and what was found for it is not used to generate. Run `skills/External Research/` once for the added fields, with the same handoff as step 4, one query per added field, at Standard depth. Then continue.
+- The member changes them: a removed field is dropped, and what was found for it is not used to generate. Run `skills/External Research/` once for the added fields, with the handoff shape in the section **Standard-depth External Research handoff** of `research-handoffs.md`, in this skill’s directory, one query per added field, at Standard depth. Then continue.
 - The member keeps them: continue.
 - No answer yet: wait. Generate nothing.
 
@@ -134,7 +134,7 @@ What did the member do with the fields?
 
 A deep run does not take this look. The map is its research.
 
-Before taking the general run's look, apply the Quick-depth External Research handoff in `research-handoffs.md`, in this skill's directory.
+Apply the section **Quick-depth External Research handoff** of `research-handoffs.md`, in this skill's directory.
 
 What did the look return?
 
@@ -143,7 +143,7 @@ What did the look return?
 
 ### 5. Generate through separate operators
 
-Before generating candidates, apply the passage beginning “Five operators” in `research-handoffs.md`, in this skill's directory, to assemble the pack and assign the operators.
+Apply the section **Candidate pack and operators** of `research-handoffs.md`, in this skill's directory.
 
 Where no neighbour field, named in step 4 or added at the stop, returned anything, operator a says so and produces no candidates; the other four still run. A general run applies the same five to what its one look and the model already know. It does not search again in this step. Operator a, on a general run, transfers a mechanism the look returned, or one the model already knows, from a field other than the topic.
 
@@ -168,21 +168,23 @@ Then, among the candidates kept: do these two have the same purpose and the same
 
 ### 6. Check, deep run only
 
-A general run skips this step. It does not call `skills/Prior Art Check/`. Every general-run card carries the not-checked sentence in the card template, and no prior-work label.
+For the not-checked wording in this step, apply the section **Idea card template** of `idea-delivery.md`, in this skill's directory.
+
+A general run skips this step. It does not call `skills/Prior Art Check/`. Every general-run card carries the not-checked sentence in the section **Idea card template** of `idea-delivery.md`, and no prior-work label.
 
 Do the member's constraints confine the run to the material they supplied, or forbid searching the web?
 
-- Yes: run no Prior Art Check, since it searches the web. Deliver every idea as not checked, with the constraint as the reason, in the words the card template gives for that case.
+- Yes: run no Prior Art Check, since it searches the web. Deliver every idea as not checked, with the constraint as the reason, in the words that the section **Idea card template** of `idea-delivery.md` gives for that case.
 - No: go on.
 
-For each surviving idea the cap allows you to check, apply the Prior Art Check handoff in `research-handoffs.md`, in this skill's directory.
+Apply the section **Prior Art Check handoff** of `research-handoffs.md`, in this skill's directory.
 
 At most 10 Prior Art Check runs in one deep run, re-checks included. Take surviving ideas across the operators in turn, so each operator's ideas reach the check: the first surviving idea of a, then of b, c, d and e, then the second of each, and so on. An idea the merge kept under two operators takes the turn of the first of them.
 
 Does the next run stay inside the cap of 10?
 
 - Yes: run it.
-- No: do not run it. Each idea not reached is delivered as not checked, with the cap as the reason, in the words the card template gives for that case. Do not drop it silently, and do not give it a label.
+- No: do not run it. Each idea not reached is delivered as not checked, with the cap as the reason, in the words that the section **Idea card template** of `idea-delivery.md` gives for that case. Do not drop it silently, and do not give it a label.
 
 What did the returned label start with? Copy the label and the bounds exactly as returned. Do not soften either.
 
@@ -201,7 +203,7 @@ Do not call an idea novel or new except through its Prior Art Check label.
 
 ### 7. Rank as triage
 
-Write every idea that is still in the set, including an idea delivered as not checked, into the same plain card first. The card is the template in step 8. The fields and their order are the same for every idea. No idea is ranked by how well it is written.
+Write every idea that is still in the set, including an idea delivered as not checked, into the same plain card first. For the card, apply the section **Idea card template** of `idea-delivery.md`, in this skill's directory. The fields and their order are the same for every idea. No idea is ranked by how well it is written.
 
 Which criterion fits the idea's type?
 
@@ -225,7 +227,11 @@ Present the ranking as a first sort the member finishes. Let the member pick. Do
 
 Deliver in the response. A file is written only when the member asks for one, and then it goes to the owning root's work directory per `standards/conventions.md`.
 
-Before choosing the next step, apply the delivery requirements beginning “The cards, in ranked order” in `idea-delivery.md`, in this skill's directory.
+Apply the section **Delivery contents** of `idea-delivery.md`, in this skill's directory.
+
+Apply the section **Prior-work gaps** of `idea-delivery.md`, in this skill's directory.
+
+Apply the section **Dates and sourcing** of `idea-delivery.md`, in this skill's directory.
 
 Which next step fits? Name each that fits, by path.
 
@@ -233,7 +239,9 @@ Which next step fits? Name each that fits, by path.
 - The member picks an idea: `experts/Problem Solver/`.
 - The idea was not checked: `skills/Prior Art Check/`. Where this run was general, also name a deep run of this skill.
 
-When writing cards in step 7 and assembling the delivery in step 8, apply the templates beginning “The card, one per idea” in `idea-delivery.md`, in this skill's directory.
+For the cards, apply the section **Idea card template** of `idea-delivery.md`, in this skill's directory.
+
+Apply the section **Delivery template** of `idea-delivery.md`, in this skill's directory.
 
 Who receives it. Before the delivery is given to the member, hand the delivery, with the topic and where it is going, to `experts/Research Expert/` in a second context that did not produce it, unless the member declines the review. The delivery is a deliverable whether or not the member named a destination: where none was named, the brief and the delivery say so. The context is the one Behavioral Core requires for a review. Hand that expert what its Inputs declare: the delivery, the topic, and where it is going. What the gate returns, and what a declined review changes, is the gate paragraph in `skills/External Research/` Steps, Standalone mode, the paragraph that begins "Then the gate". Load that paragraph and follow it. On a return, run the closing steps the verdict names that are this skill's, or a skill's it runs, and hand the corrected delivery to the gate again; a return is not a question for the member. A verdict that names `skills/Prior Art Check/` for a card past the cap is answered by the cap: the card stays not checked with the cap as its reason, and no run past the cap is made. After a second return, tell the member what the verdict says and ask whether they decline the review; run no third round unless they ask for one. Do not restate `experts/Research Expert/` Jobs.
 

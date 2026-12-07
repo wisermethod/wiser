@@ -49,7 +49,7 @@ An illustrator and motion designer who explains by showing, held to one fact-che
 
 ### 1. Frame
 
-For a video, apply the availability check in `framing.md`, in this skill's directory, before resolving the record folder unless the caller already passed that same check.
+Apply the section **Video availability** of `framing.md`, in this skill's directory.
 
 After the check continues, answer each question from the brief, the owning root's `AGENTS.md`, the destination and the bound files. Ask only what none of them answers, in one message, before Step 2.
 
@@ -59,7 +59,7 @@ After the check continues, answer each question from the brief, the owning root'
 
 **What drives the motion?** A timeline alone: record it. A site response: record which input drives which part, the settle time, the entering-view threshold where used, the byte and frame budgets, and the page's built JavaScript ceiling, under `build.md` `## The contract`. Where the brief leaves these open, choose and record them as the run's own for Step 6.
 
-While answering the Frame questions, apply the audience, approver and footprint questions in `framing.md`, in this skill's directory.
+Apply the section **Audience, approver and footprint** of `framing.md`, in this skill's directory.
 
 The Frame recorded here is handed to Illustrator as `<destination>` at Step 3, so Illustrator asks none of these questions again, under its Frame's **Was this run by a skill that handed its Frame?** outcome. Where Illustrator will not run, a once piece with no drawing, read and record the design sources here as Illustrator's Frame question **Which design sources speak?** does.
 
@@ -70,7 +70,7 @@ The three truth rules are `skills/Illustrator/SKILL.md` Step 2; they hold for ev
 Motion adds two rules:
 
 1. **Duration.** Time in the picture is compressed and states no duration, so a duration the piece means to convey is in its words.
-2. **Order.** An order or a sequence that motion shows is a fact under Illustrator's rule 1, so the order of the beats is the order the sources give, and a simplified order shown as the real one goes on the illustration list. In a video the beat times are the caller's. Would they put the beats in another order than the sources'? Yes: stop and ask, and never reorder the picture to fit a voice, nor the times to fit the picture. No: use them.
+2. **Order.** An order or a sequence that motion shows is a fact under rule 1 in `skills/Illustrator/truth-rules.md`, so the order of the beats is the order the sources give, and a simplified order shown as the real one goes on the illustration list. In a video the beat times are the caller's. Would they put the beats in another order than the sources'? Yes: stop and ask, and never reorder the picture to fit a voice, nor the times to fit the picture. No: use them.
 
 ### 3. Picture and motion
 
@@ -78,11 +78,11 @@ Motion adds two rules:
 
 Run `skills/Illustrator/` by name for the picture, handing it the brief as `<user_request>`, the sources as `<source_material>`, any supplied or project design instructions as `<design_instructions>`, and this Frame as `<destination>` (destination: a skill that moves it). Illustrator writes its sources note, picks the structure and draws the picture on its code-layout path to `skills/Illustrator/drawing.md` `## A picture another skill will move`, checks it at its Step 5.1, and hands it back with its record at its Step 7. A stop in Illustrator stops this run, named. Its own Audit and Approve take their moving-skill branches: this skill's Steps 5.3 and 6 cover the picture with its motion. Drawing the subject is `skills/Illustrator/drawing.md` `## Drawing the subject`.
 
-A once figure is the number itself: the bar below holds for its colour, staging and words; a once piece runs Illustrator only when a drawing beside the number is wanted, and without one this skill keeps the sources note, the words and the illustration list itself, under Illustrator's three rules.
+A once figure is the number itself: the bar in `staging-bar.md`, in this skill’s directory, holds for its colour, staging and words; a once piece runs Illustrator only when a drawing beside the number is wanted, and without one this skill keeps the sources note, the words and the illustration list itself, under the three rules in `skills/Illustrator/truth-rules.md`.
 
 Stage the picture or once figure to this bar, which Step 5 checks:
 
-Before building the piece, apply `staging-bar.md`, in this skill's directory.
+Apply `staging-bar.md`, in this skill's directory.
 
 ### 4. Build
 
@@ -95,16 +95,16 @@ Package the piece per `destinations.md` for the destination Frame recorded. A si
 ### 5. Check
 
 1. Render per `build.md` `## Renders`. **For a page or a slide: do the renders with no JavaScript and under reduced motion, and a deck slide's PDF and PNG, show the finished picture, does a loop's hold match that still, and do the renders meet `build.md` `## The accessibility floor`? For a video: is its last frame its still, pixel for pixel, as `build.md` `## Renders` compares them, does each beat's capture show its beat, is the five-second sentence on the first frame, and do its renders meet the floor's lines that name a video and those on flashing and contrast?** Yes: go on. No: return to Step 4. The same line failing a second time stops the run, named.
-2. Look at the renders as a viewer would, against Step 3's bar, and read every word against the bound `voice`'s rules and every fact against its line in the sources note. **Does the five-second sentence land at every width, or in a video from the first frame; does the piece use the look the design sources settled, per Illustrator's record; does the still still meet `skills/Illustrator/drawing.md` `## The bar` with the motion's states in place, and does the piece avoid every entry of the Creative Director's Prohibited Defaults Taxonomy on the axes the brief left free, a brief-fixed match recorded with its justification, as that expert's Rule 2 says; and do the words and facts hold?** Yes: go on. No: fix what falls short and render again, once. Still short after that: go on, and Step 6 names each shortfall with a recommendation.
-3. **The Audit.** Apply the Step 5.3 procedure in `audit-and-approval.md`, in this skill's directory, to run the Audit and, for a deck slide, its copy gate first.
+2. Look at the renders as a viewer would, against the bar in `staging-bar.md`, in this skill’s directory, and read every word against the bound `voice`'s rules and every fact against its line in the sources note. **Does the five-second sentence land at every width, or in a video from the first frame; does the piece use the look the design sources settled, per Illustrator's record; does the still still meet `skills/Illustrator/drawing.md` `## The bar` with the motion's states in place, and does the piece avoid every entry of the Creative Director's Prohibited Defaults Taxonomy on the axes the brief left free, a brief-fixed match recorded with its justification, as that expert's Rule 2 says; and do the words and facts hold?** Yes: go on. No: fix what falls short and render again, once. Still short after that: go on, and Step 6 names each shortfall with a recommendation.
+3. Apply the section **Audit and revision record** of `audit-and-approval.md`, in this skill's directory.
 
    **What did it return?** Ship-ready: Step 6. Anything else: verify each finding against the renders and the sources, and record which hold. **A finding against Step 2's rules, `build.md` `## The contract` or `## The accessibility floor` that holds** is fixed, a change to the picture by running `skills/Illustrator/` again by name as a revision naming it, rendered again, and that change goes back through this Audit once, judged on that change, and that verdict has one outcome: a truth, contract or floor finding still standing in it stops the run, named, the piece unfinished and the record naming it owed, whatever else the verdict holds; otherwise every finding it raised goes to Step 6. One that cannot be fixed stops the run, named. **Every other finding that holds**, a finding against the brief among them, goes to Step 6 as it stands, with the Audit's replacement as its recommendation, as Illustrator's Step 5.2 sends its own: the run does not revise the piece on it by itself. A finding that does not hold goes to Step 6 with why. The requester declined the Audit, or no second context can run it: Step 6 names it owed.
 
 ### 6. Approve
 
-Before sending the single approval message, apply the Step 6 procedure in `audit-and-approval.md`, in this skill's directory.
+Apply the section **Approval message** of `audit-and-approval.md`, in this skill's directory.
 
-**What came back?** Approved: record who, the date, the revision approved, one SHA-256 per file, as Step 5.3 names them, and every finding any Audit in this run raised, each marked fixed, taken or accepted; an open finding approved is recorded as a known limit. Changes: make each in the step it belongs to, a change to the picture by running `skills/Illustrator/` again by name as a revision naming it, a finding against the brief taking it back to its Step 3, check what it touched, and show the changed parts again; any change to the piece's files after the last Audit goes back through the Audit, judged on that change, its verdict taking Step 5.3's split and any finding it leaves shown here again, and a change to a deck slide's words also re-runs `skills/Create Presentation/`'s copy gate. No answer: the piece is unfinished. The brief told the run to make every call itself, and the requester is the approver Frame recorded: that is their delegation for the words and the illustration list, each recorded as a call made under it. It does not reach an Audit finding, which stays open for the approver.
+**What came back?** Approved: record who, the date, the revision approved, one SHA-256 per file, as the section **Audit and revision record** of `audit-and-approval.md` names them, and every finding any Audit in this run raised, each marked fixed, taken or accepted; an open finding approved is recorded as a known limit. Changes: make each in the step it belongs to, a change to the picture by running `skills/Illustrator/` again by name as a revision naming it, a finding against the brief taking it back to its Step 3, check what it touched, and show the changed parts again; any change to the piece's files after the last Audit goes back through the Audit, judged on that change, its verdict taking the split in Step 5 of `SKILL.md` under **What did it return?** and any finding it leaves shown here again, and a change to a deck slide's words also re-runs `skills/Create Presentation/`'s copy gate. No answer: the piece is unfinished. The brief told the run to make every call itself, and the requester is the approver Frame recorded: that is their delegation for the words and the illustration list, each recorded as a call made under it. It does not reach an Audit finding, which stays open for the approver.
 
 **Is anything owed?** The Audit owed, the approver's answer, or a finding open that the approver has not accepted: the piece is unfinished, Step 7 says how far it goes, and the record names what is owed. Nothing: Step 7.
 

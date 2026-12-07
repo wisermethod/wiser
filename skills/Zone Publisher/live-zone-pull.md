@@ -1,6 +1,6 @@
 # Pull and archive the live zone
 
-Apply in step 2 before editing the pulled file.
+Applied only from the step of SKILL.md that names this file.
 
 - `cloudflare.dns.export_zone` with `{ zone_id }` returns a JSON envelope whose `zone_file` field holds the BIND text; the zone file to archive and read is that field's contents, not the envelope.
 - `cloudflare.dns.list_records` with `{ zone_id, type?, name?, page, per_page: 100 }` returns one page of record objects in `result`, each with its id and proxy status. Pull the whole zone for the diff: start at page 1 and read the next page until one answers `success: true` and is the last: its `result_info.total_pages` says so, or, where it gives none, it holds fewer than 100 records. A zone longer than one page otherwise reads as partial. A page that does not answer `success: true` leaves the pull incomplete: name it and stop, and diff nothing from it. Both are needed: the export is what a human reads, the list is what the later steps address records by.

@@ -1,6 +1,6 @@
 # Corpus sources by kind
 
-Apply in Phase 2 when gathering the corpus for the recorded kind.
+Applied only from the step of SKILL.md that names this file.
 
 | Kind | How the corpus is gathered |
 |------|----------------------------|

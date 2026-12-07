@@ -77,7 +77,9 @@ Answer each question from the brief, the owning root's `AGENTS.md`, the destinat
 
 **Who approves the words and anything illustrative?** The brief names one person: record that name. It names no one: the requester. It names more than one, or a group or a role: ask which person.
 
-**Where does the picture sit, and what is its footprint and displayed width?** Apply `frame-and-reference.md`, in this skill's directory, to record both and stop before Step 2 if a required width is still unanswered.
+Apply the section **Picture footprint** of `frame-and-reference.md`, in this skill's directory.
+
+Apply the section **Displayed width** of `frame-and-reference.md`, in this skill's directory.
 
 **Which design sources speak?** Read each source Inputs names and record what each says on each point of the look, and every disagreement and its winner, before Step 3. A source is silent or unavailable on a point: take Inputs' next source or fallback and record that.
 
@@ -85,11 +87,11 @@ Answer each question from the brief, the owning root's `AGENTS.md`, the destinat
 
 ### 2. Truth
 
-Before any layout, write the sources note here: a list of every number, name, date, step, order and deadline the picture will show, each with the source file and the line it comes from. This is the sources note the rules below name.
+Before any layout, write the sources note here: a list of every number, name, date, step, order and deadline the picture will show, each with the source file and the line it comes from. This is the sources note `truth-rules.md`, in this skill’s directory, name.
 
 Three rules, held from the first sketch to delivery.
 
-Before sketching, apply all three rules in `truth-rules.md`, in this skill's directory, through delivery.
+Apply `truth-rules.md`, in this skill's directory.
 
 For a picture another skill will move, the sources note, the words and the illustration list are handed to that skill at Step 7, and its own approval shows them with its own, once.
 
@@ -99,7 +101,7 @@ Read `drawing.md` for this step.
 
 **3a. The object list.** Write the object list `drawing.md` `## Drawing the subject` asks for.
 
-**3b. A reference picture?** Before using, generating or proceeding without a reference picture, apply the Step 3b procedure in `frame-and-reference.md`, in this skill's directory.
+**3b. A reference picture?** apply the section **Reference picture** of `frame-and-reference.md`, in this skill's directory.
 
 **3c. Which structure?** Pick one by `drawing.md` `## Structure`, and record it and why.
 
@@ -109,7 +111,7 @@ Read `drawing.md` for this step.
 
 ### 4. Draw
 
-To draw and export the picture, apply the Step 4 procedure in `drawing-and-checks.md`, in this skill's directory.
+Apply the section **Draw and export** of `drawing-and-checks.md`, in this skill's directory.
 
 **Is the destination a deck slide?** Yes: stage the picture as inline SVG on a copy of that deck in the record folder, keeping its shell and other slides unchanged; Step 5 renders that copy with the picture in place, and final placement stays with Step 7. No: use the picture's layouts for the renders.
 
@@ -119,27 +121,30 @@ To draw and export the picture, apply the Step 4 procedure in `drawing-and-check
 
 ### 5. Check
 
-**5.1 Render, look, fix: up to four rounds.** Apply the render checks in `drawing-and-checks.md`, in this skill's directory, before going on, stopping on an unresolved truth, text floor or contrast failure and taking other shortfalls to Step 6.
+**5.1 Render, look, fix: up to four rounds.** apply the section **Render, look, fix** of `drawing-and-checks.md`, in this skill's directory.
 
-**5.2 The Audit, a review.** For a picture another skill will move, apply the handover branch in `drawing-and-checks.md`, in this skill's directory, and leave the Audit to that skill, otherwise apply its Audit procedure before deciding what to do with the verdict.
+**5.2 The Audit, a review.** apply the section **Audit and revision record** of `drawing-and-checks.md`, in this skill's directory.
 
 **What did it return?** Ship-ready: Step 6. Anything else: verify each finding against the renders and the sources, and record which hold. **A finding against Step 2's rules, the text floor or contrast that holds** is fixed, exported and rendered again, and that change goes back through the Audit once, judged on that change, and that verdict has one outcome: a truth, floor or contrast finding still standing in it stops the run, named, the picture unfinished and the record naming it owed, whatever else the verdict holds; otherwise every finding it raised goes to Step 6. One that cannot be fixed stops the run, named. **Every other finding that holds**, a finding against the brief among them, goes to Step 6 as it stands, with the Audit's replacement as its recommendation: the run does not revise the picture on it by itself, because the approver decides which to take. A finding that does not hold goes to Step 6 with why. The requester declined the Audit, or no second context can run it: Step 6 names it owed. A picture handed to a skill that moves it has no Audit here, so Step 5.1's rule on Step 2's rules, the text floor and contrast is the one that holds before the handover.
 
 ### 6. Approve
 
-**Is this a picture another skill will move?** Apply the Step 6 branch in `approval-and-delivery.md`, in this skill's directory, to leave approval to that skill or to prepare the one message to the approver here.
+Apply the section **Approval branch and message** of `approval-and-delivery.md`, in this skill's directory.
 
-**What came back?** Approved: record who, the date, the revision approved, one SHA-256 per file, as Step 5.2 names them, and every finding any Audit in this run raised, each marked fixed, taken or accepted; an open finding approved is recorded as a known limit. Changes: make each change the approver asks, an Audit finding they take included, in the step it belongs to, check what it touched, and show the changed parts again; any change to the picture's files after the last Audit goes back through the Audit, judged on that change, its verdict taking Step 5.2's split and any finding it leaves shown here again, and a change to a deck slide's words also re-runs `skills/Create Presentation/`'s copy gate. No answer: the picture is unfinished. The brief told the run to make every call itself, and the requester is the approver Frame recorded: that is their delegation for the words and the illustration list, each recorded as a call made under it, with the date and the revision, which stands as the approval of that revision. It does not reach an Audit finding, which stays open for the approver.
+**What came back?** Approved: record who, the date, the revision approved, one SHA-256 per file, as the section **Audit and revision record** of `drawing-and-checks.md` names them, and every finding any Audit in this run raised, each marked fixed, taken or accepted; an open finding approved is recorded as a known limit. Changes: make each change the approver asks, an Audit finding they take included, in the step it belongs to, check what it touched, and show the changed parts again; any change to the picture's files after the last Audit goes back through the Audit, judged on that change, its verdict taking the split in Step 5 of `SKILL.md` under **What did it return?** and any finding it leaves shown here again, and a change to a deck slide's words also re-runs `skills/Create Presentation/`'s copy gate. No answer: the picture is unfinished. The brief told the run to make every call itself, and the requester is the approver Frame recorded: that is their delegation for the words and the illustration list, each recorded as a call made under it, with the date and the revision, which stands as the approval of that revision. It does not reach an Audit finding, which stays open for the approver.
 
 **Is anything owed?** The Audit owed, the approver's answer, or a finding open that the approver has not accepted: the picture is unfinished, Step 7 says how far it goes, and the record names what is owed. Nothing: Step 7.
 
 ### 7. Deliver
 
-**Is the picture unfinished, per Step 6, which a picture another skill will move skips?** Yes: nothing is placed or handed over, and it stops there. No, and it is going to a skill that moves it: take the handover below, with the caller's Audit and approval recorded as owed there. No, for every other destination: recompute the revision the last Audit judged and compare it with the files being delivered. They match: deliver by destination. They differ: back to Step 5.2.
+**Is the picture unfinished, per Step 6, which a picture another skill will move skips?** Yes: nothing is placed or handed over, and it stops there. No, and it is going to a skill that moves it: apply the section **A skill that moves the picture** of `approval-and-delivery.md`, in this skill’s directory, with the caller's Audit and approval recorded as owed there. No, for every other destination: recompute the revision the last Audit judged and compare it with the files being delivered. They match: deliver by destination. They differ: back to Step 5.2.
 
 **Which destination did Frame record?**
 
-Apply the matching Step 7 branch for a site, deck slide, image file or skill that moves the picture in `approval-and-delivery.md`, in this skill's directory, before handing over or placing the picture.
+- **A site.** apply the section **A site** of `approval-and-delivery.md`, in this skill's directory.
+- **A deck slide.** apply the section **A deck slide** of `approval-and-delivery.md`, in this skill's directory.
+- **An image file.** apply the section **An image file** of `approval-and-delivery.md`, in this skill's directory.
+- **A skill that moves it.** apply the section **A skill that moves the picture** of `approval-and-delivery.md`, in this skill's directory.
 
 This skill deploys nothing.
 

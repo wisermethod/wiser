@@ -1,5 +1,5 @@
 # Scoring evidence
 
-Apply at Step 7 when measuring and reporting the clause scores.
+Applied only from the step of SKILL.md that names this file.
 
 **A value measured by a search is reported with the search that measured it**, and three things make that search worth believing. It **states its exact invocation**, so a reader can run it again. It runs with **no exclusions** over the whole population the clause names, because an exclusion written by the person being checked decides the result before the check does. And it carries a **control that fires**: a string the population certainly contains, counted by the same command in the same run, proving the search can report a hit at all. A search whose control returns zero measured nothing, whatever its own count was, and its clause is reported undecided rather than present. **Then quote the produced `README.md`'s claims about what this repository holds, verbatim, beside the score.** C10 reaches behaviour claims, so a description of skills, experts or tools the tree does not carry is caught by no clause at all, and a tree can reach a clean score while its README describes a bench it holds none of. Quoting is not scoring: the clause values stand as measured, and the person reading decides whether the description is true.

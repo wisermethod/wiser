@@ -1,6 +1,6 @@
 # Lesson and inbox routing
 
-Apply at Hand Off step 4 after Lesson intake and before the commit.
+Applied only from the step of SKILL.md that names this file.
 
 Would a later session on different work act on a lesson this session learned? No: leave it where this run recorded it. Yes: where does it belong, and can this session write that place?
 

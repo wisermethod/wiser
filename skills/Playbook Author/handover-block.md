@@ -1,6 +1,6 @@
 # Hand-over block
 
-Apply at Hand Off step 5 when preparing the final hand-over message.
+Applied only from the step of SKILL.md that names this file.
 
 **The hand-over block** is the session's final message at an ending, in plain words and in this layout, a part with nothing in it left out except Next:
 
@@ -29,5 +29,3 @@ Resume Prompt:
   - **The prompt** is `Resume the Playbook at <path>`, adding a line only for a fact the files lack, and fixing the document if they lack one.
 
   Nothing for the owner to start: one sentence saying so, and no entry.
-
-Where this session wrote no repository, nothing Hand Off says, a checkpoint report included, uses a word of committing: commit, push, repository, branch, unpushed.

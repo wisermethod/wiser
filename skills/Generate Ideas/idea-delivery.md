@@ -1,12 +1,20 @@
 # Idea cards and delivery
 
-Apply the named passage while drafting cards at Rank as triage and assembling the delivery at Deliver.
+Each section here is applied only from the step of SKILL.md that names it.
+
+## Delivery contents
 
 The cards, in ranked order, then the first sort. Then the fields explored on a deep run, or the one look's sources on a general run, and the operator each idea came from. Then the ideas dropped as found, and each idea reworked after a found label with the card it became, each with its label, the work found and the bounds, as returned. Then the ideas left out for a constraint or a type. Then the gaps. Then the notes: a run calibrated from the request alone, a destination not named, a review the member declined. Then the date. Then the next steps, by path.
 
+## Prior-work gaps
+
 Where any Prior Art Check ran, the gaps name both declared gaps of `skills/Prior Art Check/` once, in the words its bounds use: patents not searched; academic work searched through web search's paper results only. A general run, or a deep run whose checks did not run, says instead: prior work was not searched. A card that carries returned bounds may already contain those words. The gaps section does not define them again.
 
+## Dates and sourcing
+
 The date is absolute, `YYYY-MM-DD`, per Dates in `standards/conventions.md`. Any quote, and any fact about a person, carries its source and its register per Sourcing Registers in `standards/conventions.md`. A figure is labeled per Evidence Labels in `standards/conventions.md`. A figure, or a cited paper, that no run of this skill read is not stated.
+
+## Idea card template
 
 The card, one per idea, the same fields in the same order. Fill the placeholders. Do not add a field, and do not drop one. The prior-work field is exactly one of the five fillings.
 
@@ -29,6 +37,8 @@ Operator: <a transfer, b connect, c invert, d extend, e recombine; both names wh
 ## What would kill it
 <the condition that would kill the idea>
 ```
+
+## Delivery template
 
 The delivery after the cards:
 

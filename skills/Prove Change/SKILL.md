@@ -47,13 +47,13 @@ No row fits: Prove a change alone carries the claim. You cannot tell which evide
 
 ## Prove a change
 
-1. To settle what the run proves, apply step 1 of `proof-procedures.md`, in this skill's directory, before registering acceptance or running any probe, stopping to ask if `<acceptance>` states nothing the run could fail.
+1. Apply the section **Scope of proof** of `proof-procedures.md`, in this skill's directory.
 
 2. Is another session writing `<target>`? No: prove against `<target>`. Yes, and the proof can run without changing `<target>`: prove in the plan's own evidence directory, leave `<target>` untouched until that writer stops, and do not start the rest of the planned change on `<target>`; that placement is an Execution Model, per `standards/playbook.md`. Yes, and the proof needs `<target>` itself changed: wait for that writer to stop, or work only in paths the plan assigns to this work alone. You cannot tell: ask, and do not write `<target>`. Before chaining runs on one artifact, apply every item in `cases.md` Chained runs.
 
 3. Is the text under test committed, and can you name that commit by its hash? Yes: test that hash, and name it in whatever the run writes; a commit that left out part of the change, such as a path withheld because another session had edited it, does not test the change, so name what it lacks and ask. Not yet committed, and not yet run: commit it through the owning root's mechanism first, by `skills/Commit and Release/`, then test that hash; you are not authorized to commit it: ask, and do not run. Already run on an uncommitted tree: say the tested text is unrecoverable, and do not name the nearest commit; record that run's results as resting on unrecoverable text and go to Record the verdict, and to prove the change now, commit it and start again at this step. A fix is a new commit, tested again by its own hash; the earlier record keeps the hash it tested. Before a fix changes a file other work reads, name those readers, per the constitution's Behavioral Core. Select the plugin with `cases.md` Branch contracts.
 
-4. When deciding whether the run needs a directory for its record, scratch or other writes, apply step 4 of `proof-procedures.md`, in this skill's directory.
+4. Apply the section **Record, scratch and writes** of `proof-procedures.md`, in this skill's directory.
 
 5. Is the acceptance that a caller invokes a capability? Yes: take the callers `<acceptance>` names, and Test the skill-driven path that issues a call, the real caller's own path, not only that the capability exists. `<acceptance>` names no caller: ask. No: test the accepted behavior on `<target>`. Choose inputs and check written records with every item in `cases.md` Real inputs.
 
@@ -64,9 +64,7 @@ No row fits: Prove a change alone carries the claim. You cannot tell which evide
 - A test of output: judge it against the specification, never a re-derivation of the module's formula. Apply every item in `output.md`.
 - None of these: go on to step 7.
 
-7. For each control: has it been shown able to fail, by a failure it was built to catch? Yes: keep it, and name that failure in the record. No: is the control needed for a claim? Needed: rebuild it until it can fail. Not needed: discard it, and narrow the claim to what the remaining controls carry. Before building or citing a control, apply every item in `controls.md`. Building or rebuilding one, apply every shape below that fits; a control that fits none is held to the same question.
-
-Before building or rebuilding a control, apply the control shapes and assertion checks in `proof-procedures.md`, in this skill's directory, returning to step 7's control question when that passage sends you back.
+7. For each control: has it been shown able to fail, by a failure it was built to catch? Yes: keep it, and name that failure in the record. No: is the control needed for a claim? Needed: rebuild it until it can fail. Not needed: discard it, and narrow the claim to what the remaining controls carry. Before building or citing a control, apply every item in `controls.md`. Building or rebuilding one, apply the section **Control shapes and assertion checks** of `proof-procedures.md`, in this skill's directory for every shape that fits; a control that fits none is held to the same question.
 
 8. Does the probe run real code, and does it rest on one example? Apply each that fits.
 - Real code: the probe refuses, through a checker separate from its generator, any input it does not model, and judges a mutation only after an accepted baseline, else records it unmeasured. Do not call an unmeasured mutation disproved.
@@ -74,26 +72,21 @@ Before building or rebuilding a control, apply the control shapes and assertion 
 - Neither: go on to step 9.
 
 9. Which of these is the test? Apply each that fits. Choose its fixtures with every item in `cases.md` Fixtures.
-
-Before going to step 10, apply the fixture rules for each matching test in `proof-procedures.md`, in this skill's directory.
+Apply the section **Matching tests and fixtures** of `proof-procedures.md`, in this skill's directory.
 
 10. Which of these is in front of you? Apply each that fits.
-
-Before going to step 11, apply the rules for instruments, scorers, sessions, probes and reading in `proof-procedures.md`, in this skill's directory.
+Apply the section **Instruments, scorers, sessions, probes and reading** of `proof-procedures.md`, in this skill's directory.
 
 11. Does the change copy, insert, replace or carry text? Apply each that fits.
-
-Before performing or proving an applicable text change, apply its rules in `proof-procedures.md`, in this skill's directory.
-
+Apply the section **Text changes** of `proof-procedures.md`, in this skill's directory.
 Did any insertion land in the artifact after the run you would cite? Yes: re-run it. No: cite the run.
 
 12. Is the proof a hash of a tree? Yes: hash it from a null-delimited, sorted listing, such as `find "<tree>" -type f -print0 | sort -z | xargs -0 -r shasum -a 256 | shasum -a 256`; treat the empty-input sha256 as a red flag. Record file count, byte total, path prefix and invocation with a directory hash. The hash is the empty-input sha256, or you cannot reproduce it from the recorded prefix and invocation: do not make the preservation claim. No tree hash: go on.
 
-13. Before running any check or reading its results, apply step 13 of `proof-procedures.md`, in this skill's directory, for test suites, shell checks, side effects and other checks.
-
+13. Apply the section **Run and read checks** of `proof-procedures.md`, in this skill's directory.
 Did a check fail? Yes: report the failure, leave the tested commit unchanged, and do not carry a later step on a result that did not return; what a failing check yields is the constitution's Behavioral Core. No: hold the pass for Record the verdict.
 
-14. When the record reports a list of what moved, a total or a fixture count, apply step 14 of `proof-procedures.md`, in this skill's directory.
+14. Apply the section **Population and fixture counts** of `proof-procedures.md`, in this skill's directory.
 
 ## Sweep files
 
@@ -102,16 +95,13 @@ Did a check fail? Yes: report the failure, leave the tested commit unchanged, an
 2. Is the population named, member by member? Yes: sweep that population. A reader opens a target by a computed path: a literal-name search misses it, so read the readers, the scripts and skills that take a path. The population is a directory, a pattern, or "whatever mentions this name": list its members first, those readers included, then sweep the list.
 
 3. What did the search actually show? Do all of the following, then take the branch that matches.
-
-Before taking the branch for the search result, apply the passage beginning “Sweep by stem” in `sweep-procedures.md`, in this skill's directory.
+Apply the section **Read the search results** of `sweep-procedures.md`, in this skill's directory.
 
 4. What shows the sweep read the bytes? Do all of the following.
-
-Before treating the sweep as evidence, apply the passage beginning “A sweep's control term” in `sweep-procedures.md`, in this skill's directory.
+Apply the section **Show the sweep read the bytes** of `sweep-procedures.md`, in this skill's directory.
 
 5. Can the checker see its own pattern?
-
-To check whether the checker can see its own pattern, apply the passage beginning “Write a checker” in `sweep-procedures.md`, in this skill's directory.
+Apply the section **Self-sweep the checker** of `sweep-procedures.md`, in this skill's directory.
 
 6. Cross-check a scripted sweep with a differently-shaped command.
 Do the two shapes agree? Yes: record both. No: the sweep is not done; find which shape read the bytes before recording either.
@@ -145,8 +135,7 @@ Do the two shapes agree? Yes: record both. No: the sweep is not done; find which
 1. Apply Prove a change step 7 to the new check.
 
 2. What keeps the check from going stale? Apply each sentence that fits the runner.
-
-Before writing or running the durable check, apply the ratchet rules in `proof-procedures.md`, in this skill's directory.
+Apply the section **Ratchet rules** of `proof-procedures.md`, in this skill's directory.
 
 3. Is the check a refusal guard? Yes: run it read-only against the real neighbors of the input it must accept, its parent and its siblings, and add the marker that separates them. The parent or a sibling is accepted and must not be: the guard is not done. The guard refuses the input it must accept: the marker is wrong; do not ship it. Not a refusal guard: go on.
 

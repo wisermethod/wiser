@@ -1,6 +1,6 @@
 # Handover record
 
-Apply at Step 6 when writing the Handover section before scoring.
+Applied only from the step of SKILL.md that names this file.
 
 It is the constitution's **last** section, after `## Layout`: it is transient where everything above it is not, and a block that is plainly appended is one a person can remove cleanly when it empties.
 

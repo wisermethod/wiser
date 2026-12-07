@@ -1,6 +1,6 @@
 # Personal read-back
 
-Apply at personal Step 4 before closing the keys.
+Applied only from the step of SKILL.md that names this file.
 
 Rule 3. Except for a sitting's locked or stopped provisional `design.md`, handled below, in a separate pass take every claim in `about.md` and `design.md` and find it in what the person said, in the file it names, or in the run's answers file under the question number it cites. Found: it stands. Not found, or found saying something else: `[Unverified: requires confirmation]` in place, and the question goes to the person. `## Personality` is Build Voice's paraphrase of the person's own answers, each line cited by its question number: check each against the answer it cites like any other claim, and where it says something else, correct it to what the answer says; it is not relabeled or asked. This pass is the interview: what it could not find is what you ask, and nothing the coach already asked is asked again.
 

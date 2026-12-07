@@ -16,7 +16,7 @@ Not for a single yes or no, or one question a chat button already asks well: ask
 
 The Form tool, `tools/Form/`, holds the format, the engine and the window on a member's computer; Wiser's endpoint shows the same engine inside the chat through `show_form`. This skill runs whole without the endpoint: where `show_form` is absent or fails, it opens the window or asks with chat buttons.
 
-Creative Director owns this skill; its gate ran at the build, on the engine's look and on the worked example below. A form written live for a member takes no gate of its own: the calling skill's gate covers what its answers decide.
+Creative Director owns this skill; its gate ran at the build, on the engine's look and on **Worked bakery form** in `visual-questions.md`. A form written live for a member takes no gate of its own: the calling skill's gate covers what its answers decide.
 
 Say everything to the member in plain words: never a tool's name, a status, a field, a port or a path.
 
@@ -51,10 +51,10 @@ A host who asks only what the calling skill needs, in a form a member can finish
    - First, on a form being written and on a filled template alike: does any question ask for something a member would not say aloud in the chat, such as a password, a key, a secret code, a recovery phrase, a card or bank detail, or a sign-in? Yes: leave it out, say in one plain line that it is not something to give in a form, and go on with the rest; none left, stop, saying so to the calling skill, or to the member where there is none. No: go on. A filled template goes from here to step 3.
    - Ask only what the calling skill needs. Where the calling skill asks several short questions in a row that the member should meet one at a time, it marks its form or template `paged: true`. The member sees one question, the form's title with a question count, and the why line on the first question only. A single-choice tap moves on after showing the pick briefly; Next can skip a question, Back keeps its answer, and the last question sends all answers together. A paged form holds up to the format's twelve questions. Otherwise, six questions or fewer: one form. More: the six that decide the most, then a second form after the first's answers, from step 2 again.
    - Does every kind of member have an answer, and does the question ask for a quality rather than a label for the member or brand? Test each option set against a financial advisor, a coach, a contractor, a startup and a nonprofit. Yes to both: keep it. Either fails: rewrite the set or ask for the quality directly, then test again. Each question's `label` is the question in the member's terms; its `short` is the few words it goes by in the answers, such as "Colour mood". A `help` line only where the label cannot carry it.
-   - When choosing question controls and writing their options, apply the controls guidance in `visual-questions.md`, in this skill's directory.
+   - When choosing question controls and writing their options, apply the section **Question controls** of `visual-questions.md`, in this skill's directory.
    - Check it where a shell can run this plugin's tools, `node tools/Form/scripts/form.js check --form <file>`, fixing each part it names; otherwise `show_form` checks it at step 3.
 
-   For step 2's worked form, apply the example in `visual-questions.md`, in this skill's directory.
+   For a worked example of the form format, apply the section **Worked bakery form** of `visual-questions.md`, in this skill's directory.
 
 3. **Which way can this app show it?** For a `boards` question that cannot show, whether no `show_form`, words-only, or anything else, hand back to the calling skill that the card could not show, with the unchanged form and reason. Never ask unseen boards as text labels or invent action copy. A local window that can show the actual boards still follows step 4. Every fallback to step 5 applies its boards guard before any member line. Take the first that holds:
    - **An in-chat form already failed to appear in this conversation, as shown by the member saying so or answering its questions in chat.** Go straight to step 5. Do not call `show_form` again.

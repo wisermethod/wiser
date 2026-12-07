@@ -1,6 +1,8 @@
 # Intended state and diff
 
-Apply the matching numbered section in step 3 or step 4.
+Each section here is applied only from the step of SKILL.md that names it.
+
+## Apply the change to the file
 
 **3. Apply the change to the file.** Edit the pulled file so it states the whole intended end state, not just the delta; steps 4 and 5 read absence as removal, which only means something if the file is complete. The intended state is that file plus, where the change has them, the intended redirect rules, Bulk Redirect items and setting values, each complete for what it covers, as the zone file is.
 
@@ -18,6 +20,8 @@ Values that belong to a provider or to the domain rather than to DNS are asked f
 A guess here fails silently: mail keeps flowing while it is unsigned, a verification quietly lapses, a DMARC policy rejects mail nobody meant to reject. Ask, and if the answer is not available, leave a new record out and say which value is missing; where the pull already holds that name and type, keep the live record, say the replacement is blocked until its value is sourced, and do not publish the replacement or treat the missing value as a deletion.
 
 Where the change is a redirect, the name being redirected needs a record, and that record must be served through Cloudflare or nothing intercepts the request. A name with no origin to point at takes a reserved documentation address, `192.0.2.1`, which routes nowhere by design. The rule itself is part of the intended state, published at step 6.
+
+## Diff intended against live
 
 **4. Diff intended against live.** For records, three lists, built from the file against step 2's record objects. A record matches on its type, its name, its content as the platform stores it, and each field its type carries beside the content: an MX's priority, an SRV's priority, weight and port, a CAA's flags and tag. Several records on one name, nine A records or three apex TXT records, then diff one by one:
 

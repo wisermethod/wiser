@@ -1,6 +1,6 @@
 # Evidence readings
 
-Apply this reference at Step 2 to choose readings and prepare the evidence files for the tools.
+Applied only from the step of SKILL.md that names this file.
 
 | Reading | Where it comes from |
 |---------|---------------------|

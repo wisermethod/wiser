@@ -65,7 +65,7 @@ Copy `templates/knowledge AGENTS.md` to `memory/knowledge/AGENTS.md` only if abs
 
 Every compiled-from file in `corpus/` uses `tools/knowledge-memory/references/wiki-schemas.md` section 1 and `templates/corpus-header.md`. Binary originals are retained separately and never compiled from. A source without provenance is not in the corpus. Once written, corpus sources are immutable; new versions get new descriptive paths.
 
-To gather the corpus for the recorded kind, apply `corpus-gathering.md`, in this skill's directory.
+Apply `corpus-gathering.md`, in this skill's directory.
 
 Record the inventory in `reports/onboarding-run-record.md`: every file, its provenance, its size by an independent measure, and every candidate declined with the reason.
 
@@ -107,7 +107,7 @@ Record every question, the default offered, and the answer in the run record.
 
 The confirmation is a sitting: one set, one session, one human. Load `tools/knowledge-memory/references/backends.md` The confirmation sitting; that section is the contract. The agent has compiled the set and read every report; the human has not, and is not asked to. The agent speaks, in this order: the catalog, each conflict, what passed and what missed, then the keep question. After each it waits. Files are evidence, named only after a question is asked and answered. Dates follow `standards/conventions.md` Dates; the date is the actual date of the sitting.
 
-For the sitting, apply `confirmation-sitting.md`, in this skill's directory, from preparation through Turn 0 (Open), Turn 1 (Catalog), Turn 2 (Conflicts), Turn 3 (Pass and miss), Turn 4 (Keep), Turn 5 (Record) and the backend and sitting records.
+For the Phase 6 sitting, apply the section **The confirmation sitting** of `confirmation-sitting.md`, in this skill's directory.
 
 ### Phase 7: Evaluate
 
@@ -115,7 +115,9 @@ The machine half is unchanged. Retrieval `expected` still covers every Canonical
 
 **Wiki.** The human cited-answer read, uncovered question, conflict where one exists, and lint results were spoken in the sitting. Record them. Wiki eval is not `healthcheck --eval`.
 
-For databased or graph, apply the matching branch of `backend-evaluation.md`, in this skill's directory.
+For databased, apply the section **Databased evaluation** of `backend-evaluation.md`, in this skill's directory.
+
+For graph, apply the section **Graph evaluation** of `backend-evaluation.md`, in this skill's directory.
 
 ### Phase 8: Close, per set
 
@@ -129,7 +131,7 @@ The run record states the memory option, backend and close intensity that ran an
 
 ## The canon file
 
-When writing the databased canon in Phase 6, apply the format at the end of `confirmation-sitting.md`, in this skill's directory.
+When writing the databased canon, apply the section **Databased canon format** of `confirmation-sitting.md`, in this skill's directory.
 
 ## Pitfalls
 

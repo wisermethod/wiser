@@ -61,7 +61,7 @@ You are this plugin's producer. You are not its auditor and you are not its libr
 
 1. **Test the input contract, before reading the destination.** Run the four checks above. On any failure, refuse, name which of the four failed, and write nothing at all, including no plan file.
 
-2. **Establish the destination, and with it whether this run is a create or an adopt.** The distinction is read here rather than asked for, off what the destination holds and what the brief asks of it. It sits beside `wiser`, which is testable as one thing: not inside `wiser/`, and not inside any other plugin root. A path inside `wiser/` is refused and relocated, per the boundary below, and a path inside any other plugin root is refused and relocated the same way. A path that satisfies the test is beside the base whatever its distance from it, and no run stops on how far away it sits. A destination that is a declared user root routes to `skills/Onboard Root/`. A plugin root `standards/plugin-root.md` C1 already admits, and that admission is not a placeholder, stops here: name `skills/Housekeeping/`, and write nothing. This skill does not score drift on a plugin that already exists. A self-declared placeholder, or a populated tree `<plugin_brief>` asks to adopt, is an adopt. A populated, undeclared tree with no adoption request in `<plugin_brief>` stops for a scope decision before any write. A destination that is an installed plugin being written in ordinary use is refused, per the boundary below. **Before any write, establish a recovery path for whatever this run would overwrite or delete, and stop when there is none.** **The test is what would be lost, not whether the destination is a repository.** A destination holding nothing is a create: there is nothing to lose, nothing to recover, and this check does not fire. Where files do exist, take them in this order. **Covered by a clean git history**: the history is the recovery path and you proceed. **Uncommitted, in a path this run would touch**: stop, name the file and what is uncommitted in it, and let a person settle it, because those changes exist nowhere else. Uncommitted work in a path this run does not touch is reported and does not stop it. **Not under version control at all**: archiving is the recovery path, so establish here that it is possible and proceed; stop only where it is not. **The archive itself is written at step 4 and not here**, because a later step can still refuse, and a refusal that had already copied a file would have written something the negative boundary says it never does. **Never require the destination to be a repository as a precondition of producing it.** Creating a repository is a human boundary this skill stops at rather than crosses, so demanding one before you will produce anything makes the producer gatekeep on an act it refuses to perform, and blocks every root a person has not initialized yet.
+2. **Establish the destination.** Apply the section **Establish the destination** of `create-or-adopt.md`, in this skill's directory.
 
 3. **Check the verdict and its conditions.** On an adopt of a root the operator's repository roster already carries a row for, this step is **N/A**: say so, name the row you are relying on, and go to step 4. Do not commission a verdict to re-decide it.
 
@@ -73,17 +73,17 @@ Only where no verdict exists at all is a judgment owed, and this skill does not 
 
 What comes back is read by the same three branches above, and a verdict that cannot be obtained at all is a **Refusal** under the completion contract, with nothing written.
 
-4. Before producing the tree on a create or an adopt, apply `create-or-adopt.md`, in this skill's directory.
+4. **Create or adopt.** Apply the section **Prepare the create or adopt** of `create-or-adopt.md`, in this skill's directory.
 
 5. **Produce the tree** from `system/templates/Plugin Root Template/`, its `claude-plugin.template/` becoming the root's `.claude-plugin/` with each `.json.template` file renamed to `.json`, as `system/templates/AGENTS.md` states: the constitution with its `root:` id, plugin class, write mode and composition declaration, and the family directories the brief calls for, each with its index. The constitution's family table carries one row per directory produced and none for a family this tree does not ship, which `{{FAMILIES}}` in the template is for. Add `apps:` beside `root:` in the constitution's frontmatter, its items the apps the brief names, asked for where it names none, and write the README's Install section as its projection, both under `standards/plugin-root.md` C10. Then place the license that the declared plugin class entails, which is C8's check and not a second declaration of class.
 
 6. **Write what is still owed into the root, before scoring it.** Every human boundary this run reached goes into the produced `AGENTS.md` as a `## Handover` section, one line each. It is written here rather than at the close so that the score at step 7 reads the file a person will actually read; a section appended after scoring ships bytes no clause ever saw.
 
-Before writing the Handover section, apply `handover-record.md`, in this skill's directory.
+Apply `handover-record.md`, in this skill's directory.
 
 7. **Score the produced tree** against `standards/plugin-root.md`, clause by clause, and report every clause with the value it took: present, absent, misfiled or N/A. A clause you cannot decide is reported undecided; it is never reported present.
 
-Before measuring or reporting the score, apply `scoring-evidence.md`, in this skill's directory.
+Apply `scoring-evidence.md`, in this skill's directory.
 
 8. **Stamp only on a clean score.** `standards/plugin-root.md` C1 fixes when a tree becomes stamp-eligible and what happens once it is; read the order there rather than from this file. What it yields for this step is that the stamp is written last and never alongside production, and that the completion contract below names the one outcome that writes it. **Where it goes is here**, because the template carries no slot for it and a value two producers spell differently is not a stamp: add `layout:` to the constitution's frontmatter beside `root:` and `apps:`, its value the bare integer C1 names as the current tree version.
 
@@ -93,7 +93,26 @@ Before measuring or reporting the score, apply `scoring-evidence.md`, in this sk
 
 A refusal writes nothing.
 
-When testing the negative boundary, apply `refusal-cases.md`, in this skill's directory.
+| Attempted | Outcome |
+|-----------|---------|
+| No `<authorization>` | Refuse, naming the missing input |
+| An `<authorization>` recording no grant for this phase and target | Refuse, saying which of grant, phase or target is missing |
+| A grant naming a different root than `<destination>` | Refuse. One authorization names one root |
+| A grant withdrawn, paused or narrowed since it was recorded | Refuse. The grant must be effective, not merely recorded |
+| A create, or an adopt the roster carries no row for, whose verdict cannot be obtained | Refuse. Nothing has judged that this plugin should exist, and producing it would make that judgment by default |
+| An ordinary, in-use write to installed `wiser` | Refuse. The constitution's Writes and Irreversibles are the authority |
+| An ordinary, in-use write to an installed domain plugin | Refuse, on the same authority. `standards/plugin-root.md` C5 settles what a session that has loaded more than one plugin constitution may write to each; read it there. What it yields here is that an installed domain plugin is no more writable in ordinary use than the base, and that one authorization still names the single root this skill opens |
+| A `<destination>` inside `wiser/` | Refuse and relocate. A plugin root is produced beside `wiser`, never within it |
+| A `<destination>` that is a declared user root | Refuse and route to `skills/Onboard Root/` |
+| A populated, undeclared `<destination>` with no adoption request | Stop for a scope decision before any write |
+| `memory/`, a Provides block, or any bound-memory binding | Refuse. A plugin root has no bound memory. What a score does about bound memory is C9's, which distinguishes looking for it from finding it; read the values there rather than from this row |
+| A user-root `type:` or Onboarding keys | Refuse. These are what keep the two lanes apart |
+| `system/templates/User Root Template/` | Refuse. Wrong template and wrong population |
+| A constitution emitted with no composition declaration | Refuse to emit. C4 requires both of its parts, and a domain plugin that cannot resolve the arrow cannot reference the base |
+| Copying a `wiser` primitive into the domain plugin | Refuse. Duplicating a base primitive is the defect; referencing it is the pattern |
+| Making `wiser` reference the domain plugin | Refuse. The arrow runs one way, and a reverse dependency breaks every install that has `wiser` alone |
+| Naming a build-workspace path in any shipped file | Refuse. The reader of an installed plugin has never seen that directory |
+| Adding the domain plugin to `wiser`'s catalog | Refuse. `wiser` is not this run's destination, and this skill opens only the single root its authorization names |
 
 ## The four honest stops
 

@@ -1,8 +1,10 @@
 # Confirmation sitting procedure
 
-Apply in Phase 6 from preparation through the backend and sitting records.
+Each section here is applied only from the step of SKILL.md that names it.
 
-**Before the sitting.** Locate quotes and run the independent audit at the chosen close intensity under `skills/Onboard Root/full-path.md`, including core, then integrate findings before the sitting. Wiki: read cited sources again to locate the precise claims, and record the read-back count; both core and full receive the required independent pass. Databased: write `canon.md` in the shape below. Each canonical entry needs a quote of at most 40 words in a corpus file. An interview acceptance without a quote stays Candidate. Re-open every cited source and locate the quote, correcting or dropping entries that fail. Graph: the proposed catalog is `reports/proposed-canon.md`, with located quotes. New corpus material returns through Phase 3.
+## The confirmation sitting
+
+**Before the sitting.** Locate quotes and run the independent audit at the chosen close intensity under `skills/Onboard Root/full-path.md`, including core, then integrate findings before the sitting. Wiki: read cited sources again to locate the precise claims, and record the read-back count; both core and full receive the required independent pass. Databased: write `canon.md` in the shape shown under **Databased canon format** in `confirmation-sitting.md`. Each canonical entry needs a quote of at most 40 words in a corpus file. An interview acceptance without a quote stays Candidate. Re-open every cited source and locate the quote, correcting or dropping entries that fail. Graph: the proposed catalog is `reports/proposed-canon.md`, with located quotes. New corpus material returns through Phase 3.
 
 **Pace.** Every wait is one question, including a re-ask. After the fifth question, offer to continue, stop, or resume later, and wait for that answer before asking a sixth. The offer is uncounted and resets the count, so a sitting of twelve questions carries two offers. A re-ask that would be the sixth question comes after the offer, not before it. Turn 0 is not a question.
 
@@ -51,6 +53,8 @@ Wait for whether what passed reads as right, and whether the miss changes what t
 **Graph record.** On an explicit keep with the confirmed name and actual date: write a Confirmed line on `reports/proposed-canon.md`, and write `set.yaml` `canon_confirmed` with that name and date. No promote command exists; Candidates stay Candidate; the record is the confirmation. Without a keep, retain a provisional state.
 
 **Sitting record.** Every backend writes `reports/sitting-YYYY-MM-DD.md`: the set, backend, close intensity, who sat, the date, each question as asked, the words answered, the outcome, files changed, what was deferred and what the five-question offer returned. A sitting that ended in defer or stop still writes this file. A second sitting the same day appends a dated section.
+
+## Databased canon format
 
 ```markdown
 # Canon: <set>

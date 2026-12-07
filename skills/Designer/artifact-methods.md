@@ -1,8 +1,8 @@
 # Artifact methods
 
-Apply at Phase 2 for brand extraction and at Phase 4 for the artifact this skill produces.
+Each section here is applied only from the step of SKILL.md that names it.
 
-### Wireframes
+## Wireframes
 
 A wireframe answers what goes where and why, before how it looks. It is a different deliverable from a designed page, and the two are never swapped: a wireframe request is not designed, and a design request is not wireframed.
 
@@ -19,7 +19,7 @@ Four moves. Inventory the content and rank it in tiers: what the page's job requ
 
 Hierarchy has to survive without color, carried by size, weight, and space alone. Every label is the real thing ("Add to cart", "Unit price"), never "Heading 1" and never Lorem ipsum, and every placeholder block states its aspect ratio and what belongs in it.
 
-### Style guides
+## Style guides
 
 One self-contained HTML page, browsable by opening it, with anchor-linked sections: overview (the visual identity and its principles), color, typography, spacing, components, and patterns.
 
@@ -27,9 +27,9 @@ Each section shows the system working rather than listing it. Color: swatches ca
 
 The guide is styled with the system's own tokens, which is what proves they work, and a token the guide cannot style itself with is a finding rather than a footnote. The file opens with no build step.
 
-**A section with no surface to document is named as not applicable rather than dropped or invented**, the same way the Accessibility pass treats an axis with nothing to run against. A system that governs printed material has no components and no interaction patterns; say so in the section and say what governs instead, and never manufacture a component for a system that has none.
+**A section with no surface to document is named as not applicable rather than dropped or invented**, the same way the section **Accessibility pass** of `validation-checks.md` treats an axis with nothing to run against. A system that governs printed material has no components and no interaction patterns; say so in the section and say what governs instead, and never manufacture a component for a system that has none.
 
-### Brand extraction
+## Brand extraction
 
 Reading back a system that exists but was never written down. Three sources, in order of reliability.
 
@@ -38,4 +38,3 @@ Reading back a system that exists but was never written down. Three sources, in 
 - **A screenshot or a mockup**, where nothing else exists: sample the palette, characterize the type, and judge spacing and component patterns by eye. This source is the least precise, and everything read this way is marked approximate.
 
 The output is the observed system handed to `skills/Design System/` to compose into a specification and token file, together with what was approximate, what was inferred, and what needs a person to confirm. Extraction reports what is there, inconsistencies included; resolving them is a design decision and belongs to a later phase.
-

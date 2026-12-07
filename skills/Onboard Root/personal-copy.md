@@ -1,12 +1,10 @@
 # Personal root copy verification and fill
 
-Apply at personal Step 1 after attempting the copy.
-
-Where the first or the second way fits and its copy fails partway, make the copy by the next way that fits; where none is left, say `tools/DELIVERY.md`'s stop line as the third way does, and stop. Never write a starter file from memory or from this skill's own text, since the folder's rules must match the template exactly.
+Applied only from the step of SKILL.md that names this file.
 
 Write the destination as its full path, with `~` and any variable already expanded, since nothing inside single quotes is. Quote the destination and each name in single quotes, writing every `'` as `'\''`. Run the commands below as fixed text, filling in only those quoted values.
 
-After the copy, by any of the three ways, run this fill once. It writes the root's folder name for `[name]` in `AGENTS.md`, and the person's name, spelled as they give it, in `memory/about.md`, `memory/design.md` and `memory/voice.md`, leaving every other byte, trailing newlines included, as it was. The folder's name and the person's name are two answers: a folder's name that was supplied, or that it already has, never stands in for the person's, except under the named ask **onboard project** as above. Where the person's name is not given and the run is unattended, as Step 2 defines it, so nobody can be asked, fill `the folder owner` as the person's name, never the folder's name or a guess:
+After the copy, by any of the three ways, run this fill once. It writes the root's folder name for `[name]` in `AGENTS.md`, and the person's name, spelled as they give it, in `memory/about.md`, `memory/design.md` and `memory/voice.md`, leaving every other byte, trailing newlines included, as it was. The folder's name and the person's name are two answers: a folder's name that was supplied, or that it already has, never stands in for the person's, except under the named ask **onboard project** as stated in SKILL.md’s personal Step 1. Where the person's name is not given and the run is unattended, as Step 2 defines it, so nobody can be asked, fill `the folder owner` as the person's name, never the folder's name or a guess:
 
 ```sh
 (
