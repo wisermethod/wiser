@@ -458,11 +458,34 @@ while IFS= read -r -d '' status; do
   printf '%s\t%s\n' "$old" "$new" >> "$W/renames"
 done < "$W/renames.z"
 
+# same_name_respelled <old path> <new path>: the two directory names are one
+# name once letter case is folded and each run of spaces or hyphens is one hyphen.
+same_name_respelled() {
+  local a b
+  a=${1#*/}; a=${a%/*}; b=${2#*/}; b=${b%/*}
+  a=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
+  b=$(printf '%s' "$b" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
+  [ "$a" = "$b" ]
+}
+# The predecessor of a typed file: itself, where the base holds that path; the
+# file git pairs it with; or, where git pairs it with nothing because the text
+# also changed past git's threshold, the base file of the same family whose
+# directory name it respells and which the source no longer holds.
 base_path() {
-  "$AWK" -F '\t' -v p="$1" '
+  local found cand
+  found=$("$AWK" -F '\t' -v p="$1" '
     FILENAME == ARGV[1] && $2 == p { print $1; exit }
     FILENAME == ARGV[2] && $0 == p { print p; exit }
-  ' "$W/renames" "$W/base.typed"
+  ' "$W/renames" "$W/base.typed") || return 1
+  if [ -z "$found" ]; then
+    while IFS= read -r cand; do
+      [ "${cand%%/*}" = "${1%%/*}" ] && [ "${cand##*/}" = "${1##*/}" ] || continue
+      same_name_respelled "$cand" "$1" || continue
+      "$AWK" -F '\t' -v c="$cand" '$1 == "TYPED" && $2 == c { hit = 1 } END { exit !hit }' "$W/src.t" && continue
+      found=$cand; break
+    done < "$W/base.typed"
+  fi
+  printf '%s\n' "$found"
 }
 
 ADDED=(); RENAMED=0
@@ -502,15 +525,6 @@ size_of() {
     index)    G cat-file -s ":$1" ;;
     commit)   G cat-file -s "$HEADC:$1" ;;
   esac
-}
-# same_name_respelled <old path> <new path>: the two directory names are one
-# name once letter case is folded and each run of spaces or hyphens is one hyphen.
-same_name_respelled() {
-  local a b
-  a=${1#*/}; a=${a%/*}; b=${2#*/}; b=${b%/*}
-  a=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
-  b=$(printf '%s' "$b" | tr '[:upper:]' '[:lower:]' | sed -E 's/[ -]+/-/g')
-  [ "$a" = "$b" ]
 }
 skill_name_matches() {
   "$AWK" -v folder="$1" '
