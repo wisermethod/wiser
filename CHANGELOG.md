@@ -4,6 +4,12 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.07.3, December 7, 2026
+
+- The README is rewritten to be easier to read: each app has its own short install steps, Antigravity's are added, and a table says how to update each app. It no longer says to avoid the plugin directory in Claude. (ff68941a)
+- The README has a new section, What the hooks do, saying what each of Wiser's four hooks sends and what it writes on your computer. (ff68941a)
+- The README now gives the first thing to type in each kind of app: Set up Wiser in a new chat with no folder open in the Claude or ChatGPT desktop app, and Onboard Project in a command-line app or Antigravity. Antigravity's first suggested prompt is now Onboard Project. (ff68941a, cae23693)
+
 ## v2026.12.07.2, December 7, 2026
 
 - Wiser saves a piece of work you ask for, such as writing, a plan, a page, a deck or a design, as a file in your folder and tells you where it is. A document or page the app keeps can be a preview and is never the only copy; a question is still answered in the chat. (80493085)
