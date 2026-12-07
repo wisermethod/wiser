@@ -4,6 +4,12 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.07.2, December 7, 2026
+
+- Wiser saves a piece of work you ask for, such as writing, a plan, a page, a deck or a design, as a file in your folder and tells you where it is. A document or page the app keeps can be a preview and is never the only copy; a question is still answered in the chat. (80493085)
+- Where your app can start a separate task, Wiser runs a required review there before it returns the work, and does not call the work final until the review has run. Where it cannot, Wiser says the review is still owed and offers to run it in a new chat. (80493085)
+- A correction to the line below: the Wiser endpoint does not keep the old skill names and paths working until March 31, 2027. Since December 7, 2026 it answers an old name or path as one that never existed, so use the lowercase names. (80493085)
+
 ## v2026.12.07, December 7, 2026
 
 - Every skill now has one name, lowercase with hyphens, and its folder carries the same name: `skills/Onboard Root/` is `skills/onboard-root/`, and the skill your app lists as `Onboard-Root` is listed as `onboard-root`. All 58 skills are renamed this way. What each skill does is unchanged, and asking in plain words works as before. On the Wiser endpoint the old names and paths keep working until March 31, 2027. Experts and tools keep their names. (8667fc43, d55ec7ec, f900983f, 17c04caf)
