@@ -115,9 +115,9 @@ The machine half is unchanged. Retrieval `expected` still covers every Canonical
 
 **Wiki.** The human cited-answer read, uncovered question, conflict where one exists, and lint results were spoken in the sitting. Record them. Wiki eval is not `healthcheck --eval`.
 
-For databased, apply the section **Databased evaluation** of `backend-evaluation.md`, in this skill's directory.
+For databased, apply `backend-evaluation.md`, in this skill's directory.
 
-For graph, apply the section **Graph evaluation** of `backend-evaluation.md`, in this skill's directory.
+**Graph.** MATCH relation probes and, with recipe `retrieval: embedding`, the paraphrase in `--query` were spoken in the sitting as Unverified. Run `recall --set <absolute set> --store <absolute graph.lbdb> --query "<MATCH query>"` for those relation questions. **Run a paraphrase probe the way `skills/Knowledge Recall/` runs one**, ranked call, selection, `--select` call, and record what the last of those returned: a probe that issues a single plain `recall` measures a retrieval this set's owner will never get, and reports it to them as their set's behaviour. If the recipe is still `lexical` and the question is not MATCH, paraphrase recall is unavailable; do not substitute FTS5, and do not invent Cypher. Empty items are `Not available`; never expect an `answer` field. Record prerequisite failures and temporal limits without substituting lexical retrieval or calling databased `healthcheck`. A recorded embedding miss stays a miss with its query and expected items.
 
 ### Phase 8: Close, per set
 
