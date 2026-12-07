@@ -3,7 +3,7 @@ name: Onboard Plugin Root
 type: skill
 category: system
 description: Create a domain plugin beside wiser or adopt a placeholder repository into declared plugin layout, producing its constitution, families and catalog, scored clause by clause, and closed by writing every boundary still owed to a person into the root itself
-version: 0.3.7
+version: 0.3.8
 ---
 
 # Onboard Plugin Root
@@ -75,7 +75,7 @@ What comes back is read by the same three branches above, and a verdict that can
 
 4. **Create or adopt.** Apply the section **Prepare the create or adopt** of `create-or-adopt.md`, in this skill's directory.
 
-5. **Produce the tree** from `system/templates/Plugin Root Template/`, its `claude-plugin.template/` becoming the root's `.claude-plugin/` with each `.json.template` file renamed to `.json`, as `system/templates/AGENTS.md` states: the constitution with its `root:` id, plugin class, write mode and composition declaration, and the family directories the brief calls for, each with its index. The constitution's family table carries one row per directory produced and none for a family this tree does not ship, which `{{FAMILIES}}` in the template is for. Add `apps:` beside `root:` in the constitution's frontmatter, its items the apps the brief names, asked for where it names none, and write the README's Install section as its projection, both under `standards/plugin-root.md` C10. Then place the license that the declared plugin class entails, which is C8's check and not a second declaration of class.
+5. **Produce the tree** from `system/templates/Plugin Root Template/`, its `claude-plugin.template/` becoming the root's `.claude-plugin/` with each `.json.template` file renamed to `.json`, as `system/templates/AGENTS.md` states: the constitution with its `root:` id, plugin class, write mode and composition declaration, and the family directories the brief calls for, each with its index. Skill names in family indexes follow `standards/primitives.md` Names. The constitution's family table carries one row per directory produced and none for a family this tree does not ship, which `{{FAMILIES}}` in the template is for. Add `apps:` beside `root:` in the constitution's frontmatter, its items the apps the brief names, asked for where it names none, and write the README's Install section as its projection, both under `standards/plugin-root.md` C10. Then place the license that the declared plugin class entails, which is C8's check and not a second declaration of class.
 
 6. **Write what is still owed into the root, before scoring it.** Every human boundary this run reached goes into the produced `AGENTS.md` as a `## Handover` section, one line each. It is written here rather than at the close so that the score at step 7 reads the file a person will actually read; a section appended after scoring ships bytes no clause ever saw.
 

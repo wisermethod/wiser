@@ -1,9 +1,9 @@
 #!/bin/bash
 # classifier-seam.sh --tree <plugin root> --base <rev> [--staged | --head <rev>]
+# classifier-seam.sh --self-test
 #
-# Proves standards/primitives.md Classifier Seam against a plugin root: every
-# typed file added since <rev> declares its classifier seam, or declares none,
-# in one line of its Context:
+# Checks standards/primitives.md Names and Classifier Seam against a plugin
+# root. A required seam declaration is one line in Context:
 #
 #   Classifier seam: none.
 #   Classifier seam: <each seam, naming in backticks the code that calls>. Else: <else path>.
@@ -23,19 +23,21 @@
 # --base is a commit, or the empty tree from `git hash-object -t tree
 # /dev/null`, which is what an unborn branch uses when HEAD does not resolve.
 #
-# Two populations, and the difference is the ratchet:
-#   added     typed files in the source that do not exist at <rev>. Each MUST
-#             carry a well-formed declaration. This is the only population a
-#             missing declaration is counted against.
-#   present   every typed file in the source. A file that carries the keyword
-#             anywhere is held to the form, whether or not it was added; a file
-#             that carries none is not flagged. So files written before the
-#             rule are never failed for lacking it, and the base is the
-#             baseline: it can only move forward.
+# Every truly added typed file must declare its seam. Git's `diff -M` pairs
+# a rename within a family with its old typed file. An existing or renamed
+# file may still lack a declaration if it had none at the base. Removing a
+# declaration requires replacing it with the new declaration, including
+# `none.` when the last seam is removed. Every declaration present is checked.
+#
+# Names checks apply only to skills. A new or renamed skill must have a
+# conforming directory and matching frontmatter name. An existing skill in
+# a conforming directory must also keep its name matched. A nonconforming
+# directory at the same path in the base is allowed until it is renamed.
 #
 # The source is what is checked:
 #   (default)     the working tree: tracked and untracked files git does not
-#                 ignore, read from disk
+#                 ignore, read from disk. Git cannot pair an untracked
+#                 destination with its rename source until it is staged.
 #   --staged      the index, read with `git show :<path>`; what a pre-commit
 #                 check should read, since the disk may differ from what lands
 #   --head <rev>  a commit, read with `git show <rev>:<path>`; what a reviewer
@@ -49,7 +51,7 @@
 # AGENTS.md, or the population is not trusted.
 #
 # Exit codes:
-#   0  every added typed file declares, and every declaration present is well formed
+#   0  required declarations and skill names pass, and declarations are well formed
 #   1  REFUSED, at least one violation, each printed with its file and reason
 #   2  could not measure: bad arguments, a rev that does not resolve, a tree
 #      that is not a repository's top level, a path git had to quote, a file
@@ -59,11 +61,13 @@
 # the declaration's form, not its truth. Whether the named judgment is closed,
 # whether the call really sits in that code, whether a skill's seam is one of
 # its own steps in disguise, and whether the runs both ways were made and
-# passed are Play Author's Review Mode and the change's own record. A rename
-# of a primitive directory is an added file here, by path.
+# passed are Play Author's Review Mode and the change's own record.
 #
 # Written in bash 3.2 and BWK awk, which is what macOS ships; no python, so the
 # gate runs wherever git does.
+
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
+set +o posix
 
 set -u
 export LC_ALL=C
@@ -73,6 +77,114 @@ AWK=/usr/bin/awk
 
 die() { echo "seam-gate: $*; cannot measure." >&2; exit 2; }
 
+self_test() (
+  set -e
+  # Ignore any repository environment inherited from a hook.
+  unset $(git rev-parse --local-env-vars)
+  script=$(cd -- "$(dirname -- "$0")" && pwd -P)/${0##*/}
+  fixture=$(mktemp -d "${TMPDIR:-/tmp}/seam-fixture.XXXXXX") || die "no fixture directory"
+  trap 'rm -rf -- "$fixture"' EXIT
+  cd "$fixture"
+  git init -q
+  git config core.hooksPath /dev/null
+  printf '%s\n' '# Fixture plugin' > AGENTS.md
+
+  typed_fixture() {
+    mkdir -p "${1%/*}"
+    printf '%s\n' '---' "name: $2" '---' '# Fixture' '## Context' "$3" \
+      '## Steps' 'This shared fixture text keeps a rename detectable when its declaration changes.' > "$1"
+  }
+  expect() {
+    expected=$1; label=$2; finding=$3; shift 3
+    status=0
+    output=$(bash "$script" --tree . --base "${test_base:-HEAD}" "$@" 2>&1) || status=$?
+    if [ "$status" -ne "$expected" ] || [[ "$output" != *"$finding"* ]]; then
+      printf '%s\n' "$output" >&2
+      die "self-test $label expected exit $expected and finding $finding, got exit $status"
+    fi
+    printf 'self-test: %s (exit %s)\n' "$label" "$status"
+  }
+
+  legacy='skills/Legacy Skill/SKILL.md'
+  renamed='skills/legacy-skill/SKILL.md'
+  declared='skills/Declared Skill/SKILL.md'
+  typed_fixture "$legacy" 'Legacy Skill' 'An earlier skill with no declaration.'
+  typed_fixture "$declared" 'Declared Skill' 'Classifier seam: none.'
+  printf '%s\n' 'Only the declared fixture carries this distinctive paragraph. It gives Git a stable match after the directory, name and declaration change.' >> "$declared"
+  git add .
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm baseline
+
+  expect 0 'existing Title Case skills pass' 'seam-gate: CLEAN.' --staged
+
+  bad_rename='skills/Bad_Rename/SKILL.md'
+  mkdir -p "${bad_rename%/*}"
+  mv "$legacy" "$bad_rename"
+  git add -A
+  expect 1 'a rename to an invalid directory is refused' "REFUSED: $bad_rename: skill directory name" --staged
+  mv "$bad_rename" "$legacy"
+
+  mkdir -p "${renamed%/*}"
+  sed 's/^name: Legacy Skill$/name: legacy-skill/' "$legacy" > "$renamed"
+  rm "$legacy"
+  git add -A
+  expect 0 'rename with no seam change passes in the index' 'renamed since base: 1' --staged
+  expect 0 'staged rename passes in the working tree' 'renamed since base: 1'
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm rename
+  test_base=HEAD^ expect 0 'rename with no seam change passes in the committed tree' 'renamed since base: 1' --head HEAD
+  expect 0 'previously renamed skill still passes' 'seam-gate: CLEAN.' --staged
+
+  expert='experts/Connector Advisor/EXPERT.md'
+  tool='tools/Browser Control/TOOL.md'
+  typed_fixture "$expert" 'Connector Advisor' 'Classifier seam: none.'
+  typed_fixture "$tool" 'Browser Control' 'Classifier seam: none.'
+  git add .
+  expect 0 'expert and tool names pass' 'added since base: 2' --staged
+
+  longest=$(printf '%064d' 0)
+  typed_fixture "skills/$longest/SKILL.md" "\"$longest\"" 'Classifier seam: none.'
+  git add "skills/$longest/SKILL.md"
+  expect 0 'a quoted numeric name at exactly 64 characters passes' 'seam-gate: CLEAN.' --staged
+
+  for folder in Bad_Name -leading trailing- double--hyphen "$(printf '%065d' 0)"; do
+    invalid="skills/$folder/SKILL.md"
+    typed_fixture "$invalid" "$folder" 'Classifier seam: none.'
+    git add "$invalid"
+    expect 1 "$invalid is refused" "REFUSED: $invalid: skill directory name" --staged
+    rm "$invalid"
+    git add -u
+  done
+
+  new='skills/new-skill/SKILL.md'
+  typed_fixture "$new" wrong-name 'Classifier seam: none.'
+  git add "$new"
+  expect 1 'a mismatched frontmatter name is refused' "REFUSED: $new: frontmatter name:" --staged
+  typed_fixture "$new" new-skill 'Classifier seam: none.'
+  expect 1 'a working-tree repair does not change the staged verdict' "REFUSED: $new: frontmatter name:" --staged
+  expect 0 'the working-tree repair passes' 'seam-gate: CLEAN.'
+  typed_fixture "$new" new-skill 'A truly new skill without a declaration.'
+  git add "$new"
+  expect 1 'a truly new skill without a declaration is refused' "REFUSED: $new: added since base" --staged
+  typed_fixture "$new" new-skill 'Classifier seam: none.'
+  git add "$new"
+
+  mkdir -p skills/declared-skill
+  sed -e 's/^name: Declared Skill$/name: declared-skill/' -e '/^Classifier seam: none[.]$/d' "$declared" > skills/declared-skill/SKILL.md
+  rm "$declared"
+  git add -A
+  expect 1 'a rename does not excuse removing the declaration' 'REFUSED: skills/declared-skill/SKILL.md: the declaration at the base was removed' --staged
+
+  typed_fixture "$renamed" wrong-name 'An earlier skill with no declaration.'
+  git add "$renamed"
+  expect 1 'a previously migrated skill cannot change its name' "REFUSED: $renamed: frontmatter name:" --staged
+  printf '%s\n' 'seam-gate: self-test passed.'
+)
+
+if [ "${1:-}" = --self-test ]; then
+  [ "$#" -eq 1 ] || die "--self-test takes no other arguments"
+  self_test
+  exit $?
+fi
+
 # --------------------------------------------------------------- arguments ---
 TREE=""; BASE=""; MODE=worktree; HEADREV=""
 while [ $# -gt 0 ]; do
@@ -81,7 +193,7 @@ while [ $# -gt 0 ]; do
     --base) [ $# -ge 2 ] || die "--base needs a rev"; BASE=$2; shift 2 ;;
     --staged) [ "$MODE" = worktree ] || die "--staged and --head are one choice"; MODE=index; shift ;;
     --head) [ $# -ge 2 ] || die "--head needs a rev"; [ "$MODE" = worktree ] || die "--staged and --head are one choice"; MODE=commit; HEADREV=$2; shift 2 ;;
-    -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -326,10 +438,37 @@ SRC=(); while IFS= read -r p; do
   SRC+=("$p")
 done < <("$AWK" -F'\t' '$1 == "TYPED" { print $2 }' "$W/src.t")
 "$AWK" -F'\t' '$1 == "TYPED" { print $2 }' "$W/base.t" > "$W/base.typed"
-sort -u "$W/base.all" > "$W/base.sorted"
+# Restrict rename detection to typed files so a supporting file cannot be
+# matched as the predecessor of a new primitive.
+DIFF_ARGS=(--name-status -z -M -l0 --diff-filter=R)
+case "$MODE" in
+  worktree) DIFF_ARGS+=("$BASEC") ;;
+  index)    DIFF_ARGS+=(--cached "$BASEC") ;;
+  commit)   DIFF_ARGS+=("$BASEC" "$HEADC") ;;
+esac
+G diff "${DIFF_ARGS[@]}" -- ':(glob)skills/*/SKILL.md' ':(glob)experts/*/EXPERT.md' ':(glob)tools/*/TOOL.md' > "$W/renames.z" || die "git diff could not find renames"
+: > "$W/renames"
+while IFS= read -r -d '' status; do
+  IFS= read -r -d '' old && IFS= read -r -d '' new || die "incomplete rename from git diff"
+  case "$status" in R[0-9]*) ;; *) die "unexpected rename status from git diff: $status" ;; esac
+  [ "${old%%/*}" = "${new%%/*}" ] || continue
+  printf '%s\t%s\n' "$old" "$new" >> "$W/renames"
+done < "$W/renames.z"
 
-ADDED=(); for p in ${SRC[@]+"${SRC[@]}"}; do
-  "$AWK" -v p="$p" '$0 == p { f = 1 } END { exit !f }' "$W/base.typed" || ADDED+=("$p")
+base_path() {
+  "$AWK" -F '\t' -v p="$1" '
+    FILENAME == ARGV[1] && $2 == p { print $1; exit }
+    FILENAME == ARGV[2] && $0 == p { print p; exit }
+  ' "$W/renames" "$W/base.typed"
+}
+
+ADDED=(); RENAMED=0
+BASE_PATHS=()
+for p in ${SRC[@]+"${SRC[@]}"}; do
+  old=$(base_path "$p") || die "could not find the predecessor of $p"
+  BASE_PATHS+=("$old")
+  if [ -z "$old" ]; then ADDED+=("$p")
+  elif [ "$old" != "$p" ]; then RENAMED=$((RENAMED + 1)); fi
 done
 # A typed file in the wrong case is refused whether or not it existed at the
 # base, for the same reason as DEEP below.
@@ -361,7 +500,21 @@ size_of() {
     commit)   G cat-file -s "$HEADC:$1" ;;
   esac
 }
-is_added() { for _a in ${ADDED[@]+"${ADDED[@]}"}; do [ "$_a" = "$1" ] && return 0; done; return 1; }
+skill_name_matches() {
+  "$AWK" -v folder="$1" '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") exit; next }
+    /^---$/ { closed = 1; exit }
+    /^name[ \t]*:/ {
+      n++
+      sub(/^name[ \t]*:[ \t]+/, "")
+      sub(/[ \t]+$/, "")
+      if ($0 ~ /^"[^"]+"$/) $0 = substr($0, 2, length($0) - 2)
+      matches = ("x" $0 == "x" folder)
+    }
+    END { exit !(closed && n == 1 && matches) }
+  ' "$W/file"
+}
 
 NBASE=$(wc -l < "$W/base.typed" | tr -d ' ')
 count_fam() { printf '%s\n' ${SRC[@]+"${SRC[@]}"} | "$AWK" -v f="$1/" 'index($0, f) == 1 { n++ } END { print n + 0 }'; }
@@ -373,6 +526,7 @@ echo "  base:    $BASE = $BASEC"
 echo "  typed files at base: $NBASE"
 echo "  typed files in source: ${#SRC[@]} (skills $(count_fam skills), experts $(count_fam experts), tools $(count_fam tools))"
 echo "  added since base: ${#ADDED[@]}"
+echo "  renamed since base: $RENAMED"
 for p in ${ADDED[@]+"${ADDED[@]}"}; do echo "    + $p ($(size_of "$p") bytes)"; done
 [ "${#NEAR[@]}" -eq 0 ] || for p in "${NEAR[@]}"; do echo "    ? $p (a typed file's name in the wrong case)"; done
 [ "${#DEEP[@]}" -eq 0 ] || for p in "${DEEP[@]}"; do echo "    ! $p (a typed file outside the flat placement)"; done
@@ -390,7 +544,9 @@ mode_of() {
 
 # ------------------------------------------------------------------- check ---
 VIOL=(); NCTX=0; NNONE=0; NSEAM=0
-for p in ${SRC[@]+"${SRC[@]}"}; do
+for i in "${!SRC[@]}"; do
+  p=${SRC[$i]}
+  old=${BASE_PATHS[$i]}
   if [ "$MODE" != worktree ]; then
     smode=$(mode_of "$p")
     if [ -z "$smode" ]; then die "could not read the mode of $p from $SRCDESC"; fi
@@ -400,16 +556,31 @@ for p in ${SRC[@]+"${SRC[@]}"}; do
     fi
   fi
   read_src "$p" > "$W/file" || die "could not read $p from $SRCDESC"
-  v=$(check_text "$(kind_of "$p")" < "$W/file") || die "the checker failed on $p"
+  kind=$(kind_of "$p")
+  if [ "$kind" = skill ]; then
+    folder=${p#skills/}; folder=${folder%/SKILL.md}
+    if [[ "$folder" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] && [ "${#folder}" -le 64 ]; then
+      skill_name_matches "$folder" || VIOL+=("$p: frontmatter name: must equal the skill directory name \`$folder\`")
+    elif [ "$old" != "$p" ]; then
+      VIOL+=("$p: skill directory name must use 1 to 64 lowercase ASCII letters, digits or single hyphens, with no leading or trailing hyphen")
+    fi
+  fi
+  v=$(check_text "$kind" < "$W/file") || die "the checker failed on $p"
   form=$(printf '%s\n' "$v" | head -1); form=${form#FORM }
   [ "$form" = nocontext ] || NCTX=$((NCTX + 1))
   [ "$form" = none ] && NNONE=$((NNONE + 1))
   [ "$form" = seam ] && NSEAM=$((NSEAM + 1))
   while IFS= read -r e; do VIOL+=("$p: ${e#ERR }"); done < <(printf '%s\n' "$v" | "$AWK" '/^ERR /')
-  if is_added "$p"; then
+  if [ -z "$old" ]; then
     case "$form" in
       missing)   VIOL+=("$p: added since base and its Context carries no \`Classifier seam:\` line") ;;
       nocontext) VIOL+=("$p: added since base and has no \`## Context\` section to carry the declaration") ;;
+    esac
+  elif [ "$form" = missing ] || [ "$form" = nocontext ]; then
+    G show "$BASEC:$old" > "$W/base.file" || die "could not read $old from base $BASEC"
+    previous=$(check_text "$kind" < "$W/base.file") || die "the checker failed on $old at base"
+    case "$previous" in
+      'FORM none'*|'FORM seam'*) VIOL+=("$p: the declaration at the base was removed; declare the current seam or declare none") ;;
     esac
   fi
 done
@@ -421,8 +592,8 @@ echo "  Context found in $NCTX of ${#SRC[@]} typed files; declarations present: 
 echo
 if [ "${#VIOL[@]}" -gt 0 ]; then
   for x in "${VIOL[@]}"; do echo "REFUSED: $x"; done
-  echo "seam-gate: ${#VIOL[@]} violation(s). The form is standards/primitives.md Classifier Seam."
+  echo "seam-gate: ${#VIOL[@]} violation(s). See standards/primitives.md Names, Placement and Classifier Seam."
   exit 1
 fi
-echo "seam-gate: CLEAN. ${#ADDED[@]} added typed file(s) declare their seam; every declaration present is well formed."
+echo "seam-gate: CLEAN. ${#ADDED[@]} added typed file(s) declare their seam; skill names and declarations pass."
 exit 0

@@ -3,7 +3,7 @@ name: Scope Plugin Bench
 type: skill
 category: system
 description: Decide what experts, skills, tools and connectors a named domain plugin should hold in its first slice, and hand Playbook Author the source material to plan it
-version: 0.2.1
+version: 0.2.2
 ---
 
 # Scope Plugin Bench
@@ -135,7 +135,7 @@ Require all of the following, or the proposal is not done:
 - **The `wiser` primitives the slice references** rather than duplicates, where it references any. Name them. Copying one is refused. A slice that genuinely references none says so. Where you cannot tell, the proposal is not done.
 - **A slice may be empty.** Where Job 2 routes every candidate to `wiser` or to the user's own root, or research finds no failure a new lens would catch, the finished answer is that this plugin needs nothing yet, with the homes the verdicts named and the deferrals. That is a result, not a failure to produce one.
 
-Show structure, not a filled catalog:
+Use `standards/primitives.md` Names for proposed skill names in the hand-off. Show structure, not a filled catalog:
 
 - First slice. Expert: name, and the failure its lens catches that nothing else on the bench catches. Skills it would own. Tools it would call, or none. Connectors it would reach, or none with why.
 - Referenced `wiser` primitives: each one the slice would duplicate, named, or the statement that the inventory showed none.

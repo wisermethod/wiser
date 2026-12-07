@@ -91,6 +91,10 @@ Every action declares its `kind`. A `read` changes nothing and costs nothing. A 
 
 A primitive's name is unique within its root, across all three types, compared case-insensitively: `Draft` and `draft` are one name, and no tool may take a skill's name. A name is how a user and a router reach a primitive, and one name with two answers is a routing failure.
 
+A skill's name is one to 64 characters of lowercase ASCII letters, digits and single hyphens. A hyphen may not lead, trail or follow another hyphen. The frontmatter `name:` equals the skill's directory name exactly. Experts and tools keep their existing naming under `conventions.md` Names.
+
+In prose, write the skill's readable title, with a space for each hyphen and each word capitalised as in its title. A skill named `content-author` is written “Content Author”. A path, a `name:` value, an index cell, an `Owns:` line and any other form a machine reads use the name itself.
+
 ## Frontmatter
 
 Every typed file opens with this block:

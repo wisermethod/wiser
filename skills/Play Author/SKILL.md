@@ -3,7 +3,7 @@ name: Play Author
 type: skill
 category: authoring
 description: Write or review Plays, primitive instruction bodies, and library components
-version: 0.5.2
+version: 0.5.3
 ---
 
 # Play Author
@@ -46,7 +46,7 @@ Play instances belong in the requesting owner's root, never in this plugin root.
 
 ## Writing Process
 
-1. Identify the output type
+1. Identify the output type. For a new skill, name its directory and frontmatter under `standards/primitives.md` Names
 2. Define context, negative boundary first
 3. Define verifiable success. Apply Records in `writing.md` to files this skill writes
 4. Write minimal; cut until quality would degrade

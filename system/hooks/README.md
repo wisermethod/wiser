@@ -69,12 +69,23 @@ with `skills/`, `experts/` or `tools/` in any letter case, the hook runs
 `system/gates/classifier-seam.sh`, which asserts that every typed file
 added in the commit declares its classifier seam, or declares that it has
 none, in one line of its Context, per `standards/primitives.md` Classifier
-Seam. A file that already existed at the base is not failed for lacking the
-line. A line that is present is held to the form. A typed file at a depth
-other than `<family>/<name>/<file>` is refused under Placement, and a typed
-file staged as a symlink is refused because the index holds the link text.
+Seam. The gate follows renames that Git detects with `diff -M` within a
+family. A file may keep its earlier absence of a declaration across a
+rename. Removing a declaration requires a replacement, including
+`none.` if the last seam was removed. A line that is present is held to
+the form. Placement requires the depth `<family>/<name>/<file>`. The gate
+refuses a typed file staged as a symlink because the index holds the link text.
 On an unborn branch, where `HEAD` does not resolve, the base is the empty
 tree. A commit that touches none of those directories does not run it.
+
+The same gate checks `standards/primitives.md` Names for skills. A skill
+at a new path, including a rename destination, must have a conforming
+directory name and an exact match in its frontmatter. Existing conforming
+directories are also checked for an exact match. An existing nonconforming
+directory may keep its name at the same path until it is renamed. In the
+full rename commit, every destination must meet Names. Any move Git reports
+as an addition must also carry a seam declaration. Experts and tools keep
+their naming rules.
 
 The gate distinguishes a breach from a failure to measure and never reports
 the second as a pass. If the script is missing, the hook refuses the commit
@@ -83,7 +94,12 @@ checked is what lands.
 
 Run it by hand at any time:
 
-    bash system/gates/classifier-seam.sh --tree . --base HEAD
+    sh system/gates/classifier-seam.sh --tree . --base HEAD
+    sh system/gates/classifier-seam.sh --tree . --base HEAD --staged
+    sh system/gates/classifier-seam.sh --self-test
+
+Use `--staged` to check a staged rename. An untracked destination in the
+working tree is treated as an addition until Git can pair it with its source.
 
 ## The delivery check
 
