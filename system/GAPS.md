@@ -85,7 +85,7 @@ Seven were removed on 2026-09-20 because the capability had shipped and the decl
 
 - application screen assembly (dashboard, settings, admin panel)
 - brand mark and logo creation
-- authored motion graphics made outside a page or slide, such as a title sequence; an explainer rendered to a video is `skills/Animated Explainer/`'s
+- authored motion graphics made outside a page or slide, such as a title sequence; an explainer rendered to a video is `skills/animated-explainer/`'s
 
 ### Funnel Design
 

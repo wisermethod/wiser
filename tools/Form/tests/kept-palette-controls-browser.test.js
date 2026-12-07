@@ -3,8 +3,8 @@ import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {browserKit,onlyFonts} from './boards-harness.js';
 import {lookForm,lookActions} from './board-fixtures.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {operator} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {operator} from '../../../skills/build-brand/tests/select-fixtures.mjs';
 import {checkForm} from '../scripts/format.js';
 let kit;before(async()=>{kit=await browserKit();});after(async()=>{await kit?.browser.close();});
 for(const id of [undefined,'business-blue-bold'])for(const view of ['look','board'])for(const width of [390,734])test(`kept palette ${id??'roles only'} ${view} ${width}: card, mode switch, fixed colour and sent values`,async()=>{

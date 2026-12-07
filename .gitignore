@@ -26,4 +26,4 @@ speech-models/
 ms-playwright/
 
 # Build Brand installs its pinned font pack once per plugin copy.
-skills/Build Brand/parts/fonts/
+skills/build-brand/parts/fonts/

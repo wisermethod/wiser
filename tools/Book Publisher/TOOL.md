@@ -63,7 +63,7 @@ The member chooses where the book project lives. When they have not said, recomm
 
 ### Book project instructions
 
-The project's `AGENTS.md` carries this book's completion condition, production requirements, manuscript changes, and a layout table. It may also carry a voice selection: another root named by its path whose bound voice this book is written in, in the form `skills/Content Author/SKILL.md` Inputs defines. That selection does not move the work or change its owning root.
+The project's `AGENTS.md` carries this book's completion condition, production requirements, manuscript changes, and a layout table. It may also carry a voice selection: another root named by its path whose bound voice this book is written in, in the form `skills/content-author/SKILL.md` Inputs defines. That selection does not move the work or change its owning root.
 
 Keep universal book rules and every build-governing value in this input contract and `book-config.yaml`, respectively; do not duplicate either in the project's instructions. The title as a heading is the exception. The project is not a root: its frontmatter carries neither `root:` nor `type:`. The scaffold uses `book:` to identify its template and a `## Standing` section for the completion condition, initially `Awaiting its owner.`. Validation requires that section to be filled for projects identified by the frontmatter's `book:` key. Other books still require a readable `AGENTS.md`; validation reports whether Standing was found without requiring the heading.
 

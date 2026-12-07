@@ -18,7 +18,7 @@ Use it when the deliverable is a Keynote file: a deck someone will open, edit, a
 
 **Primary agent path for an existing deck:** load markdown → archive the `.key` → diff → minimal patch → save → verify. Do not rebuild the whole document when a patch will do.
 
-Do not use it to author a deck in HTML: reveal.js decks belong to `skills/Create Presentation/`. Do not use it to decide what the slides say. It places the text it is handed; the writing discipline and visual review belong to the skill that calls this tool.
+Do not use it to author a deck in HTML: reveal.js decks belong to `skills/create-presentation/`. Do not use it to decide what the slides say. It places the text it is handed; the writing discipline and visual review belong to the skill that calls this tool.
 
 It runs on macOS with Keynote installed, and nowhere else. It authenticates to nothing, holds no credential, takes no `--env`, and opens no network connection. Its carried compiled file includes the YAML package, so even a branded command needs no package install.
 

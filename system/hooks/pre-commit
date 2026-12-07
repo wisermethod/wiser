@@ -154,6 +154,12 @@ require_matching_index() {
     [ -n "$f" ] || continue
     index_blob=$(git rev-parse --verify ":$f" 2>/dev/null) || index_blob=
     if [ -z "$index_blob" ] && [ ! -e "$ROOT/$f" ] && [ ! -L "$ROOT/$f" ]; then continue; fi
+    # A staged deletion whose path differs only in letter case from a staged
+    # path is a case-only rename. On a filesystem that ignores case the old
+    # spelling still resolves, to the renamed file, which is measured under
+    # its own path. The caller may run git with literal pathspecs, which this
+    # one lookup must not inherit.
+    if [ -z "$index_blob" ] && [ -n "$(GIT_LITERAL_PATHSPECS=0 git ls-files --cached -- ":(icase,literal)$f" | head -n 1)" ]; then continue; fi
     disk_blob=
     if [ -f "$ROOT/$f" ] && [ ! -L "$ROOT/$f" ]; then
       disk_blob=$(git hash-object --no-filters -- "$ROOT/$f") || return 1

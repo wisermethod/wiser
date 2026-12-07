@@ -54,7 +54,7 @@ Spent credits cannot be recovered by this connector.
 is `confirmation: always`: every submission stops, not only the first of a session. `once` is
 remembered per action, so a second batch under `once` would run with no stop at all, and the
 approval a person gave would have been for a different batch and a different cost.
-`skills/List Hygiene/` puts the balance, the address count and the estimate in front of the
+`skills/list-hygiene/` puts the balance, the address count and the estimate in front of the
 user before calling; that is a courtesy in one skill and a caller that is not that skill gets
 neither.
 

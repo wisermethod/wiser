@@ -5,8 +5,8 @@ import {resolve,isAbsolute,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {browserKit,onlyFonts} from '../tests/boards-harness.js';
 import {tapSets,formFromSelection} from '../tests/board-fixtures.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {assemble,canonical} from '../../../skills/Build Brand/scripts/assemble.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {assemble,canonical} from '../../../skills/build-brand/scripts/assemble.mjs';
 import {runContactSheet} from '../../Contact Sheet/scripts/contact-sheet.js';
 import {checkForm} from './format.js';
 export async function run(directory) {
@@ -30,7 +30,7 @@ export async function run(directory) {
     const selection=structuredClone(kind==='round1'?round:kind==='variations'?variations:locked);
     for(const b of selection.boards)b.content.closing=null;
     const spec=resolve(directory,`${name}-${kind}-contact.json`),html=resolve(directory,`${name}-${kind}-contact.html`);
-    writeFileSync(spec,JSON.stringify(assemble(selection,JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url))))));
+    writeFileSync(spec,JSON.stringify(assemble(selection,JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url))))));
     runContactSheet(['build','--spec',spec,'--output',html]);
    }
    for(const width of [390,734])for(const theme of ['light','dark']){

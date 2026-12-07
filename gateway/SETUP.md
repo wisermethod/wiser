@@ -1,6 +1,6 @@
 # Gateway Setup
 
-The user-facing named ask is **set up connectors**. `skills/Set Up Connectors/` leads a person to the route their app takes and names the one step their state needs; this file is the recipe that skill prints from.
+The user-facing named ask is **set up connectors**. `skills/set-up-connectors/` leads a person to the route their app takes and names the one step their state needs; this file is the recipe that skill prints from.
 
 The gateway loads the connectors this plugin ships, applies the policy, stops for approval before anything destructive, and keeps an audit line for every call. Every account it reaches is yours, connected by you, in your own browser, through an authentication provider that holds the grant. It runs in one of two places, as `standards/primitives.md` Connector Bodies states:
 
@@ -175,7 +175,7 @@ What each vendor asks of you on its side is in that connector's `auth.md`.
 
 Every answer is one JSON object. A `status` field on it usually means the work did not run, and each status names its own next step. **`disconnect` is the exception**: it answers `disconnected` when the teardown succeeded, and `teardown_incomplete` when it ran and did not finish, so for that tool a status is the outcome rather than a refusal.
 
-**This table is the complete list of what the gateway can answer, for a person reading it.** When you are working through a status with an agent, `skills/Connection Troubleshooter/` is the diagnostic home: it takes the answer in hand, reads `op` and `reason` before the status word, and returns one next step. It covers these statuses and one more, `expired`, which is not a gateway answer but is what a `list_connections` row reads. The two are not copies of each other; this one enumerates, that one diagnoses.
+**This table is the complete list of what the gateway can answer, for a person reading it.** When you are working through a status with an agent, `skills/connection-troubleshooter/` is the diagnostic home: it takes the answer in hand, reads `op` and `reason` before the status word, and returns one next step. It covers these statuses and one more, `expired`, which is not a gateway answer but is what a `list_connections` row reads. The two are not copies of each other; this one enumerates, that one diagnoses.
 
 | Status | Meaning | Next step |
 |--------|---------|-----------|

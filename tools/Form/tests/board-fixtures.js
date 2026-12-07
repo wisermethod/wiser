@@ -1,5 +1,5 @@
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {operator,firstStrategy} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {operator,firstStrategy} from '../../../skills/build-brand/tests/select-fixtures.mjs';
 import {BOARD_KEYS} from '../scripts/boards.js';
 export const tapSets={operator,firstStrategy};
 export const lookActions=()=>[

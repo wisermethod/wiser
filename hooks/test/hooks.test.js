@@ -29,7 +29,7 @@ const SCRIPTS = {
   SessionStart: fileURLToPath(new URL('../session.mjs', import.meta.url)),
   UserPromptSubmit: fileURLToPath(new URL('../route.mjs', import.meta.url)),
 };
-const SKILL = join(pluginRoot, 'skills', 'Build Brand', 'SKILL.md');
+const SKILL = join(pluginRoot, 'skills', 'build-brand', 'SKILL.md');
 
 function tempHome() {
   return mkdtempSync(join(tmpdir(), 'wiser-hooks-'));
@@ -130,8 +130,8 @@ test('presence is absent, stale, attached, or refused by frontmatter', async () 
 });
 
 const ROUTED_SKILLS = [
-  'Animated Explainer', 'Build Brand', 'Bio Sketch', 'Generate Ideas',
-  'Prior Art Check', 'Classifier Trial', 'Profile Page',
+  'animated-explainer', 'build-brand', 'bio-sketch', 'generate-ideas',
+  'prior-art-check', 'classifier-trial', 'profile-page',
 ];
 
 test('roster rows come from the skills and experts indexes with routing opt-in', () => {
@@ -535,7 +535,7 @@ test('route prints one line for a confident answer and nothing otherwise', () =>
   const log = join(home, 'calls.log');
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'digest-1', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true },
+    'wiser.route.ask': { family: 'skill', target: 'build-brand', confidence: 0.91, pass: true },
   })}\n`);
   writeStatus(home, { attached: true, classifier_dirs: [join(home, 'classifier')], pid: process.pid, started_at: '2026-09-22T00:00:00.000Z' });
 
@@ -545,7 +545,7 @@ test('route prints one line for a confident answer and nothing otherwise', () =>
   assert.equal(doc.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.equal(
     doc.hookSpecificOutput.additionalContext,
-    'WISER routing (classifier): skills/Build Brand/SKILL.md, p=0.91. Load that file unless the request names another, or names an output that file does not yield.',
+    'WISER routing (classifier): skills/build-brand/SKILL.md, p=0.91. Load that file unless the request names another, or names an output that file does not yield.',
   );
   const calls = readFileSync(log, 'utf8').trim().split('\n');
   assert.match(calls[0], /^wiser\.route\.roster \d+$/);
@@ -566,7 +566,7 @@ test('route prints one line for a confident answer and nothing otherwise', () =>
 
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'digest-2', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { status: 'below_threshold', target: 'Build Brand', p: 0.1 },
+    'wiser.route.ask': { status: 'below_threshold', target: 'build-brand', p: 0.1 },
   })}\n`);
   const quietLog = join(home, 'quiet.log');
   const quiet = runHook(SCRIPTS.UserPromptSubmit, { cwd, prompt: 'something new' }, {
@@ -659,7 +659,7 @@ export function createClassifier() {
       }
       if (actionId === 'wiser.route.ask') {
         if (!stored.has(args.roster_sha256)) return { status: 'roster_unknown' };
-        return { family: 'skill', target: 'Build Brand', confidence: 1, pass: true };
+        return { family: 'skill', target: 'build-brand', confidence: 1, pass: true };
       }
       return { status: 'unavailable', reason: 'unknown action id' };
     },
@@ -675,7 +675,7 @@ export function createClassifier() {
   const doc = JSON.parse(r.stdout);
   assert.equal(
     doc.hookSpecificOutput.additionalContext,
-    'WISER routing (classifier): skills/Build Brand/SKILL.md, p=1. Load that file unless the request names another, or names an output that file does not yield.',
+    'WISER routing (classifier): skills/build-brand/SKILL.md, p=1. Load that file unless the request names another, or names an output that file does not yield.',
   );
   const audit = readFileSync(join(gatewayDir(home), 'audit.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   assert.deepEqual(audit.map((line) => line.action), ['wiser.route.roster', 'wiser.route.ask']);
@@ -686,10 +686,10 @@ export function createClassifier() {
 
 test('formatRoute keeps a target without a status and drops a refusal', () => {
   assert.equal(
-    formatRoute({ family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true }),
-    'WISER routing (classifier): skills/Build Brand/SKILL.md, p=0.91. Load that file unless the request names another, or names an output that file does not yield.',
+    formatRoute({ family: 'skill', target: 'build-brand', confidence: 0.91, pass: true }),
+    'WISER routing (classifier): skills/build-brand/SKILL.md, p=0.91. Load that file unless the request names another, or names an output that file does not yield.',
   );
-  assert.equal(formatRoute({ status: 'below_threshold', target: 'Build Brand', confidence: 0.1 }), null);
+  assert.equal(formatRoute({ status: 'below_threshold', target: 'build-brand', confidence: 0.1 }), null);
   assert.equal(formatRoute({ target: null, confidence: null, pass: false }), null);
   assert.equal(formatRoute({ status: 'needs_subscription' }), null);
 });
@@ -715,7 +715,7 @@ test('route sends nothing from a parent workspace, where the owning root is unkn
   const log = join(home, 'calls.log');
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'd', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true },
+    'wiser.route.ask': { family: 'skill', target: 'build-brand', confidence: 0.91, pass: true },
   })}\n`);
   writeStatus(home, { attached: true, classifier_dirs: [join(home, 'classifier')], pid: process.pid, started_at: '2026-09-23T00:00:00.000Z' });
   const r = runHook(SCRIPTS.UserPromptSubmit, { cwd: ws, prompt: 'draft a research brief for refusing-root' }, { home, cwd: ws, stub, log });
@@ -725,21 +725,21 @@ test('route sends nothing from a parent workspace, where the owning root is unkn
 });
 
 test('formatRoute drops an answer that is not a confident, roster-valid route', () => {
-  const rows = [{ family: 'skill', name: 'Build Brand' }];
-  assert.match(formatRoute({ family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true }, rows), /Build Brand/);
-  assert.equal(formatRoute({ family: 'skill', target: 'Build Brand', confidence: 0.91, pass: false }, rows), null);
-  assert.equal(formatRoute({ family: 'skill', target: 'Build Brand', confidence: 0.91 }, rows), null);
-  assert.equal(formatRoute({ family: 'skill', target: 'Build Brand', confidence: 0, pass: true }, rows), null);
+  const rows = [{ family: 'skill', name: 'build-brand' }];
+  assert.match(formatRoute({ family: 'skill', target: 'build-brand', confidence: 0.91, pass: true }, rows), /build-brand/);
+  assert.equal(formatRoute({ family: 'skill', target: 'build-brand', confidence: 0.91, pass: false }, rows), null);
+  assert.equal(formatRoute({ family: 'skill', target: 'build-brand', confidence: 0.91 }, rows), null);
+  assert.equal(formatRoute({ family: 'skill', target: 'build-brand', confidence: 0, pass: true }, rows), null);
   assert.equal(formatRoute({ family: 'skill', target: 'Not A Skill', confidence: 0.91, pass: true }, rows), null);
-  assert.equal(formatRoute({ family: 'widget', target: 'Build Brand', confidence: 0.91, pass: true }), null);
+  assert.equal(formatRoute({ family: 'widget', target: 'build-brand', confidence: 0.91, pass: true }), null);
 });
 
 
 test('formatRoute leaves a tool or a primitive off the actual roster as no route', () => {
   const rows = buildRoster(pluginRoot);
   for (const [family, target] of [
-    ['tool', 'Browser Control'], ['skill', 'Deep Research'],
-    ['skill', 'Knowledge Recall'], ['expert', 'System Expert'],
+    ['tool', 'Browser Control'], ['skill', 'deep-research'],
+    ['skill', 'knowledge-recall'], ['expert', 'System Expert'],
   ]) {
     assert.equal(formatRoute({ family, target, confidence: 1, pass: true }, rows), null);
   }
@@ -761,7 +761,7 @@ test('round 2: a container declaring root:, a symlink to a refusing root, a blan
   const stub = join(home, 'stub.json');
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'd', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true },
+    'wiser.route.ask': { family: 'skill', target: 'build-brand', confidence: 0.91, pass: true },
   })}\n`);
   writeStatus(home, { attached: true, classifier_dirs: [join(home, 'classifier')], pid: process.pid, started_at: '2026-09-23T00:00:00.000Z' });
   for (const cwd of [ws, link]) {
@@ -809,7 +809,7 @@ test('named asks are not sent, and a tool answer is not a route', () => {
   const log = join(home, 'calls.log');
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'd', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { family: 'skill', target: 'Housekeeping', confidence: 1, pass: true },
+    'wiser.route.ask': { family: 'skill', target: 'housekeeping', confidence: 1, pass: true },
   })}\n`);
   writeStatus(home, attachedDoc(home));
   const r = runHook(SCRIPTS.UserPromptSubmit, { cwd, prompt: 'update root' }, { home, cwd, stub, log });
@@ -944,7 +944,7 @@ test('a refusal added below the root between two prompts stops the second', () =
   const stub = join(home, 'stub.json');
   writeFileSync(stub, `${JSON.stringify({
     'wiser.route.roster': { roster_sha256: 'd', accepted: 1, rejected: 0 },
-    'wiser.route.ask': { family: 'skill', target: 'Build Brand', confidence: 0.91, pass: true },
+    'wiser.route.ask': { family: 'skill', target: 'build-brand', confidence: 0.91, pass: true },
   })}\n`);
   writeStatus(home, attachedDoc(home));
   const firstLog = join(home, 'first.log');
@@ -952,7 +952,7 @@ test('a refusal added below the root between two prompts stops the second', () =
     cwd, prompt: 'draft a research brief', session_id: 'session-rescan01',
   }, { home, cwd, stub, log: firstLog });
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /Build Brand/);
+  assert.match(first.stdout, /build-brand/);
   mkdirSync(join(cwd, 'client'));
   writeFileSync(join(cwd, 'client', 'AGENTS.md'), '---\nclassifier_refusal: yes\n---\n');
   const secondLog = join(home, 'second.log');

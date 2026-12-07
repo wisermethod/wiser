@@ -3,9 +3,9 @@ import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {browserKit,onlyFonts} from './boards-harness.js';
 import {lookForm,lookActions} from './board-fixtures.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {operator} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
-import {balancedGapLibrary,gapFamily} from '../../../skills/Build Brand/tests/selection-gap-fixture.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {operator} from '../../../skills/build-brand/tests/select-fixtures.mjs';
+import {balancedGapLibrary,gapFamily} from '../../../skills/build-brand/tests/selection-gap-fixture.mjs';
 import {checkForm} from '../scripts/format.js';
 
 let kit;before(async()=>{kit=await browserKit();});after(async()=>{await kit?.browser.close();});

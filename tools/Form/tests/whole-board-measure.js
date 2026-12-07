@@ -1,4 +1,4 @@
-import {inputElements} from '../../../skills/Build Brand/tests/form-budget.mjs';
+import {inputElements} from '../../../skills/build-brand/tests/form-budget.mjs';
 
 // Time just the twelve DOM drawings separately from the synchronous render/layout.
 // Re-render the exact hosted input, and compare its serialized value and element

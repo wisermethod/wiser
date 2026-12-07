@@ -6,7 +6,7 @@ Do not paste a token into the conversation.
 
 ## On Cloudflare's side
 
-Make an API token the account owns (not a Global API Key, and not a token under My Profile, which can reach every account you open). `skills/Cloudflare Setup/` hands a member a link that opens the form with a job's permissions ticked. A token's permissions can be changed later by editing it at Cloudflare (Manage account, Account API tokens, the token's Edit, then Review token and Update token). Editing keeps the token's value, so a module already connected keeps working and nothing is reconnected. Rolling the token issues a new value.
+Make an API token the account owns (not a Global API Key, and not a token under My Profile, which can reach every account you open). `skills/cloudflare-setup/` hands a member a link that opens the form with a job's permissions ticked. A token's permissions can be changed later by editing it at Cloudflare (Manage account, Account API tokens, the token's Edit, then Review token and Update token). Editing keeps the token's value, so a module already connected keeps working and nothing is reconnected. Rolling the token issues a new value.
 
 | Module | Token needs |
 |--------|-------------|

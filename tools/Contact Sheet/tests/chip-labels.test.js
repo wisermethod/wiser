@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { assembleCore } from '../../../skills/Build Brand/scripts/assemble-core.mjs';
-import { board, selection, matchingPairing } from '../../../skills/Build Brand/tests/selections.mjs';
+import { assembleCore } from '../../../skills/build-brand/scripts/assemble-core.mjs';
+import { board, selection, matchingPairing } from '../../../skills/build-brand/tests/selections.mjs';
 import { validateBrandBoards, wcag } from '../scripts/brand-boards.js';
 import { renderBrandBoards } from '../scripts/brand-board-view.js';
 import { loadPlaywright } from '../../lib/browser-runtime/browser-runtime.js';
 
-const library = JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json', import.meta.url)));
+const library = JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json', import.meta.url)));
 test('all library palette labels and hex values fit their chips with 4.5:1 contrast in both modes', async t => {
   assert.equal(library.palettes.length,30);
   const runtime = await loadPlaywright(), browser = await (runtime.chromium || runtime.default.chromium).launch({ headless: true });
@@ -21,7 +21,7 @@ test('all library palette labels and hex values fit their chips with 4.5:1 contr
     input.boards[0].graphicSet.pattern = { strength: { light: 0, dark: 0 } };
     input.boards[0].graphicSet.texture = { strength: { light: 0, dark: 0 } };
     const spec = assembleCore(input, library); spec.layout = 'board'; spec.showChecks = false;
-    const valid = validateBrandBoards(spec, { add(path) { return { extension: extname(path), uri: 'data:font/' + extname(path).slice(1) + ';base64,' + readFileSync(new URL('../../../skills/Build Brand/parts/' + path, import.meta.url)).toString('base64') }; } }, () => {});
+    const valid = validateBrandBoards(spec, { add(path) { return { extension: extname(path), uri: 'data:font/' + extname(path).slice(1) + ';base64,' + readFileSync(new URL('../../../skills/build-brand/parts/' + path, import.meta.url)).toString('base64') }; } }, () => {});
     await page.setContent(renderBrandBoards(valid));
     await page.evaluate(()=>document.fonts.ready);
     for (const width of [390, 734, 1280]) {

@@ -102,7 +102,7 @@ The document is updated as the work happens, never reconstructed afterward.
 - On a task failure: log it in Learnings and attempt one recovery if a clear fix exists. On a second failure, stop. Collaborative discusses; Autonomous documents the blocker and stops. A checkpoint whose plan names what its failure gets, such as restoring what moved, pausing, and leaving the next course to the owner, gets that response, in an unattended run told to go as far as it can too: before any recovery after a checkpoint, read its own failure clause, run the response it names, and put any other recovery to the owner as one of the options
 - On a release, a version stamp, a tag, or a deployment: reconcile this document in the same change; a deployment also reconciles every Playbook that describes the production it changes
 
-**Session-end protocol.** A session ends by reconciling the document against disk, never by asserting it is current. Reconcile what a later reader will act on: each checkbox against the artifact it claims, each count and version against the file that carries it, each statement about what is committed, pushed, tagged, released, or deployed against the repository and the destination themselves, and Progress against the last thing that actually happened. A claim that cannot be checked against something on disk is rewritten until it can be. A session working a Playbook ends through `skills/Playbook Author/` Hand Off, which owns the steps.
+**Session-end protocol.** A session ends by reconciling the document against disk, never by asserting it is current. Reconcile what a later reader will act on: each checkbox against the artifact it claims, each count and version against the file that carries it, each statement about what is committed, pushed, tagged, released, or deployed against the repository and the destination themselves, and Progress against the last thing that actually happened. A claim that cannot be checked against something on disk is rewritten until it can be. A session working a Playbook ends through `skills/playbook-author/` Hand Off, which owns the steps.
 
 Progress then names the current canon, one specific next action, and every gate still open, each with its recommendation, named as open rather than left out. A resume starts from this document's path alone, so nothing it needs lives only in a conversation.
 
@@ -216,7 +216,7 @@ Dates, naming charset, and archiving follow `standards/conventions.md`.
 4. Check Progress for the current canon and next action
 5. Verify checkboxes against actual disk state; correct drift
 6. Continue from the documented next action
-7. End the session through `skills/Playbook Author/` Hand Off, which owns the steps; the ask "wrap up" runs all of them with the wrap-up question already answered
+7. End the session through `skills/playbook-author/` Hand Off, which owns the steps; the ask "wrap up" runs all of them with the wrap-up question already answered
 
 ## Progress
 **Last worked:** YYYY-MM-DD

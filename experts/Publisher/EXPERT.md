@@ -15,7 +15,7 @@ gaps:
 
 Use when the question is whether a book can be produced as specified or whether its built editions are ready for a distribution platform. The lens reaches before an artifact exists: edition specifications, production constraints, and whether a plan or incoming manuscript is ready for writing or ingestion. After a build it reaches trim and page geometry, bleed and gutter, colour space, page-count parity, embedded fonts, format conformance and platform acceptance.
 
-Owns: `skills/Publish Book/`, `skills/Set Up Book/`
+Owns: `skills/publish-book/`, `skills/set-up-book/`
 
 Classifier seam: none.
 
@@ -43,9 +43,9 @@ Were current official requirements supplied for every affected platform and prod
 
 What state does the book's project show? Built files present and the ask includes judging them: Job 3, ahead of every bullet below.
 
-- No project, or its edition or index decisions unsettled: select `skills/Set Up Book/` first, handing it the ask, chosen or proposed project path, existing files, plan or manuscript, assets and supplied platform requirements. Writing asked for as well comes after it.
-- Decisions settled and the manuscript unwritten or unfinished: select `skills/Build Concepts/` first only where the book's concept is unsettled, then `skills/Content Author/` for the prose that remains, with the reader, the owning root, the source material and the book project. Their prose takes Ghost Writer's gate.
-- Decisions settled and a finished manuscript, to be built and made ready for a platform: select `skills/Publish Book/`, handing it the project, edition configurations, chapters and assets, intended reader, platforms and prior review records.
+- No project, or its edition or index decisions unsettled: select `skills/set-up-book/` first, handing it the ask, chosen or proposed project path, existing files, plan or manuscript, assets and supplied platform requirements. Writing asked for as well comes after it.
+- Decisions settled and the manuscript unwritten or unfinished: select `skills/build-concepts/` first only where the book's concept is unsettled, then `skills/content-author/` for the prose that remains, with the reader, the owning root, the source material and the book project. Their prose takes Ghost Writer's gate.
+- Decisions settled and a finished manuscript, to be built and made ready for a platform: select `skills/publish-book/`, handing it the project, edition configurations, chapters and assets, intended reader, platforms and prior review records.
 - The state cannot be read from the project: ask before sequencing anything.
 
 Name and load the selected skill before it runs, and hand it what its Inputs declare. Return that sequence, not an invented project or a substitute build procedure.

@@ -8,7 +8,7 @@ import {checkForm,fillTemplate,formJsonSchema} from '../scripts/format.js';
 import {actionAllowed,resolveBoards} from '../scripts/boards.js';
 import {generateBoardsLibrary} from '../scripts/bundle-boards.mjs';
 import {boardForm,formFromSelection,lookForm,lookActions,tapSets} from './board-fixtures.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
 const copy=structuredClone;
 test('generated board library is current and portable without Node, DOM or imports',()=>{
  const source=readFileSync(new URL('../engine/boards-lib.js',import.meta.url),'utf8');assert.equal(source,generateBoardsLibrary());

@@ -16,7 +16,7 @@ const SERVER = fileURLToPath(new URL('../server.js', import.meta.url));
 const PLUGIN_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const FIVE = Object.keys(FIRST_PARTY_ACTIONS);
 const KEY = 'presence-key-7f3a9c';
-const ROWS = [{ family: 'skill', name: 'Deep Research/SKILL.md', description: 'research', body: 'Full body.\n' }];
+const ROWS = [{ family: 'skill', name: 'deep-research/SKILL.md', description: 'research', body: 'Full body.\n' }];
 
 function envFile(dir, keyLine) {
   const file = join(dir, 'auth-provider.env');

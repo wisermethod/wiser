@@ -1,6 +1,6 @@
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {bakery,operator} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
-import {fullKeptPalette} from '../../../skills/Build Brand/tests/form-budget.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {bakery,operator} from '../../../skills/build-brand/tests/select-fixtures.mjs';
+import {fullKeptPalette} from '../../../skills/build-brand/tests/form-budget.mjs';
 
 // The politician and look picks used for the operator's board-card comparison.
 export const politician=()=>({...operator(),name:'Dana Reyes for City Council',

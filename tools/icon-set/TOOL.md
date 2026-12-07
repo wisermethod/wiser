@@ -13,9 +13,9 @@ hosted:
 
 ## Context
 
-Use it for an icon as a detail inside a picture or an interface: a sign, a glyph on a drawn screen, a pictogram for a person. Drawing a scene or an illustration belongs to `skills/Illustrator/`. Do not use it for a logo or a brand mark, or for converting or editing an existing SVG: `tools/render/` `svg` turns one into a picture, which `tools/image/` can then edit, and no tool here edits the SVG itself.
+Use it for an icon as a detail inside a picture or an interface: a sign, a glyph on a drawn screen, a pictogram for a person. Drawing a scene or an illustration belongs to `skills/illustrator/`. Do not use it for a logo or a brand mark, or for converting or editing an existing SVG: `tools/render/` `svg` turns one into a picture, which `tools/image/` can then edit, and no tool here edits the SVG itself.
 
-Health Icons draws people in roles, ages and groups, and health subjects; Phosphor draws postures and everything else. Which set draws the people in a picture is `skills/Illustrator/drawing.md`'s People rule. `--set health` selects Health; omitting `--set` keeps Phosphor.
+Health Icons draws people in roles, ages and groups, and health subjects; Phosphor draws postures and everything else. Which set draws the people in a picture is `skills/illustrator/drawing.md`'s People rule. `--set health` selects Health; omitting `--set` keeps Phosphor.
 
 Classifier seam: none.
 

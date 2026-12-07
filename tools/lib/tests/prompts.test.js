@@ -10,7 +10,7 @@ const nodeScripts = [
   'image/scripts/image.js', 'keynote-render/scripts/render.js',
   'data/scripts/data.js', 'icon-set/scripts/icon-set.js', 'render/scripts/render.js',
   'deck-export/scripts/deck.js', 'Browser Control/scripts/browser.js', 'video-render/scripts/video-render.js',
-  '../skills/Build Brand/scripts/fonts.mjs',
+  '../skills/build-brand/scripts/fonts.mjs',
 ];
 for (const script of nodeScripts) test(`${script} help states the full consent scope`, t => {
   fixture(t);

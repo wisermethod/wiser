@@ -193,7 +193,7 @@ for(const view of ['look','board'])test(`own-value step without palette ${view}:
 });
 
 test('page-control fixture pastel-sorbet-bold siblings match approved depth without leaking allowHueShift',()=>{
- const library=JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url)));
+ const library=JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url)));
  const source=lookForm(),o=source.questions[0].options[0],style=library.styles.find(s=>s.id==='friendly-rounded');
  source.questions[0].options=[o];source.questions[0].pick=1;delete source.questions[0].min;
  Object.assign(o.board,{pairing:{id:style.id},palette:{id:'pastel-sorbet-bold'},graphicSet:{id:style.graphicSet},container:style.container});

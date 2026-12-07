@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { select } from '../../../skills/Build Brand/scripts/select.mjs';
-import { boardOperator } from '../../../skills/Build Brand/tests/select-fixtures.mjs';
+import { select } from '../../../skills/build-brand/scripts/select.mjs';
+import { boardOperator } from '../../../skills/build-brand/tests/select-fixtures.mjs';
 import { checkForm } from '../scripts/format.js';
 import { resolveBoards } from '../scripts/boards.js';
 

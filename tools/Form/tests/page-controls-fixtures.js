@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-const library=JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url)));
+const library=JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url)));
 import {resolveBoards,stepBoard} from '../scripts/boards.js';
 import {lookForm} from './board-fixtures.js';
 const copy=structuredClone;

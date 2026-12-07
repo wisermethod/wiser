@@ -7,13 +7,13 @@ import {build} from 'esbuild';
 import {launch} from '../../lib/browser-runtime/browser-runtime.js';
 import {resolveBoards} from '../scripts/boards.js';
 
-const parts=JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url)));
+const parts=JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url)));
 const styles=parts.styles.filter(s=>s.depth.mark==='stack');
 const headings=parts.pairings.map(p=>p.type.heading);
 const packFonts=headings.map(h=>{
  const f=parts.fonts[h.family].files.find(f=>{const r=Array.isArray(f.weight)?f.weight:[f.weight,f.weight];return f.style==='normal'&&r[0]<=h.sizes.display.weight&&r[1]>=h.sizes.display.weight;});
  assert.ok(f,`installed heading face for ${h.family}`);
- return {family:h.family,weight:f.weight,style:f.style,data:readFileSync(new URL('../../../skills/Build Brand/parts/'+f.path,import.meta.url)).toString('base64')};
+ return {family:h.family,weight:f.weight,style:f.style,data:readFileSync(new URL('../../../skills/build-brand/parts/'+f.path,import.meta.url)).toString('base64')};
 });
 const brand={name:'Jade Kim Yoga',initials:'JK',sentence:'Make room for good work.',body:'Careful work for people.',words:[{word:'warm',not:'cold'}]};
 const cards=styles.flatMap(style=>parts.palettes.filter(p=>!parts.withheld.some(w=>w.style===style.id&&w.palette===p.id)).flatMap(p=>['light','dark'].map(mode=>{

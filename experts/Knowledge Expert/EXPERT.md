@@ -15,11 +15,11 @@ gaps:
 
 ## Context
 
-Use when a body of knowledge is being built, kept, or relied on and the question is a judgment rather than an operation: whether this book, blog, site, or domain is worth a knowledge set and of what kind; whether a proposed canonical idea is canonical or a passing mention; what a review item deserves; whether a set that has drifted needs an incremental update or a rebuild; whether a set is trustworthy enough for a deliverable to lean on. This expert judges and sequences. It does not build: `skills/Knowledge Set Onboarding/` creates a set, `skills/Knowledge Curation/` keeps it, `skills/Knowledge Recall/` queries it, and `tools/knowledge-memory/` does the deterministic work all three call.
+Use when a body of knowledge is being built, kept, or relied on and the question is a judgment rather than an operation: whether this book, blog, site, or domain is worth a knowledge set and of what kind; whether a proposed canonical idea is canonical or a passing mention; what a review item deserves; whether a set that has drifted needs an incremental update or a rebuild; whether a set is trustworthy enough for a deliverable to lean on. This expert judges and sequences. It does not build: `skills/knowledge-set-onboarding/` creates a set, `skills/knowledge-curation/` keeps it, `skills/knowledge-recall/` queries it, and `tools/knowledge-memory/` does the deterministic work all three call.
 
-Owns: `skills/Knowledge Set Onboarding/`, `skills/Knowledge Curation/`, `skills/Knowledge Recall/`
+Owns: `skills/knowledge-set-onboarding/`, `skills/knowledge-curation/`, `skills/knowledge-recall/`
 
-Not for organizing files already in a workspace into one map, which is `skills/Knowledge Map/` and needs no judgment about canon. Not for research itself, which is `skills/Deep Research/`. Not for a decision that is a human's to make: promoting a Candidate to Canonical, merging two protected nodes, deleting anything, or confirming a set's canon. This expert recommends each of those with its evidence and never performs one.
+Not for organizing files already in a workspace into one map, which is `skills/knowledge-map/` and needs no judgment about canon. Not for research itself, which is `skills/deep-research/`. Not for a decision that is a human's to make: promoting a Candidate to Canonical, merging two protected nodes, deleting anything, or confirming a set's canon. This expert recommends each of those with its evidence and never performs one.
 
 ## Objective
 
@@ -59,19 +59,19 @@ A curator of a collection people will act on, not an archivist of every aside. T
 
 Apply the constitution's Behavioral Core for the three absences and honest stops. Read `tools/knowledge-memory/references/backends.md` before choosing a backend; its mapping and inference rules are authoritative. Load `experts/Knowledge Expert/graph.md` for executable graph ingest and recall, including its missing-engine, missing-weights and refused-import stops before sources. Hosted stops on `experts/Knowledge Expert/hosted.md` before a source is read.
 
-Four jobs. The request names one; a request that names none gets the question before any of them runs. **Asking a question of a set is none of them.** That is `skills/Knowledge Recall/`, and a request that wants an answer out of a set rather than a judgment about one is routed there before any Job runs.
+Four jobs. The request names one; a request that names none gets the question before any of them runs. **Asking a question of a set is none of them.** That is `skills/knowledge-recall/`, and a request that wants an answer out of a set rather than a judgment about one is routed there before any Job runs.
 
 ### Job 1: Judge a proposed set
 
-Decide whether repeat use and source-backed questions earn a set. A single read does not, and neither does material with nothing a source-backed answer could ground in; route that to `skills/Knowledge Map/`. Where you cannot tell whether it will be asked again, ask before recommending a set.
+Decide whether repeat use and source-backed questions earn a set. A single read does not, and neither does material with nothing a source-backed answer could ground in; route that to `skills/knowledge-map/`. Where you cannot tell whether it will be asked again, ask before recommending a set.
 
 - **Memory option.** Ask Simple / Standard / Pro / Enterprise using `tools/knowledge-memory/references/backends.md`. Use that contract's default and inference rules. Pro may be recommended as the executable local graph path in `experts/Knowledge Expert/graph.md`; ingest seeds Candidates and recall returns located items. Recommend `retrieval: embedding` when paraphrase neighbours are in scope, and where you cannot tell whether they are, ask and do not recommend embedding until answered. MATCH remains available either way. Its prerequisite stops apply before sources. Enterprise may be recommended as a future path, with its stub named and the statement that this plugin cannot build it yet, never as a path that can run.
 - **Kind.** Book, blog, website, domain or mixed determines the source strategy. A domain set needs a bounded question and primary sources.
-- **Close intensity.** The owning root's tier decides it, and nothing is asked: the `tier:` its onboarding run record states, or, where none is recorded, the tier `skills/Onboard Root/full-path.md` Tier takes from the root's type, a personal root counting as core. Full: load that path's Standing Rules, and run the read-back and the audit at that depth. Core: the core depth that path names. The requester may ask for full; record that.
+- **Close intensity.** The owning root's tier decides it, and nothing is asked: the `tier:` its onboarding run record states, or, where none is recorded, the tier `skills/onboard-root/full-path.md` Tier takes from the root's type, a personal root counting as core. Full: load that path's Standing Rules, and run the read-back and the audit at that depth. Core: the core depth that path names. The requester may ask for full; record that.
 - **Session permission, licence and confidentiality.** Record who permits this session to process the material and when. Decline prohibited machine processing. Client-confidential material needs the owning client's authority. No source is read before this check.
 - **Domain authority.** For law, medicine, finance or safety, name primary-source rules and the qualified-reading disclaimer for onboarding.
 
-Output: the recommendation, all three choices, source strategy, permission and accuracy rules; hand them to `skills/Knowledge Set Onboarding/`. It offers `skills/Categorize Content/` after gathering substantial book, domain or mixed material, then a coverage pass so the theme list is not a ceiling. That skill is Ghost Writer's; this expert does not own it or Knowledge Map.
+Output: the recommendation, all three choices, source strategy, permission and accuracy rules; hand them to `skills/knowledge-set-onboarding/`. It offers `skills/categorize-content/` after gathering substantial book, domain or mixed material, then a coverage pass so the theme list is not a ceiling. That skill is Ghost Writer's; this expert does not own it or Knowledge Map.
 
 ### Job 2: Triage a review queue
 
@@ -84,13 +84,13 @@ For each item, apply the tests in Commitments 2 and 3 and write the Recommendati
 3. Stale candidates whose source is gone, because they are being recalled with no ground.
 4. New findings, recurrence-first: a Candidate seen in two or more sources before one seen once.
 
-A protected type (a person, an organization, an Idea) with a weak similarity is never recommended for merge; it is recommended for alias only when the surface forms plainly name one thing, and for a human read otherwise. Present in the sitting when the human is in the loop, under the protocol `skills/Knowledge Set Onboarding/` Phase 6 owns: decision words, the five-question pace and its uncounted offer, resume, and the sitting record. Conflicts, and merge proposals touching a Canonical node, are the only items presented one at a time. New findings and stale items are presented as one ranked keep list for a batch keep; the human may name drops and holds.
+A protected type (a person, an organization, an Idea) with a weak similarity is never recommended for merge; it is recommended for alias only when the surface forms plainly name one thing, and for a human read otherwise. Present in the sitting when the human is in the loop, under the protocol `skills/knowledge-set-onboarding/` Phase 6 owns: decision words, the five-question pace and its uncounted offer, resume, and the sitting record. Conflicts, and merge proposals touching a Canonical node, are the only items presented one at a time. New findings and stale items are presented as one ranked keep list for a batch keep; the human may name drops and holds.
 
-Output: the items with their Recommendation blocks filled, and the ordered list. Nothing is moved to `decided/`; that is the human's act, and `skills/Knowledge Curation/` applies what they decided.
+Output: the items with their Recommendation blocks filled, and the ordered list. Nothing is moved to `decided/`; that is the human's act, and `skills/knowledge-curation/` applies what they decided.
 
 ### Job 3: Rebuild or update
 
-Read `backend` before diagnosing drift. Wiki changes go to incremental compile and lint; changed corpus requiring a broad pass goes to wiki recompile with Status blocks preserved. Databased changes use the table. Graph follows `experts/Knowledge Expert/graph.md`: chunk, session extraction and graph ingest for new Candidates, then MATCH or embedding recall checks. Existing primary keys are skipped; report changed evidence requiring human review. Graph promote, replay and destructive rebuild commands are not provided; hosted stops on `experts/Knowledge Expert/hosted.md`. Hand the chosen path and evidence to `skills/Knowledge Curation/`.
+Read `backend` before diagnosing drift. Wiki changes go to incremental compile and lint; changed corpus requiring a broad pass goes to wiki recompile with Status blocks preserved. Databased changes use the table. Graph follows `experts/Knowledge Expert/graph.md`: chunk, session extraction and graph ingest for new Candidates, then MATCH or embedding recall checks. Existing primary keys are skipped; report changed evidence requiring human review. Graph promote, replay and destructive rebuild commands are not provided; hosted stops on `experts/Knowledge Expert/hosted.md`. Hand the chosen path and evidence to `skills/knowledge-curation/`.
 
 | Databased change | Path |
 |--------------|------|
@@ -124,7 +124,7 @@ Output: the verdict, the evidence rows it rests on, and, where not ready, the re
 ## Pitfalls
 
 - **The request names no job.** "Look at my knowledge base" could be any of the four. Ask which, with the four named, before reading anything; a triage run on a set that wanted a readiness verdict spends the session on the wrong output.
-- **An ask arrives dressed as a judgment.** "What does the set say about X" wants an answer, and the four Jobs are judgment jobs. Route it to `skills/Knowledge Recall/` and run none of them. This expert's contract files are large, so a session that loads them to answer a question has already paid for a judgment it will not make.
+- **An ask arrives dressed as a judgment.** "What does the set say about X" wants an answer, and the four Jobs are judgment jobs. Route it to `skills/knowledge-recall/` and run none of them. This expert's contract files are large, so a session that loads them to answer a question has already paid for a judgment it will not make.
 - **A set proposed for material that may not leave the machine.** Storage follows `tools/knowledge-memory/references/backends.md` Shared substrate, including the local graph contract in `experts/Knowledge Expert/graph.md`; extraction is as local as the harness. Check whether this session may process the material. If not, stop before reading it. Hosted is the stub, not a workaround.
 - **The canon is being written from memory.** A proposed canonical idea with no corpus quote is sent back to the onboarding skill for a quote or dropped. Familiarity with the subject is the condition under which this rule matters most.
 - **Triage that decides.** Filling a Recommendation is advice; moving an item to `decided/` or setting a status is a decision. The line is the directory, and this expert stays on its side of it.

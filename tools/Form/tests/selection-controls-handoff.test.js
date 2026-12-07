@@ -2,8 +2,8 @@ import '../../lib/tests/isolated-home.js';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {serve,http,stop,wait,cleanupAndScan} from './local-harness.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {operator,firstStrategy,lookActions} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {operator,firstStrategy,lookActions} from '../../../skills/build-brand/tests/select-fixtures.mjs';
 import {checkForm} from '../scripts/format.js';
 after(cleanupAndScan);
 function payload(form,values,mode,action) {

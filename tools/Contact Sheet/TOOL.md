@@ -16,7 +16,7 @@ One HTML page of numbered options to pick from, or whole brand boards to react t
 
 Use for Build Brand's brand boards, Illustrator's page of options when a requester asks to choose, and Brand Mark's marks. The calling skill supplies the options, proportions, graphic language and recommendations. Contact Sheet never chooses for the person, calls a model, makes a network request, or invokes any primitive.
 
-It does not render a PNG; the calling skill runs `tools/render/` `html` on the resulting page itself. It does not edit or resize an image, which belongs to `tools/image/`, or generate one, which belongs to `skills/Media Generator/`.
+It does not render a PNG; the calling skill runs `tools/render/` `html` on the resulting page itself. It does not edit or resize an image, which belongs to `tools/image/`, or generate one, which belongs to `skills/media-generator/`.
 
 Classifier seam: none.
 

@@ -6,9 +6,9 @@ import {browserKit,onlyFonts} from './boards-harness.js';
 import {lookForm,lookActions} from './board-fixtures.js';
 import {checkForm,formJsonSchema} from '../scripts/format.js';
 import {resolveBoards} from '../scripts/boards.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {buildOwnColours} from '../../../skills/Build Brand/scripts/own-colours.mjs';
-import {bakery} from '../../../skills/Build Brand/tests/select-fixtures.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {buildOwnColours} from '../../../skills/build-brand/scripts/own-colours.mjs';
+import {bakery} from '../../../skills/build-brand/tests/select-fixtures.mjs';
 let kit;before(async()=>{kit=await browserKit();});after(async()=>{await kit?.browser.close();});
 const ownColours=buildOwnColours('red white and blue');
 function formFor(view){

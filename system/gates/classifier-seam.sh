@@ -446,7 +446,10 @@ case "$MODE" in
   index)    DIFF_ARGS+=(--cached "$BASEC") ;;
   commit)   DIFF_ARGS+=("$BASEC" "$HEADC") ;;
 esac
-G diff "${DIFF_ARGS[@]}" -- ':(glob)skills/*/SKILL.md' ':(glob)experts/*/EXPERT.md' ':(glob)tools/*/TOOL.md' > "$W/renames.z" || die "git diff could not find renames"
+# A caller that runs git with --literal-pathspecs hands that setting to the
+# hook in the environment, where it would turn these globs into literal names
+# that match nothing, and every renamed file would read as added.
+GIT_LITERAL_PATHSPECS=0 G diff "${DIFF_ARGS[@]}" -- ':(glob)skills/*/SKILL.md' ':(glob)experts/*/EXPERT.md' ':(glob)tools/*/TOOL.md' > "$W/renames.z" || die "git diff could not find renames"
 : > "$W/renames"
 while IFS= read -r -d '' status; do
   IFS= read -r -d '' old && IFS= read -r -d '' new || die "incomplete rename from git diff"

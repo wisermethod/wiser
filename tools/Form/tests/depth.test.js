@@ -14,13 +14,13 @@ import {acceptedDepths,rejectedDepths,gradientCases,styleDepths,nullDepths,hueTi
 const spec=JSON.parse(readFileSync(new URL('../../Contact Sheet/tests/fixtures/brand-boards.json',import.meta.url)));
 spec.boards=spec.boards.slice(0,1);spec.groups=spec.groups.filter(g=>g.id===spec.boards[0].group);
 const valid=validateBrandBoards(spec,{add(path){return {path};}},()=>{}),model=createBoardModel(valid);
-const parts=JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url)));
+const parts=JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url)));
 const headings=['Instrument Serif','Bricolage Grotesque'].map(family=>parts.pairings.find(p=>p.type.heading.family===family).type.heading);
 // Match boards-harness: select a pack file that covers the approved style weight.
 const packFonts=headings.map(heading=>{
  const weight=heading.sizes.display.weight;
  const local=parts.fonts[heading.family].files.find(f=>{const r=Array.isArray(f.weight)?f.weight:[f.weight,f.weight];return r[0]<=weight&&r[1]>=weight;});
- return {family:heading.family,weight:local.weight,style:local.style,data:readFileSync(new URL('../../../skills/Build Brand/parts/'+local.path,import.meta.url)).toString('base64')};
+ return {family:heading.family,weight:local.weight,style:local.style,data:readFileSync(new URL('../../../skills/build-brand/parts/'+local.path,import.meta.url)).toString('base64')};
 });
 let browser,page;const requests=[];
 before(async()=>{

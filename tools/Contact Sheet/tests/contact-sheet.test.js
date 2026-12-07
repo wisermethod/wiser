@@ -917,10 +917,10 @@ const woff2InvalidDirectories = [
 ];
 
 // The real WOFF2 corpus is Build Brand's font pack, which installs only on a person's yes
-// (skills/Build Brand/scripts/fonts.mjs). Without it this test is skipped, visibly, so the
+// (skills/build-brand/scripts/fonts.mjs). Without it this test is skipped, visibly, so the
 // Contact Sheet's own suite does not fail on another skill's optional download.
 test('WOFF2: every real file in the installed font pack is accepted', (t) => {
-  const pack = resolve(ROOT, '../../skills/Build Brand/parts/fonts');
+  const pack = resolve(ROOT, '../../skills/build-brand/parts/fonts');
   const fonts = existsSync(pack) ? woff2Files(pack) : [];
   if (!fonts.length) {
     t.skip('the Build Brand font pack is not installed: run node scripts/fonts.mjs check --install from that skill to check real files');

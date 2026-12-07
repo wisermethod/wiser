@@ -10,7 +10,7 @@ import { BRIDGE } from '../scripts/project.mjs';
 import { browserPath, checkRuntime, childEnvironment } from '../scripts/sequence.mjs';
 
 const fixture = fileURLToPath(new URL('./fixtures/steps/index.html', import.meta.url));
-const engine = fileURLToPath(new URL('../../../skills/Animated Explainer/starters/loop/loop.js', import.meta.url));
+const engine = fileURLToPath(new URL('../../../skills/animated-explainer/starters/loop/loop.js', import.meta.url));
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 test('render clock in pinned Chromium', { timeout: 60_000 }, async (t) => {

@@ -15,9 +15,9 @@ gaps:
 
 ## Context
 
-Use through `skills/Knowledge Set Onboarding/`, `skills/Knowledge Curation/`, and `skills/Knowledge Recall/` for deterministic wiki lint, databased operations, or graph ingest and recall. Read `tools/knowledge-memory/references/backends.md` for the backend contract. Storage is local for wiki, databased, and graph; extraction is as local as the harness. The session compiles or extracts; graph recall may run a local embedding model, never a chat completion.
+Use through `skills/knowledge-set-onboarding/`, `skills/knowledge-curation/`, and `skills/knowledge-recall/` for deterministic wiki lint, databased operations, or graph ingest and recall. Read `tools/knowledge-memory/references/backends.md` for the backend contract. Storage is local for wiki, databased, and graph; extraction is as local as the harness. The session compiles or extracts; graph recall may run a local embedding model, never a chat completion.
 
-Graph follows `experts/Knowledge Expert/graph.md`, with prerequisite stops before source or store access. A map of existing files belongs to `skills/Knowledge Map/`. Hosted is a documented stop on `experts/Knowledge Expert/hosted.md`, never a command. Apply the constitution's Behavioral Core for the three absences and honest stops.
+Graph follows `experts/Knowledge Expert/graph.md`, with prerequisite stops before source or store access. A map of existing files belongs to `skills/knowledge-map/`. Hosted is a documented stop on `experts/Knowledge Expert/hosted.md`, never a command. Apply the constitution's Behavioral Core for the three absences and honest stops.
 
 Classifier seam: none.
 

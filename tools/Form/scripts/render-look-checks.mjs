@@ -6,8 +6,8 @@ import {resolve,isAbsolute,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {browserKit,onlyFonts} from '../tests/boards-harness.js';
 import {tapSets,lookForm} from '../tests/board-fixtures.js';
-import {select} from '../../../skills/Build Brand/scripts/select.mjs';
-import {canonical} from '../../../skills/Build Brand/scripts/assemble.mjs';
+import {select} from '../../../skills/build-brand/scripts/select.mjs';
+import {canonical} from '../../../skills/build-brand/scripts/assemble.mjs';
 import {checkForm} from './format.js';
 const tool=fileURLToPath(new URL('..',import.meta.url));
 function screen(path) {

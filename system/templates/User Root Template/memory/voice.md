@@ -1,11 +1,11 @@
 # Voice of [name]
 
-Whose voice this is follows the declared type and `skills/Build Voice/SKILL.md`, What Voice Means Here. Prose written from this file is `skills/Content Author/`, then `experts/Ghost Writer/`.
+Whose voice this is follows the declared type and `skills/build-voice/SKILL.md`, What Voice Means Here. Prose written from this file is `skills/content-author/`, then `experts/Ghost Writer/`.
 
 <!-- provenance-preamble -->
 Markers delimit this preamble for the gate harness; keep both.
 
-Labels and registers are `standards/conventions.md`'s, written in place and never restated here. A prompt line (a whole line in `*`) or the name placeholder surviving means `skills/Onboard Root/` has not finished. On a personal root each citation names a question the coach asked: W the person said it, P they picked it, A they changed or approved it on a real piece; where two disagree, A wins. Every line is a tendency for a piece to use where it fits, never a quota, and none takes out what the piece's reader is owed, such as a greeting, a thanks, an apology or a fact the brief gives.
+Labels and registers are `standards/conventions.md`'s, written in place and never restated here. A prompt line (a whole line in `*`) or the name placeholder surviving means `skills/onboard-root/` has not finished. On a personal root each citation names a question the coach asked: W the person said it, P they picked it, A they changed or approved it on a real piece; where two disagree, A wins. Every line is a tendency for a piece to use where it fits, never a quota, and none takes out what the piece's reader is owed, such as a greeting, a thanks, an apology or a fact the brief gives.
 <!-- /provenance-preamble -->
 
 ## Portrait

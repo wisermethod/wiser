@@ -83,7 +83,7 @@ First list and name the clone being lost before deletion. Deleting a voice does 
 
 Only `elevenlabs.speech.synthesize` is eligible for a standing approval, of kind `pay`, lasting at most 7 days. It keeps `confirmation: always`. Under a matching grant each call spends the member's own ElevenLabs plan credits, or money where pay-as-you-go or overage is on, without asking each time; the gateway does not know the account's maximum charge. Voice creation and deletion remain ineligible and stop every time.
 
-Before any paid use, the caller still establishes the billing basis above and gets the member's cost approval. A standing approval never replaces either duty. Use `skills/Standing Approval/` to propose the scope and show the gateway's exact warning before the member grants it. Every synthesis the grant should cover declares its `root` on the gateway call, and its `playbook` when the grant names one. An answer carrying `standing_approval` ran without a stop and is reported to the member. A call without `root`, outside the scope or after the grant ends stops as before.
+Before any paid use, the caller still establishes the billing basis above and gets the member's cost approval. A standing approval never replaces either duty. Use `skills/standing-approval/` to propose the scope and show the gateway's exact warning before the member grants it. Every synthesis the grant should cover declares its `root` on the gateway call, and its `playbook` when the grant names one. An answer carrying `standing_approval` ran without a stop and is reported to the member. A call without `root`, outside the scope or after the grant ends stops as before.
 
 ## Boundaries
 

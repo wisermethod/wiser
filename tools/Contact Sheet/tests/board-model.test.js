@@ -64,7 +64,7 @@ test('Model imports and executes in a realm denying every import and all Node gl
 });
 
 test('Every font-pack family and used weight has a public upright WOFF2 reference', () => {
-  const library = JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json', import.meta.url)));
+  const library = JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json', import.meta.url)));
   assert.equal(Object.keys(library.fonts).length,19);
   for(const family of Object.keys(library.fonts))assert.ok(PUBLIC_FONT_FILES[family],family);
   for (const [family, meta] of Object.entries(library.fonts)) {
@@ -305,7 +305,7 @@ test('Rendered fixtures agree with the model, without overflow at card and phone
 
 test('Board link focus uses reading ink with at least 3:1 against the ground in both modes',()=>{
   assert.match(BRAND_BOARD_CSS,/\.board-button:focus-visible\{outline:3px solid var\(--text\);outline-offset:4px\}/);
-  const library=JSON.parse(readFileSync(new URL('../../../skills/Build Brand/parts/parts.json',import.meta.url)));
+  const library=JSON.parse(readFileSync(new URL('../../../skills/build-brand/parts/parts.json',import.meta.url)));
   let oldFailures=0;
   for(const palette of library.palettes) for(const mode of ['light','dark']) {
     const c=palette[mode];if(wcag(c.onPop,c.ground)<3)oldFailures++;

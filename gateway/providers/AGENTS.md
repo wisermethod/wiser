@@ -117,8 +117,8 @@ author following either half alone shipped a broken path.
 |---|---|---|
 | What it is | The short form, a few sentences | The long form, a walkthrough |
 | Who reads it | Whoever gets the `needs_provider` answer, which carries it verbatim as `setup` | A person following a dashboard, sent there by the short form or by a skill |
-| Where it is quoted | In every `needs_provider` answer the gateway returns | Cited by path from `gateway/SETUP.md` section 3 and by `skills/Set Up Connectors/` |
-| What breaks without it | Every `needs_provider` answer in the system describes a provider that is not the one installed, because `gateway.js` falls back to a generic string | `skills/Set Up Connectors/` sends a person to a file that does not exist, and the turn ends at a dead path |
+| Where it is quoted | In every `needs_provider` answer the gateway returns | Cited by path from `gateway/SETUP.md` section 3 and by `skills/set-up-connectors/` |
+| What breaks without it | Every `needs_provider` answer in the system describes a provider that is not the one installed, because `gateway.js` falls back to a generic string | `skills/set-up-connectors/` sends a person to a file that does not exist, and the turn ends at a dead path |
 
 Write both. The short form names the next step and points at the long one; the long one is where
 the clicks live.

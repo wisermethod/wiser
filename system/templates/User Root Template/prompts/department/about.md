@@ -1,7 +1,7 @@
 <!-- provenance-preamble -->
 Markers delimit this preamble for the gate harness; keep both.
 
-Labels and registers are `standards/conventions.md`'s. Replace each whole-line prompt with sourced content or its evidence label under `skills/Onboard Root/`. Full-path verification anchors follow that skill's `full-path.md`, The written form of each record.
+Labels and registers are `standards/conventions.md`'s. Replace each whole-line prompt with sourced content or its evidence label under `skills/onboard-root/`. Full-path verification anchors follow that skill's `full-path.md`, The written form of each record.
 <!-- /provenance-preamble -->
 
 # About [name]

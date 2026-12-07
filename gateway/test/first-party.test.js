@@ -682,11 +682,11 @@ function createContractClassifier() {
         const held = stored.get(args.roster_sha256);
         if (!held) return withTrace({ status: 'roster_unknown' }, trace);
         const alias = args.ask === 'update root'
-          && held.some((row) => row && row.family === 'skill' && row.name === 'Housekeeping');
+          && held.some((row) => row && row.family === 'skill' && row.name === 'housekeeping');
         if (alias) {
           trace.bar = ROUTING_TARGET_BAR.path;
           return withTrace(
-            { family: 'skill', target: 'Housekeeping', confidence: 1, pass: true },
+            { family: 'skill', target: 'housekeeping', confidence: 1, pass: true },
             trace,
           );
         }
@@ -1079,7 +1079,7 @@ test('an alias compares a bar without posting, and a bad envelope is read withou
     input: {
       rows: [{
         family: 'skill',
-        name: 'Housekeeping',
+        name: 'housekeeping',
         description: 'root hygiene',
         body: 'Housekeeping keeps a root current.\n',
       }],
@@ -1102,7 +1102,7 @@ test('an alias compares a bar without posting, and a bad envelope is read withou
   }, 'execute_write'));
   assert.equal(fetched, 0);
   assert.equal(aliased.family, 'skill');
-  assert.equal(aliased.target, 'Housekeeping');
+  assert.equal(aliased.target, 'housekeeping');
   assert.equal(aliased.confidence, 1);
   assert.equal(aliased.pass, true);
   assert.equal(aliased.meta.model, null);
@@ -1131,7 +1131,7 @@ test('routing names the later envelope it read', async () => {
     input: {
       rows: [{
         family: 'skill',
-        name: 'Housekeeping',
+        name: 'housekeeping',
         description: 'root hygiene',
         body: 'Housekeeping keeps a root current.\n',
       }],

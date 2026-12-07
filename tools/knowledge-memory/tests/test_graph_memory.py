@@ -1007,7 +1007,7 @@ class ShippedRecallPolicy(unittest.TestCase):
         for rule in ('selecting, not answering', 'defect', 'at most three'):
             self.assertIn(rule, recall_branch)
         # The second caller runs the shipped policy rather than one plain recall.
-        self.assertIn('skills/Knowledge Recall/', probe_branch)
+        self.assertIn('skills/knowledge-recall/', probe_branch)
         # Neither caller names `--top-k`, so both inherit whatever the tool defaults to
         # and keep tracking it the next time it moves. A skill that hard-codes the value
         # is a second home for it and stops tracking, which is what made the default the
@@ -1020,9 +1020,9 @@ class ShippedRecallPolicy(unittest.TestCase):
             self.assertNotIn('top_k', branch)
 
     def test_callers_name_the_shipped_policy(self):
-        recall_branch = self.branch('skills/Knowledge Recall/SKILL.md',
+        recall_branch = self.branch('skills/knowledge-recall/SKILL.md',
                                     '**Graph.** Load', '**Hosted.**')
-        probe_branch = self.branch('skills/Knowledge Set Onboarding/SKILL.md',
+        probe_branch = self.branch('skills/knowledge-set-onboarding/SKILL.md',
                                    '**Graph.** MATCH relation probes', '### Phase 8')
         self.assert_policy(recall_branch, probe_branch)
 
@@ -1033,7 +1033,7 @@ class ShippedRecallPolicy(unittest.TestCase):
             (recall_branch.replace('--rank hybrid', ''), probe_branch),
             (recall_branch.replace('--select', ''), probe_branch),
             (recall_branch.replace('selecting, not answering', ''), probe_branch),
-            (recall_branch, probe_branch.replace('skills/Knowledge Recall/', '')),
+            (recall_branch, probe_branch.replace('skills/knowledge-recall/', '')),
             # A caller that pins the window: it would keep working and stop tracking the
             # default, which is the failure the default route exists to avoid.
             (recall_branch.replace('--rank hybrid', '--rank hybrid --top-k 25'), probe_branch),

@@ -302,7 +302,7 @@ test('a counted figure draws the same frames at one worker and four', { timeout:
   // the first a worker drew mid-count, with only the CPU raster.
   const path = await scratch(t), project = join(path, 'project');
   await cp(fileURLToPath(new URL('./fixtures/counted/', import.meta.url)), project, { recursive: true });
-  const once = fileURLToPath(new URL('../../../skills/Animated Explainer/starters/once/', import.meta.url));
+  const once = fileURLToPath(new URL('../../../skills/animated-explainer/starters/once/', import.meta.url));
   for (const file of ['once.js', 'once.css']) await cp(join(once, file), join(project, file));
   const hashes = async (workers) => {
     const report = await sequence({ project, output: join(path, `w${workers}`), width: 1280, height: 720, fps: 25, duration: 6, workers });

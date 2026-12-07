@@ -22,18 +22,18 @@ const rows = [
   ['image','image.js','edit images and layer one image over another'],
   ['keynote-render','render.js','build and edit Keynote decks'],
   ['data','data.js','read your data files and draw charts from them'],
-  ['Build Brand','fonts.mjs',"set your brand's type"],
-  ['Build Brand family','fonts.mjs',"set your brand's type"],
+  ['build-brand','fonts.mjs',"set your brand's type"],
+  ['build-brand family','fonts.mjs',"set your brand's type"],
 ];
 
 // Keep the fixtures useful for all case branches; no installer/network is allowed.
 for (const [tool,script,purpose] of rows) test(`${tool} refusal opens with the exact member question`, t => {
   const f=fixture(t);
   cpSync(join(source,'tools/lib'),f.lib,{recursive:true,filter:p => !p.split('/').some(n=>['node_modules','tests','__pycache__'].includes(n))});
-  const relative = tool.startsWith('Build Brand') ? 'skills/Build Brand' : `tools/${tool}`;
+  const relative = tool.startsWith('build-brand') ? 'skills/build-brand' : `tools/${tool}`;
   const dest=join(f.copy,relative);
   cpSync(join(source,relative,'scripts'),join(dest,'scripts'),{recursive:true});
-  if (!tool.startsWith('Build Brand')) cpSync(join(source,relative,'package.json'),join(dest,'package.json'));
+  if (!tool.startsWith('build-brand')) cpSync(join(source,relative,'package.json'),join(dest,'package.json'));
   if (tool === 'render') cpSync(join(source,relative,'vendor'),join(dest,'vendor'),{recursive:true});
   const file=join(f.root,'input.html'), data=join(f.root,'input.csv'), output=join(f.root,'output.png');
   writeFileSync(file,'<p>test</p>');writeFileSync(data,'name,value\nx,1');
@@ -43,7 +43,7 @@ for (const [tool,script,purpose] of rows) test(`${tool} refusal opens with the e
   const assets=join(f.root,'assets');mkdirSync(assets);
   const project=join(f.root,'project');mkdirSync(project);writeFileSync(join(project,'index.html'),'<main data-video-root>test</main>');
   const pack=join(f.root,'pack.tar');writeFileSync(pack,'fixture');
-  const library=join(source,'skills/Build Brand/parts/parts.json');
+  const library=join(source,'skills/build-brand/parts/parts.json');
   if(tool==='Content Harvester') {
     const sample=spawnSync(process.execPath,[join(dest,'scripts',script),'sample'],{env:process.env,encoding:'utf8'});
     const request=JSON.parse(sample.stdout);request.output.directory=join(f.root,'harvest');
@@ -61,8 +61,8 @@ for (const [tool,script,purpose] of rows) test(`${tool} refusal opens with the e
     image:['edit','--file',file,'--output',output,'--grayscale'],
     'keynote-render':['build','--spec',spec,'--brand',brand,'--out',join(f.root,'deck.key')],
     data:['parse','--file',data],
-    'Build Brand':['check','--library',library,'--directory',join(f.root,'fonts'),'--from',pack],
-    'Build Brand family':['check','--library',library,'--directory',join(f.root,'fonts'),'--from',assets,'--family',Object.keys(JSON.parse(readFileSync(library)).fonts)[0]],
+    'build-brand':['check','--library',library,'--directory',join(f.root,'fonts'),'--from',pack],
+    'build-brand family':['check','--library',library,'--directory',join(f.root,'fonts'),'--from',assets,'--family',Object.keys(JSON.parse(readFileSync(library)).fonts)[0]],
   }[tool];
   // These web clients ask only behind a proxy. Refusal precedes any request.
   const env = ['sitemap','tag-audit'].includes(tool) ? {...process.env, HTTPS_PROXY:'http://127.0.0.1:9'} : process.env;
@@ -76,7 +76,7 @@ for (const [tool,script,purpose] of rows) test(`${tool} refusal opens with the e
   assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(result.stdout,'');
   const [first,blank,details]=result.stderr.split('\n');
   assert.ok(first.startsWith('This Wiser skill needs to '),result.stderr);
-  assert.ok(first.endsWith(tool === 'Build Brand family' ? 'This yes covers only these typefaces.' : once),first);assert.ok(first.includes('in order to '+purpose+'.'),first);
+  assert.ok(first.endsWith(tool === 'build-brand family' ? 'This yes covers only these typefaces.' : once),first);assert.ok(first.includes('in order to '+purpose+'.'),first);
   assert.equal(blank,'');assert.ok(details.startsWith('Details for the assistant: '),result.stderr);
   if (tool === 'render') assert.ok(first.includes("It's about 19 MB, or about 600 MB with the browser."),first);
   const whatAndSize = {
@@ -91,12 +91,12 @@ for (const [tool,script,purpose] of rows) test(`${tool} refusal opens with the e
     image: ['the sharp image library','17 MB'],
     'keynote-render': ['a small file-format library','1.3 MB'],
     data: ['a spreadsheet-file reader','1.5 MB'],
-    'Build Brand': ["Wiser's brand font pack"],
-    'Build Brand family': ['the Bodoni Moda typeface'],
+    'build-brand': ["Wiser's brand font pack"],
+    'build-brand family': ['the Bodoni Moda typeface'],
   }[tool];
   const [what,size] = whatAndSize;
-  assert.equal(first,tool.startsWith('Build Brand')
-    ? `This Wiser skill needs to install ${what} on your machine from a copy you already have, in order to ${purpose}. ${tool === 'Build Brand family' ? 'This yes covers only these typefaces.' : once}`
+  assert.equal(first,tool.startsWith('build-brand')
+    ? `This Wiser skill needs to install ${what} on your machine from a copy you already have, in order to ${purpose}. ${tool === 'build-brand family' ? 'This yes covers only these typefaces.' : once}`
     : `This Wiser skill needs to download and install ${what} on your machine in order to ${purpose}.${size ? " It's about "+size+'.' : ''} ${once}`);
   if (tool === 'deck-export') assert.ok(!result.stderr.includes('fetches reveal.js'), result.stderr);
 });
@@ -111,15 +111,15 @@ test('Browser Control without Playwright gives the conditional browser and both 
 });
 
 test('Build Brand one-family and two-family refusals use the exact typeface wording', t => {
-  const f=fixture(t), dest=join(f.copy,'skills/Build Brand/scripts');
-  cpSync(join(source,'skills/Build Brand/scripts'),dest,{recursive:true});
+  const f=fixture(t), dest=join(f.copy,'skills/build-brand/scripts');
+  cpSync(join(source,'skills/build-brand/scripts'),dest,{recursive:true});
   const assets=join(f.root,'assets');mkdirSync(assets);
   for (const [families,what,size] of [
     [['Fraunces'],'the Fraunces typeface','0.2 MB'],
     [['Fraunces','Instrument Sans'],'the Fraunces and Instrument Sans typefaces','0.3 MB'],
     [['Fraunces','Instrument Sans','Bodoni Moda'],'the Fraunces, Instrument Sans and Bodoni Moda typefaces','0.5 MB'],
   ]) {
-    const result=spawnSync(process.execPath,[join(dest,'fonts.mjs'),'check','--library',join(source,'skills/Build Brand/parts/parts.json'),'--directory',join(f.root,'fonts'),'--from',assets,...families.flatMap(family=>['--family',family])],{env:process.env,encoding:'utf8'});
+    const result=spawnSync(process.execPath,[join(dest,'fonts.mjs'),'check','--library',join(source,'skills/build-brand/parts/parts.json'),'--directory',join(f.root,'fonts'),'--from',assets,...families.flatMap(family=>['--family',family])],{env:process.env,encoding:'utf8'});
     assert.equal(result.status,1,result.stderr);assert.equal(result.stdout,'');
     assert.equal(result.stderr.split('\n')[0],`This Wiser skill needs to install ${what} on your machine from a copy you already have, in order to set your brand's type. This yes covers only these typefaces.`);
   }
@@ -244,10 +244,10 @@ test('deck pdf missing runtime details name no reveal.js', t => {
 });
 
 test('Build Brand local family question covers only these typefaces without download or size', t => {
-  const f=fixture(t),dest=join(f.copy,'skills/Build Brand/scripts');
-  cpSync(join(source,'skills/Build Brand/scripts'),dest,{recursive:true});
+  const f=fixture(t),dest=join(f.copy,'skills/build-brand/scripts');
+  cpSync(join(source,'skills/build-brand/scripts'),dest,{recursive:true});
   const assets=join(f.root,'assets');mkdirSync(assets);
-  const result=spawnSync(process.execPath,[join(dest,'fonts.mjs'),'check','--library',join(source,'skills/Build Brand/parts/parts.json'),'--directory',join(f.root,'fonts'),'--from',assets,'--family','Caveat'],{env:process.env,encoding:'utf8'});
+  const result=spawnSync(process.execPath,[join(dest,'fonts.mjs'),'check','--library',join(source,'skills/build-brand/parts/parts.json'),'--directory',join(f.root,'fonts'),'--from',assets,'--family','Caveat'],{env:process.env,encoding:'utf8'});
   assert.equal(result.status,1,result.stderr);assert.equal(result.stdout,'');
   assert.equal(result.stderr.split('\n')[0],"This Wiser skill needs to install the Caveat typeface on your machine from a copy you already have, in order to set your brand's type. This yes covers only these typefaces.");
   assert.ok(!result.stderr.includes(once), result.stderr);

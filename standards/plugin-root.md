@@ -35,9 +35,9 @@ A populated directory that declares a `root:` id and nothing else reaches limb 4
 
 **Admission classifies an unknown directory; it does not expel a known one.** A root already declared a plugin root, and a root a person names as one to be scored, are both scored in this lane even when the declaration being scored for is missing or damaged. Without that, a plugin root that loses its constitution would leave this standard rather than score absent on C7, and damage would read as a change of kind.
 
-**A root admitted this way whose constitution is missing, or which carries no `root:` id, has no plugin class, and the class is never inferred.** Not from the directory name, not from the presence of a `gateway/`, not from what the tree contains. Score C1 and C7 absent, report that the class could not be read, and **suspend every class-dependent judgment** rather than guessing one: C4's direction, C6's gateway obligation and C8's license each wait on a class a later score can read. A class established by an earlier score may be carried into this one only where that score is cited. `skills/Housekeeping/` Step 1 owns the classification of an unknown directory, and the first test above is the one it applies.
+**A root admitted this way whose constitution is missing, or which carries no `root:` id, has no plugin class, and the class is never inferred.** Not from the directory name, not from the presence of a `gateway/`, not from what the tree contains. Score C1 and C7 absent, report that the class could not be read, and **suspend every class-dependent judgment** rather than guessing one: C4's direction, C6's gateway obligation and C8's license each wait on a class a later score can read. A class established by an earlier score may be carried into this one only where that score is cited. `skills/housekeeping/` Step 1 owns the classification of an unknown directory, and the first test above is the one it applies.
 
-The frontmatter also carries `root:` and `layout:`, the latter this standard's current tree version (2). Increment that integer when this standard changes the tree; a version difference is a converge input, never permission to re-instantiate. `skills/Housekeeping/` owns layout migration on a declared plugin root after instantiation. `skills/Onboard Plugin Root/` writes the first stamp when it builds the tree.
+The frontmatter also carries `root:` and `layout:`, the latter this standard's current tree version (2). Increment that integer when this standard changes the tree; a version difference is a converge input, never permission to re-instantiate. `skills/housekeeping/` owns layout migration on a declared plugin root after instantiation. `skills/onboard-plugin-root/` writes the first stamp when it builds the tree.
 
 That integer is the plugin-root **contract** version: the tree this standard requires before a root counts as current. One integer and no minor part; a row says whether it is required or advisory, so severity lives in the row and not in the number. The stamp is a bare nonnegative integer. A decimal, a minor part, or a range is not a stamp.
 
@@ -45,14 +45,14 @@ The table states, per integer, what a plugin root must carry to reach it, which 
 
 | Contract | What a plugin root must carry | Who brings it there | Required or advisory |
 |---|---|---|---|
-| 1 | The C2 to C10 clauses as this standard states them at introduction, and the C1 declaration and stamp itself | `skills/Onboard Plugin Root/` at instantiation, `skills/Housekeeping/` afterwards | required |
-| 2 | The `apps:` declaration in C10 | `skills/Onboard Plugin Root/` at instantiation, `skills/Housekeeping/` afterwards | required |
+| 1 | The C2 to C10 clauses as this standard states them at introduction, and the C1 declaration and stamp itself | `skills/onboard-plugin-root/` at instantiation, `skills/housekeeping/` afterwards | required |
+| 2 | The `apps:` declaration in C10 | `skills/onboard-plugin-root/` at instantiation, `skills/housekeeping/` afterwards | required |
 
 This row 1 is the introduction row. This standard declares 1 at introduction; nothing sits behind it. **A contract 2 existed for about an hour on 2026-09-22 and was withdrawn**, along with the C10 amendment it carried. It required a declared `version`; the five roots were converged to it and back. No tree outside this workspace consumed it. The integer 2 now names the different obligation in the table above, not that withdrawn requirement.
 
 **The stamp is the last obligation and is not its own prerequisite.** Row 1 lists the stamp among what a root must carry, which read alone would make a newly produced tree unable to reach a clean score and therefore unable to be stamped. The order is fixed here. A tree is **stamp-eligible** when every applicable obligation **other than the stamp itself** scores present or N/A; at that point the stamp is written and the tree is scored again, and the second score is the one that reports. For a tree already in use the absent stamp is scored like any other absent obligation, which is what makes an unstamped plugin root read `plugin-old`, and that reading is true of it.
 
-A stamp that is missing, behind the authority, or ahead of the authority reads `plugin-old`. The token selects the standard and the lane; the plan diagnoses the direction. The plugin tokens `plugin-current`, `plugin-old`, and `placeholder-plugin` belong to `skills/Housekeeping/` Step 1, which asks which standard a pointed-at directory is scored against. They are not a user-root production route and they do not belong in `skills/Onboard Root/`.
+A stamp that is missing, behind the authority, or ahead of the authority reads `plugin-old`. The token selects the standard and the lane; the plan diagnoses the direction. The plugin tokens `plugin-current`, `plugin-old`, and `placeholder-plugin` belong to `skills/housekeeping/` Step 1, which asks which standard a pointed-at directory is scored against. They are not a user-root production route and they do not belong in `skills/onboard-root/`.
 
 When the observed stamp exceeds the authority, convergence freezes:
 
@@ -66,7 +66,7 @@ A stamp that is not a bare nonnegative integer, or a `layout:` key declared twic
 
 **What that refusal stops, stated so two scorers stop in the same place.** It refuses the **comparison**, not the score. C2 to C10 are still scored and their findings are still actionable, because none of them depends on the stamp's value. What does not happen is any statement that the root is current, behind or ahead, and any repair that writes the stamp. Correcting a malformed or duplicated stamp is an authoring write on that root under Working under this root, the same exit the ahead freeze names, and never a converge repair.
 
-A root classified `placeholder-plugin` scores its stamp N/A, not absent. A placeholder declares a reserved name and a standing constraint and forbids authoring until a build is authorized. It has no families and no primitives, so there is no tree for a stamp to describe. It takes its first stamp when `skills/Onboard Plugin Root/` builds it.
+A root classified `placeholder-plugin` scores its stamp N/A, not absent. A placeholder declares a reserved name and a standing constraint and forbids authoring until a build is authorized. It has no families and no primitives, so there is no tree for a stamp to describe. It takes its first stamp when `skills/onboard-plugin-root/` builds it.
 
 ## C2 Families
 

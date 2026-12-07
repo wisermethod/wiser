@@ -21,7 +21,7 @@ One tool for tabular files: a column profile, descriptive statistics, a group-by
 
 Use it whenever an answer has to come from a CSV, JSON, or TSV file rather than from a glance at the rows: to learn the columns and their types, to compute statistics over a numeric column, to group and total, to join two files on a key, to draw a bar or line chart, or to compute a percentage, difference, or rate from two numbers already in a JSON object. Reach for the matching subcommand instead of reading the file and reasoning to the figure, which is where wrong numbers come from.
 
-Do not use it to transform, clean, or deduplicate data. It reads the files the caller names and, for `chart`, writes one HTML file; it changes nothing about the source. Do not use it for conceptual diagrams, process maps, or geometry that is not a quantitative encoding; those are `skills/Visualizer/`. A spreadsheet workbook, a PDF table, and an image of a table are not among the formats it reads.
+Do not use it to transform, clean, or deduplicate data. It reads the files the caller names and, for `chart`, writes one HTML file; it changes nothing about the source. Do not use it for conceptual diagrams, process maps, or geometry that is not a quantitative encoding; those are `skills/visualizer/`. A spreadsheet workbook, a PDF table, and an image of a table are not among the formats it reads.
 
 It authenticates to nothing, holds no credential, reaches no other primitive, and its compiled file makes no network request.
 

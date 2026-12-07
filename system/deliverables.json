@@ -4,62 +4,62 @@
       "name": "starter-personal",
       "source": { "kind": "personal-starter" },
       "maxBytes": 65536,
-      "users": ["skills/Onboard Root", "skills/Housekeeping"]
+      "users": ["skills/onboard-root", "skills/housekeeping"]
     },
     {
       "name": "reference-check",
       "source": { "kind": "paths", "paths": ["tools/reference-check"] },
       "maxBytes": 65536,
-      "users": ["skills/Housekeeping", "skills/Onboard Root"]
+      "users": ["skills/housekeeping", "skills/onboard-root"]
     },
     {
       "name": "build-brand",
-      "source": { "kind": "paths", "paths": ["skills/Build Brand/scripts", "skills/Build Brand/parts", "tools/lib/consent.js", "tools/lib/user-config.js", "tools/Contact Sheet/scripts", "tools/Form/scripts", "tools/Form/engine", "tools/Form/package.json", "tools/Contact Sheet/package.json"] },
+      "source": { "kind": "paths", "paths": ["skills/build-brand/scripts", "skills/build-brand/parts", "tools/lib/consent.js", "tools/lib/user-config.js", "tools/Contact Sheet/scripts", "tools/Form/scripts", "tools/Form/engine", "tools/Form/package.json", "tools/Contact Sheet/package.json"] },
       "maxBytes": 1048576,
-      "users": ["skills/Build Brand"]
+      "users": ["skills/build-brand"]
     },
     {
       "name": "build-brand-fonts",
-      "source": { "kind": "release-tar", "manifest": "skills/Build Brand/parts/parts.json", "field": "fontPack" },
+      "source": { "kind": "release-tar", "manifest": "skills/build-brand/parts/parts.json", "field": "fontPack" },
       "maxBytes": 3145728,
-      "users": ["skills/Build Brand"]
+      "users": ["skills/build-brand"]
     }
   ],
   "exceptions": [
     {
-      "skill": "skills/3D Scene",
+      "skill": "skills/3d-scene",
       "reason": "The skill renders through the installed tools/scene-render and stops without the plugin."
     },
     {
-      "skill": "skills/Animated Explainer",
+      "skill": "skills/animated-explainer",
       "reason": "The site and slide paths use the installed starters, and the video path stops without the plugin."
     },
     {
-      "skill": "skills/Ask in a Form",
+      "skill": "skills/ask-in-a-form",
       "reason": "The skill names installed Form and Browser Control scripts for its local paths, and on the connector alone the hosted form engine already draws the form."
     },
     {
-      "skill": "skills/Build Voice",
+      "skill": "skills/build-voice",
       "reason": "It reads the template's memory/voice.md only to recreate a missing stub; on the connector alone that file is in the set starter-personal, and moving that step onto the delivery page is voice discovery's change."
     },
     {
-      "skill": "skills/Connector Author",
+      "skill": "skills/connector-author",
       "reason": "It builds a connector inside a plugin checkout from the connector template and runs the gateway's own tests, so it needs the plugin installed."
     },
     {
-      "skill": "skills/Create Presentation",
+      "skill": "skills/create-presentation",
       "reason": "The skill copies its installed starter deck when no template is supplied, and that file is unavailable on the connector alone."
     },
     {
-      "skill": "skills/Headshot Normalizer",
+      "skill": "skills/headshot-normalizer",
       "reason": "It resizes and composes with tools/image, which runs on sharp, a native package delivery does not carry, so on the connector alone it needs the plugin."
     },
     {
-      "skill": "skills/Onboard Plugin Root",
+      "skill": "skills/onboard-plugin-root",
       "reason": "It produces a plugin repository from the plugin-root template, work done with the plugin installed, and no set carries that template."
     },
     {
-      "skill": "skills/SEO Assets",
+      "skill": "skills/seo-assets",
       "reason": "Its readings run as hosted actions on the connector alone; sitemap diff and Browser Control run only from the installed plugin, and the skill already says the change list is not produced where diff is absent."
     }
   ]

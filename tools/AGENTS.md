@@ -55,7 +55,7 @@ The one list; a tool's pages point here.
 
 | What | Where | Which tools |
 |------|-------|-------------|
-| Build Brand's font pack | `skills/Build Brand/parts/fonts/`; download in an OS-temporary directory removed at the end, staging inside `fonts/` removed at the end | `skills/Build Brand/scripts/fonts.mjs` |
+| Build Brand's font pack | `skills/build-brand/parts/fonts/`; download in an OS-temporary directory removed at the end, staging inside `fonts/` removed at the end | `skills/build-brand/scripts/fonts.mjs` |
 | Plugin consent markers | `.wiser-consent` in the platform user-config directory (`gateway/SETUP.md`), mode 0600 in a directory created 0700 where absent, plus the matching copy marker at the plugin root | every tool that installs |
 | Node packages | `node_modules/` in the tool's directory | the 14 tools whose `package.json` declares a dependency, including `word-document` and Form (development tests only for Form) |
 | Content Harvester’s proxy-only install manifests and packages before copying `undici` into the tool | one `wiser-harvester-proxy-*` directory in system temporary storage, removed on ordinary success or failure | `Content Harvester` when compiled parsing or a valid installed parser needs only `undici` |

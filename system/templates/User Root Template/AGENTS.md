@@ -48,7 +48,7 @@ Filing follows `standards/user-root.md` C4 to C11. Memory uses beside-the-file a
 
 ## Onboarding
 
-Not onboarded. `skills/Onboard Root/` sets the type and closes each key under its personal or full path; those files own the state grammar.
+Not onboarded. `skills/onboard-root/` sets the type and closes each key under its personal or full path; those files own the state grammar.
 
 - about: blocked (not onboarded)
 - voice: blocked (not onboarded)
