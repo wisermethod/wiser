@@ -6,6 +6,7 @@ apps:
   - claude-code steps
   - codex steps
   - chatgpt-desktop steps
+  - antigravity steps
   - grok steps
   - cursor steps
 ---

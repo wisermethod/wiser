@@ -10,7 +10,7 @@ set -u
 LC_ALL=C
 export LC_ALL
 GATES_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 2
-APPS='claude-cowork claude-code codex chatgpt-desktop grok cursor'
+APPS='claude-cowork claude-code codex chatgpt-desktop antigravity grok cursor'
 
 die() { echo "tool-frontmatter: $*; cannot measure." >&2; exit 2; }
 
