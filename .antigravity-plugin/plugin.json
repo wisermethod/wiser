@@ -7,8 +7,8 @@
   "logo": "assets/icon.png",
   "suggestedPrompts": [
     "Set up Wiser in this folder",
-    "Write this up in my voice",
-    "Research this question and cite every source"
+    "Write a short speech in my voice",
+    "Use Deep Research on a topic and cite every source"
   ],
   "author": {
     "name": "Wiser Memory",
