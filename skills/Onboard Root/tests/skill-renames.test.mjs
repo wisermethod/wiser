@@ -31,12 +31,17 @@ test('the shipped skill rename table covers the skill directories with unique va
   const directories = readdirSync(skills, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name);
-  const legacyDirectories = directories.filter(name => !slug.test(name));
-  if (legacyDirectories.length > 0) {
-    assert.deepEqual(oldNames, new Set(legacyDirectories));
-  } else {
-    for (const name of newNames) {
-      assert.ok(directories.includes(name), `missing renamed skill directory: ${name}`);
-    }
+  // Every Wiser row is a respelling: lowercase, each run of spaces a hyphen.
+  // A swapped or mistyped new name fails here, before or after the rename.
+  const pairs = lines.map(line => line.split('\t'));
+  for (const [oldName, newName] of pairs) {
+    assert.equal(newName, oldName.toLowerCase().replace(/\s+/g, '-'), oldName);
+    // Mid-rename a directory may stand under either name, never neither.
+    assert.ok(directories.includes(oldName) || directories.includes(newName),
+      `no skill directory for the row: ${oldName}`);
+  }
+  // No skill directory is outside the table: a dropped row fails here.
+  for (const name of directories) {
+    assert.ok(oldNames.has(name) || newNames.has(name), `skill directory with no row: ${name}`);
   }
 });
