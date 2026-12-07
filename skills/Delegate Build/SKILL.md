@@ -75,7 +75,7 @@ Will the work apply a rule that third-party code it drives also implements? No: 
 
 5. Is the task a review? No: apply the section **Non-review output contract** of `brief-preparation.md`, in this skill's directory. Yes: `<review>` names the shape of the reply. Do not replace that shape. You cannot tell: ask.
 
-On that No branch, for a build, apply the section **Build headings and brief checks** of `brief-preparation.md`, in this skill's directory.
+For a build, apply the section **Build headings and brief checks** of `brief-preparation.md`, in this skill's directory.
 
 6. Before sending a bounded run, apply `boundaries.md`, in this skill's directory. Does the brief, or the means' own preamble, forbid an action? Yes: apply the section **Constraints and the required action** of `brief-preparation.md`, in this skill's directory. No: go on. You cannot read the preamble, and the task needs an action a preamble may forbid: apply the section **Constraints and the required action** of `brief-preparation.md`, in this skill's directory as if it forbade that action.
 

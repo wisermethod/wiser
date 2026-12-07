@@ -168,8 +168,6 @@ Then, among the candidates kept: do these two have the same purpose and the same
 
 ### 6. Check, deep run only
 
-For the not-checked wording in this step, apply the section **Idea card template** of `idea-delivery.md`, in this skill's directory.
-
 A general run skips this step. It does not call `skills/Prior Art Check/`. Every general-run card carries the not-checked sentence in the section **Idea card template** of `idea-delivery.md`, and no prior-work label.
 
 Do the member's constraints confine the run to the material they supplied, or forbid searching the web?

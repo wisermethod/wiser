@@ -8,7 +8,7 @@ Each section here is applied only from the step of SKILL.md that names it.
 
 ## Displayed width
 
-**How wide is the picture where it shows?** A site: the width of the box the picture will fill in its section, measured from a supplied page rendered locally at 1440 wide where one is available, with the section's padding taken off, never the window. Otherwise use the displayed width the requester or placement states. Record too the window width at which that box falls below about 600 CSS pixels, where it can be measured, for the placement note. The displayed width is unavailable: ask for it in the one message; no answer stops the run before Step 2. A deck slide: the slide's own size. An image file: the sizes recorded in the section **Picture footprint** of `frame-and-reference.md`. A skill that moves it: what its Frame hands over. Record it; `drawing.md` `## Layouts` sizes the wide layout to it.
+**How wide is the picture where it shows?** A site: the width of the box the picture will fill in its section, measured from a supplied page rendered locally at 1440 wide where one is available, with the section's padding taken off, never the window. Otherwise use the displayed width the requester or placement states. Record too the window width at which that box falls below about 600 CSS pixels, where it can be measured, for the placement note. The displayed width is unavailable: ask for it in the one message; no answer stops the run before Step 2. A deck slide: the slide's own size. An image file: the sizes recorded at **Where does it go?** in Step 1 of `SKILL.md`. A skill that moves it: what its Frame hands over. Record it; `drawing.md` `## Layouts` sizes the wide layout to it.
 
 ## Reference picture
 

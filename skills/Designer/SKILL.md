@@ -144,13 +144,7 @@ Delivery states, beside the artifact: which phases ran and which were already se
 
 Methods for the artifacts this skill produces itself.
 
-Apply the section **Wireframes** of `artifact-methods.md`, in this skill's directory.
-
-Apply the section **Style guides** of `artifact-methods.md`, in this skill's directory.
-
-Apply the section **Brand extraction** of `artifact-methods.md`, in this skill's directory.
-
-Apply the section **Accessibility pass** of `validation-checks.md`, in this skill's directory.
+Each is a section of a file in this skill's directory, opened only when a step above names it: **Wireframes**, **Style guides** and **Brand extraction** in `artifact-methods.md`, and **Accessibility pass** in `validation-checks.md`.
 
 ## Pitfalls
 

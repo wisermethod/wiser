@@ -87,7 +87,7 @@ Apply the section **Displayed width** of `frame-and-reference.md`, in this skill
 
 ### 2. Truth
 
-Before any layout, write the sources note here: a list of every number, name, date, step, order and deadline the picture will show, each with the source file and the line it comes from. This is the sources note `truth-rules.md`, in this skill’s directory, name.
+Before any layout, write the sources note here: a list of every number, name, date, step, order and deadline the picture will show, each with the source file and the line it comes from. This is the sources note the rules in `truth-rules.md`, in this skill’s directory, name.
 
 Three rules, held from the first sketch to delivery.
 
