@@ -42,11 +42,69 @@ test **/tests/**
 test **/__tests__/**
 test **/*.test.js
 test **/*.test.mjs
-test **/*.test.cjs
 test **/test_*.py
+
+# Scripts that run a tool's tests, or import its test harness.
+test tools/Form/scripts/render-board-checks.mjs
+test tools/Form/scripts/render-look-checks.mjs
+test tools/Speech Preparation/scripts/test.js
+
+# A fixture a member is told to use: Contact Sheet's guide gives its brand-board example as a command.
+ship tools/Contact Sheet/tests/fixtures/**
 
 # What builds and checks the plugin.
 build system/gates/**
 build system/hooks/**
 build gateway/regenerate-*.mjs
 build tools/lib/build/**
+# The record of carried third-party copies, which each shipped notice cites.
+ship tools/lib/build/COPIES.md
+
+# Shipped files that name something which stays. Each was read; nothing a member runs opens the path.
+
+# A package manifest's test script names the test folder; a member's copy never runs npm test.
+allow **/package.json -> **/test
+# A package manifest's test script names the test folder; a member's copy never runs npm test.
+allow **/package.json -> **/tests
+# A package manifest's test script names the test folder; a member's copy never runs npm test.
+allow tools/data/package.json -> tools/data/scripts/__tests__
+# A connector guide cites its tests as the evidence for a claim; the guide is read, the test is not opened.
+allow connectors/** -> connectors/*/tests/**
+# Guides, standards and templates cite the gateway's agreement and conformance tests as what enforces a rule.
+allow connectors/** -> gateway/test/**
+# Guides, standards and templates cite the gateway's agreement and conformance tests as what enforces a rule.
+allow experts/Connector Advisor/EXPERT.md -> gateway/test/**
+# Guides, standards and templates cite the gateway's agreement and conformance tests as what enforces a rule.
+allow skills/connector-author/SKILL.md -> gateway/test/**
+# Guides, standards and templates cite the gateway's agreement and conformance tests as what enforces a rule.
+allow standards/script-contract.md -> gateway/test/**
+# Guides, standards and templates cite the gateway's agreement and conformance tests as what enforces a rule.
+allow system/templates/Connector Template/** -> gateway/test/**
+# The gateway's own guide and a code comment describe its test folder; the server never opens it.
+allow gateway/AGENTS.md -> gateway/test/**
+# The gateway's own guide and a code comment describe its test folder; the server never opens it.
+allow gateway/AGENTS.md -> gateway/test
+# The gateway's own guide and a code comment describe its test folder; the server never opens it.
+allow gateway/src/input-schema.js -> gateway/test/**
+# The hooks guide says where the hooks' tests are; no hook opens them.
+allow hooks/AGENTS.md -> hooks/test
+# Build Brand's parts guide names the test helper that checks a selection; the skill's steps do not run it.
+allow skills/build-brand/parts/parts.md -> skills/build-brand/tests/**
+# Form's guide records the regression checks a developer runs after changing the engine; no skill runs them.
+allow tools/Form/TOOL.md -> tools/Form/tests/**
+# The hosting guide tells a tool's author which shared test cases to extend; it is read when authoring a tool.
+allow tools/HOSTING.md -> tools/**
+# The constitution, the standards and a code comment name the build checks that enforce a rule they state.
+allow AGENTS.md -> system/gates/**
+# The constitution, the standards and a code comment name the build checks that enforce a rule they state.
+allow standards/** -> system/gates/**
+# The constitution, the standards and a code comment name the build checks that enforce a rule they state.
+allow hooks/lib/roster.mjs -> system/gates/**
+# The hosting guide names the frontmatter check a tool's author runs from the source before registration.
+allow tools/HOSTING.md -> system/gates/**
+# The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
+allow tools/** -> tools/lib/build/**
+# The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
+allow tools/AGENTS.md -> tools/lib/build
+# The tools guide says the commit check rebuilds compiled files; that check runs in the source.
+allow tools/AGENTS.md -> system/hooks/**
