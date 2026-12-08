@@ -56,7 +56,10 @@ ship tools/Contact Sheet/tests/fixtures/**
 build system/gates/**
 build system/hooks/**
 build gateway/regenerate-*.mjs
-build tools/lib/build/**
+
+# Build scripts and one gate that the tests import or read, so the suites need them beside the package.
+test tools/lib/build/**
+test system/gates/classifier-seam.sh
 # The record of carried third-party copies, which each shipped notice cites.
 ship tools/lib/build/COPIES.md
 
