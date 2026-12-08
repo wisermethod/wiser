@@ -111,10 +111,6 @@ allow tools/HOSTING.md -> system/gates/**
 # The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
 allow tools/**/TOOL.md -> tools/lib/build/*.mjs
 # The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
-allow tools/**/NOTICE.md -> tools/lib/build/**
-# The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
-allow tools/**/THIRD-PARTY-NOTICES.txt -> tools/lib/build/**
-# The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
 allow tools/AGENTS.md -> tools/lib/build/**
 # A compiled tool's input record lists the build files that produced it; only the build reads that record.
 allow tools/*/dist/inputs.json -> tools/lib/build/**
@@ -130,3 +126,5 @@ allow system/deliverables.json -> skills/build-brand
 allow system/deliverables.json -> skills/ask-in-a-form
 # The hosted service builds these file sets from the pinned source commit, which holds the whole folder.
 allow system/deliverables.json -> tools/Form/scripts
+# The record of carried copies names the build scripts that make and check each copy; they run in the source.
+allow tools/lib/build/COPIES.md -> tools/lib/build/**
