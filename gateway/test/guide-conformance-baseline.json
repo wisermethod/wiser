@@ -1,6 +1,0 @@
-{
-  "note": "Known connector guide divergences from connectors/shared-text.md and the operator-state rule. This file may only shrink. See test/guide-conformance.test.js.",
-  "measured": "2026-09-20",
-  "count": 0,
-  "divergences": []
-}

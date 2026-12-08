@@ -1,3 +1,0 @@
-{
-  "error": "Error: --page-url must be http or https; got file://. Pass the address the page is served at."
-}

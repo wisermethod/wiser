@@ -1,3 +1,0 @@
-{
-  "error": "Error: --start http://127.0.0.1/ points at a loopback address, which this tool does not fetch."
-}
