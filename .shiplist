@@ -112,3 +112,7 @@ allow tools/** -> tools/lib/build/**
 allow tools/AGENTS.md -> system/hooks/**
 # The record of carried copies says the commit check compares them; that check runs in the source.
 allow tools/lib/build/COPIES.md -> system/hooks/**
+# The hosted service builds these file sets from the pinned source commit, which holds the whole folder.
+allow system/deliverables.json -> skills/*
+# The hosted service builds these file sets from the pinned source commit, which holds the whole folder.
+allow system/deliverables.json -> tools/Form/scripts
