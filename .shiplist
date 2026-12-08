@@ -92,6 +92,10 @@ allow hooks/AGENTS.md -> hooks/test
 allow skills/build-brand/parts/parts.md -> skills/build-brand/tests/**
 # Form's guide records the regression checks a developer runs after changing the engine; no skill runs them.
 allow tools/Form/TOOL.md -> tools/Form/tests/**
+# Form's guide records the regression checks a developer runs after changing the engine; no skill runs them.
+allow tools/Form/TOOL.md -> tools/Form/scripts/render-*-checks.mjs
+# A package manifest's test script names the script that runs the tests; a member's copy never runs npm test.
+allow tools/Speech Preparation/package.json -> tools/Speech Preparation/scripts/test.js
 # The hosting guide tells a tool's author which shared test cases to extend; it is read when authoring a tool.
 allow tools/HOSTING.md -> tools/**
 # The constitution, the standards and a code comment name the build checks that enforce a rule they state.
@@ -104,7 +108,7 @@ allow hooks/lib/roster.mjs -> system/gates/**
 allow tools/HOSTING.md -> system/gates/**
 # The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
 allow tools/** -> tools/lib/build/**
-# The tools guide and each compiled tool's guide say which build script produced the carried file and checks it.
-allow tools/AGENTS.md -> tools/lib/build
 # The tools guide says the commit check rebuilds compiled files; that check runs in the source.
 allow tools/AGENTS.md -> system/hooks/**
+# The record of carried copies says the commit check compares them; that check runs in the source.
+allow tools/lib/build/COPIES.md -> system/hooks/**
