@@ -4,6 +4,10 @@ What changed in this plugin that a member would notice, newest first. Each relea
 
 Changes before September 27, 2026 are in the commit history only.
 
+## v2026.12.09, December 9, 2026
+
+- Onboard Root 0.50.16: when it sets up a personal folder, it checks every line of your about and design pages against what you said, once both are written and before it finishes. That step had held only a pointer to the check, and in a trial run it was skipped. It still leaves a design page you locked, or one from a brand you stopped partway, unedited. (9c89402e)
+
 ## v2026.12.07.3, December 7, 2026
 
 - The README is rewritten to be easier to read: each app has its own short install steps, Antigravity's are added, and a table says how to update each app. It no longer says to avoid the plugin directory in Claude. (ff68941a)
