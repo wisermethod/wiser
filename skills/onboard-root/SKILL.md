@@ -3,7 +3,7 @@ name: onboard-root
 type: skill
 category: onboarding
 description: Create a user root from the unified template, adopt a populated folder, or bring an existing folder, declared or not, up to current specs by running only missing shelves, identity, and memory work, with a personal short path and a full path for other types, and, on the ask onboard project, set up the one open empty folder as a personal root under that folder's name
-version: 0.50.15
+version: 0.50.16
 gaps:
   - judgment on whether a recorded competitor set names a competitor rather than describing one
 ---
@@ -95,6 +95,8 @@ Apply the section **About and the design question** of `personal-about.md`, in t
 Once the design answer is known, apply the section **Design answers and outcomes** of `personal-about.md`, in this skill's directory.
 
 ### Step 4: Read back
+
+Once Step 3 has written `about.md` and `design.md`, and before Step 5, run this step as a pass of its own. It edits neither a sitting's locked `design.md` nor a stopped sitting's provisional one, as `personal-read-back.md` says.
 
 Apply `personal-read-back.md`, in this skill's directory.
 
